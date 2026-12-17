@@ -1,2 +1,75 @@
-# folio-etsy-studio
-Next.js studio for importing product photos, generating Etsy listing copy with Gemini, and reviewing listings before publishing.
+# Folio • Etsy listing studio
+
+Private, single-seller Next.js app for physical products with one price and one stock count per listing. Runs on your computer. No account or key needed for the local demo.
+
+## Start on Windows, macOS or Linux
+
+Install Node.js 24 LTS. Extract the ZIP, open the folder containing package.json in a terminal and run these commands.
+
+    npm ci
+    npm run build
+    npm start
+
+Open http://127.0.0.1:3000 in Chrome or Edge. Use that exact address. Choose **Try sample batch** to load three illustrated prints. For development use npm run dev instead of build and start.
+
+1. Open Preview, check every photo, price, stock, tags and production details.
+2. Edit details and save. Switching products or cancelling discards unsaved edits.
+3. Approve listing. A saved edit resets approval. A second confirmation is required for publishing.
+4. In demo mode select Simulate publish. The simulation only updates local status. No Etsy listing is created.
+5. To test folder import instead, select the included samples folder. Remove the corresponding demo items first if already loaded.
+
+## Your batch
+
+Select an extracted folder. Each product's files must be together in one directory.
+
+    Products/
+      Green Vase/
+        product.json
+        01.jpg
+        02.png
+      Ceramic Bowl/
+        product.json
+        01.webp
+
+Copy public/product.json into each folder. Replace every example value with accurate details. Save as UTF-8 JSON with numbers for price, quantity and taxonomy_id. The file is deliberately marked demo. For real imports set demo to false and configure live mode before uploading. Previously imported demo records always remain simulations.
+
+- name and facts supply the fallback title and description. Include actual materials, dimensions, contents and exclusions. Use a different description for each product. Exact duplicate descriptions ignoring ASCII case and surrounding spaces block approval. Review generated text for accuracy, originality and rights.
+- Price uses the shop currency. Set SHOP_CURRENCY to the actual Etsy currency. No exchange rate conversion. Quantity 1–999.
+- who_made accepts i_did, someone_else or collective. Use a valid Etsy when_made value such as made_to_order only when accurate. Use a valid seller taxonomy ID. Omit taxonomy_id to inherit TAXONOMY_ID. Zero is for testing only.
+- 1–10 JPG, PNG or WebP photos, max 8 MB and 40 megapixels each, under 32 MB per product including form overhead. Number files in display order. Images are normalized to JPEG, white background, max 2600 px and metadata stripped. Keep original files. Identical normalized image sets are blocked within this workspace.
+- Imports run sequentially. Keep the tab open. An invalid folder reports an error without cancelling other folders.
+
+## Optional Gemini
+
+Copy .env.example to .env.local (Windows CMD command below). Never put credentials in product.json or public files.
+
+    copy .env.example .env.local
+
+On macOS/Linux use cp .env.example .env.local. Set ADMIN_PASSWORD to a unique random secret of at least 16 characters, then GEMINI_API_KEY and an available multimodal GEMINI_MODEL. Restart npm start and sign in. A real folder import now sends its first image, name and facts to Google even in demo mode. Only import data you have permission to share. The built-in sample button skips AI. A failed generation keeps your supplied details and shows a warning. Check provider billing before use.
+
+## Connect your Etsy shop
+
+Register a seller app for your own active shop at https://www.etsy.com/developers . Review https://developers.etsy.com/documentation/essentials/authentication/ and https://developers.etsy.com/documentation/tutorials/listings/ .
+
+1. Keep ETSY_LIVE=false during setup. Set ADMIN_PASSWORD, ETSY_KEY (keystring), ETSY_SECRET, numeric ETSY_SHOP_ID, SHOP_NAME and SHOP_CURRENCY. Enter your shop's SHIPPING_PROFILE_ID, READINESS_STATE_ID (processing profile), RETURN_POLICY_ID where required, and optional default TAXONOMY_ID. Use Etsy's seller taxonomy and your existing shop profiles. The app does not create these profiles.
+2. Set APP_ORIGIN without a trailing slash. Register the exact APP_ORIGIN followed by /api/callback in Etsy. For HTTPS use a trusted local TLS reverse proxy to 127.0.0.1:3000 that preserves Host and Origin. For example use Caddy with a locally trusted certificate and the following Caddyfile, APP_ORIGIN=https://localhost and callback https://localhost/api/callback. Keep access private.
+
+       https://localhost {
+           bind 127.0.0.1
+           tls internal
+           reverse_proxy 127.0.0.1:3000
+       }
+
+3. Restart, open the configured origin, then Settings → Connect Etsy. Authorize your shop. The app uses OAuth PKCE and listings_r / listings_w. Confirm that Settings shows connected. Reconnect if you rotate the Etsy secret or change shops.
+4. When ready for paid listings, set ETSY_LIVE=true and restart. Import a new product with demo false. Review the shop, currency, shipping, processing, facts, category and price before approval and again before confirming. A live confirmation creates an Etsy draft, uploads the images, then requests activation. Standard Etsy listing fees apply. Check https://www.etsy.com/legal/fees/ for current charges.
+5. If Check Etsy or Publishing persists after interruption, inspect Etsy Shop Manager, including drafts, before doing anything else. The app deliberately locks uncertain records. Finish or reconcile the draft directly on Etsy. Never blindly retry or delete the database to bypass this lock.
+
+## Scope and data protection
+
+This is a local single-user tool. Keep it on a trusted device, one server process only. Do not expose the dev server, host publicly or deploy to ephemeral/serverless storage. Demo mode without credentials has no password. Set ADMIN_PASSWORD even for demo on shared devices. Sessions expire after eight hours. Log out when finished. Keep .env.local private. SQLite in .folio/store.db stores product text and images locally, plus encrypted OAuth tokens. Keep the database, secrets and backups protected. Stop the server before making a backup. Removing a product deletes its local record and unshared images, not any remote listing.
+
+The preview approximates the buyer layout. Etsy controls final rendering, category rules, availability and charges. Single physical products only, no variation matrices, digital downloads, custom production partner setup or inventory synchronization. The app uses is_supply=false. Check eligibility and additional seller disclosures before publishing. Do not use the live flow if your product needs fields the editor cannot supply.
+
+## Checks
+
+Run npm test for approval and mocked Etsy tests. For an optional end-to-end check use an empty local demo workspace, no credentials, npm start, and CHROME set to your Chromium executable. Run node tests/browser.mjs in a second terminal. It creates sample records. Never run the browser test on a real shop.

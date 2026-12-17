@@ -1,0 +1,385 @@
+import crypto from "node:crypto";
+import { mkdirSync } from "node:fs";
+import sharp from "sharp";
+import { NextResponse } from "next/server";
+import { product, transition } from "../../../lib/model";
+import {
+  origin,
+  live,
+  callback,
+  hash,
+  random,
+  token,
+  authorize,
+  generate,
+  push,
+} from "../../../lib/services";
+export const runtime = "nodejs";
+const e = process.env;
+let db;
+function init() {
+  if (db) return;
+  process.umask(0o077);
+  mkdirSync(".folio", { recursive: true, mode: 0o700 });
+  const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
+  db = new DatabaseSync(".folio/store.db");
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY,v TEXT); CREATE TABLE IF NOT EXISTS photos (k TEXT PRIMARY KEY,v BLOB)",
+  );
+}
+const get = (k) =>
+  JSON.parse(db.prepare("SELECT v FROM kv WHERE k=?").get(k)?.v || "null");
+const put = (k, v) =>
+  db.prepare("INSERT OR REPLACE INTO kv VALUES(?,?)").run(k, JSON.stringify(v));
+const photo = (k) =>
+  Buffer.from(db.prepare("SELECT v FROM photos WHERE k=?").get(k).v);
+const json = (v, status = 200) =>
+  NextResponse.json(v, { status, headers: { "Cache-Control": "no-store" } });
+const fail = (message, status = 400) => json({ error: message }, status);
+const gated = () =>
+  !!(e.ADMIN_PASSWORD || live || e.GEMINI_API_KEY || e.ETSY_KEY);
+function allowed(r) {
+  if (!gated()) return true;
+  const sid = r.cookies.get("folio")?.value;
+  return sid && get("session:" + hash(sid + e.ADMIN_PASSWORD)) > Date.now();
+}
+function cookie(response, name, value, maxAge) {
+  response.cookies.set(name, value, {
+    httpOnly: true,
+    secure: origin.startsWith("https:"),
+    sameSite: "lax",
+    path: "/",
+    maxAge,
+  });
+  return response;
+}
+const validHost = (r) => r.headers.get("host") === new URL(origin).host;
+const shop = () => ({
+  id: e.ETSY_SHOP_ID || "",
+  name: e.SHOP_NAME || "My Studio",
+  currency: e.SHOP_CURRENCY || "USD",
+  shipping: e.SHIPPING_PROFILE_ID,
+  processing: e.READINESS_STATE_ID,
+  returns: e.RETURN_POLICY_ID,
+});
+const config = () => !!(e.ETSY_KEY && e.ETSY_SECRET && /^\d+$/.test(shop().id));
+const tokenKey = () => "oauth:" + shop().id + ":" + e.ETSY_KEY;
+function cipherKey() {
+  return crypto
+    .createHash("sha256")
+    .update(e.ETSY_SECRET + "|" + tokenKey())
+    .digest();
+}
+function storeToken(value) {
+  const iv = crypto.randomBytes(12),
+    c = crypto.createCipheriv("aes-256-gcm", cipherKey(), iv);
+  const bytes = Buffer.concat([
+    c.update(JSON.stringify(value), "utf8"),
+    c.final(),
+  ]);
+  put(
+    tokenKey(),
+    Buffer.concat([iv, c.getAuthTag(), bytes]).toString("base64"),
+  );
+}
+function readToken() {
+  try {
+    const buf = Buffer.from(get(tokenKey()), "base64");
+    const d = crypto.createDecipheriv(
+      "aes-256-gcm",
+      cipherKey(),
+      buf.subarray(0, 12),
+    );
+    d.setAuthTag(buf.subarray(12, 28));
+    return JSON.parse(
+      Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString(),
+    );
+  } catch {
+    return null;
+  }
+}
+export async function GET(r, { params }) {
+  if (!validHost(r)) return fail("Open " + origin, 403);
+  init();
+  let { action } = await params;
+  if (!allowed(r)) return fail("Sign in required", 401);
+  if (action === "callback") {
+    const p = r.nextUrl.searchParams,
+      nonce = r.cookies.get("oauth")?.value;
+    let auth = nonce && get("auth:" + hash(nonce));
+    if (
+      !auth ||
+      auth.expires < Date.now() ||
+      auth.state !== p.get("state") ||
+      !p.get("code")
+    )
+      return fail("Authorization failed. Reconnect from Settings.");
+    put("auth:" + hash(nonce), null);
+    try {
+      storeToken(
+        await token({
+          grant_type: "authorization_code",
+          redirect_uri: callback,
+          code: p.get("code"),
+          code_verifier: auth.verifier,
+        }),
+      );
+    } catch {
+      return fail("Etsy connection failed. Verify your callback URL and keys.");
+    }
+    return NextResponse.redirect(origin);
+  }
+  if (action === "photo") {
+    let k = r.nextUrl.searchParams.get("key");
+    if (!/^[a-zA-Z0-9_-]{43}$/.test(k)) return fail("Invalid photo");
+    try {
+      return new Response(photo(k), {
+        headers: {
+          "Content-Type": "image/jpeg",
+          "Cache-Control": "private, no-store",
+        },
+      });
+    } catch {
+      return fail("Missing photo", 404);
+    }
+  }
+  if (action !== "list") return fail("Unknown route", 404);
+  return json({
+    items: db
+      .prepare("SELECT v FROM kv WHERE k LIKE 'item:%' ORDER BY rowid DESC")
+      .all()
+      .map((x) => JSON.parse(x.v)),
+    live,
+    shop: shop(),
+    ai: !!e.GEMINI_API_KEY,
+    connected: !!readToken(),
+    configured: config(),
+    gated: gated(),
+  });
+}
+async function upload(r) {
+  const f = await r.formData(),
+    files = f.getAll("images");
+  if (!files.length || files.length > 10) return fail("Choose 1–10 images.");
+  let parsed = product.safeParse(JSON.parse(f.get("product")));
+  if (!parsed.success)
+    return fail(
+      "Check product.json • " +
+        parsed.error.issues
+          .map((x) => x.path.join(".") + " " + x.message)
+          .join(", "),
+    );
+  let p = parsed.data,
+    keys = [],
+    images = [];
+  for (let file of files) {
+    if (!file.size || file.size > 8 * 1024 * 1024)
+      return fail("Each photo must be under 8 MB.");
+    const pipeline = sharp(Buffer.from(await file.arrayBuffer()), {
+      limitInputPixels: 40000000,
+    });
+    if (!["jpeg", "png", "webp"].includes((await pipeline.metadata()).format))
+      return fail("Use JPG, PNG or WebP.");
+    let bytes = await pipeline
+      .rotate()
+      .resize(2600, 2600, { fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#fff" })
+      .jpeg({ quality: 91 })
+      .toBuffer();
+    keys.push(hash(bytes));
+    images.push(bytes);
+  }
+  let id = hash([...keys].sort().join("|"));
+  if (get("item:" + id))
+    return fail("These photos are already in the workspace.");
+  let row = {
+    ...p,
+    id,
+    keys,
+    title: p.name,
+    description: p.facts,
+    tags: [],
+    rev: Date.now(),
+    status: "review",
+    taxonomy_id: p.taxonomy_id ?? Number(e.TAXONOMY_ID || 0),
+    ai: false,
+    shop: shop(),
+    sandbox: !live || !!p.demo,
+  };
+  if (e.GEMINI_API_KEY && f.get("sample") !== "yes") {
+    try {
+      Object.assign(row, await generate(row, images[0]), { ai: true });
+    } catch {
+      row.warning =
+        "AI unavailable. Review the original details and edit manually.";
+    }
+  }
+  if (get("item:" + id)) return fail("Duplicate import.");
+  if (
+    db
+      .prepare(
+        "SELECT 1 FROM kv WHERE k LIKE 'item:%' AND lower(trim(json_extract(v,'$.description')))=lower(trim(?))",
+      )
+      .get(row.description)
+  )
+    row.warning =
+      "Same description as another listing. Edit the copy before approval.";
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    keys.forEach((k, i) =>
+      db.prepare("INSERT OR IGNORE INTO photos VALUES(?,?)").run(k, images[i]),
+    );
+    put("item:" + id, row);
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+  return json(row);
+}
+export async function POST(r, { params }) {
+  if (
+    !validHost(r) ||
+    r.headers.get("origin") !== origin ||
+    r.headers.get("x-folio") !== "1"
+  )
+    return fail("Invalid origin. Open " + origin, 403);
+  init();
+  let { action } = await params;
+  if (
+    !(
+      Number(r.headers.get("content-length")) <=
+      (action === "upload" ? 32 * 1024 * 1024 : 64000)
+    ) ||
+    !r.headers.has("content-length")
+  )
+    return fail("Request too large or missing length.");
+  try {
+    if (action === "login") {
+      if ((e.ADMIN_PASSWORD || "").length < 16)
+        return fail("Set ADMIN_PASSWORD to 16+ characters and restart.");
+      let throttle = get("throttle") || [];
+      throttle = throttle.filter((t) => Date.now() - t < 60000);
+      if (throttle.length >= 8)
+        return fail("Wait one minute before trying again.", 429);
+      if ((await r.json()).password !== e.ADMIN_PASSWORD) {
+        put("throttle", [...throttle, Date.now()]);
+        return fail("Incorrect password.");
+      }
+      let sid = random();
+      put("session:" + hash(sid + e.ADMIN_PASSWORD), Date.now() + 28800000);
+      return cookie(json({ ok: true }), "folio", sid, 28800);
+    }
+    if (!allowed(r)) return fail("Sign in required", 401);
+    if (action === "logout") {
+      put(
+        "session:" + hash(r.cookies.get("folio")?.value + e.ADMIN_PASSWORD),
+        0,
+      );
+      return cookie(json({}), "folio", "", 0);
+    }
+    if (action === "connect" && config()) {
+      let nonce = random(),
+        state = random(),
+        verifier = random();
+      put("auth:" + hash(nonce), {
+        state,
+        verifier,
+        expires: Date.now() + 600000,
+      });
+      return cookie(
+        json({ url: authorize(state, verifier) }),
+        "oauth",
+        nonce,
+        600,
+      );
+    }
+    if (action === "upload") return await upload(r);
+    let { id, rev, input, confirm } = await r.json();
+    let key = "item:" + id,
+      old = get(key);
+    if (!old) return fail("Listing not found.");
+    if (
+      action === "remove" &&
+      old.rev === rev &&
+      ["review", "approved", "simulated"].includes(old.status)
+    ) {
+      db.prepare("DELETE FROM kv WHERE k=?").run(key);
+      db.exec(
+        "DELETE FROM photos WHERE k NOT IN (SELECT j.value FROM kv, json_each(kv.v,'$.keys') j WHERE kv.k LIKE 'item:%')",
+      );
+      return json({});
+    }
+    if (
+      action === "approve" &&
+      db
+        .prepare(
+          "SELECT 1 FROM kv WHERE k LIKE 'item:%' AND k<>? AND lower(trim(json_extract(v,'$.description')))=lower(trim(?))",
+        )
+        .get(key, old.description)
+    )
+      return fail("Duplicate description. Edit the text before approval.");
+    let row = transition(old, action, rev, input);
+    if (action === "edit") delete row.warning;
+    if (action !== "publish") {
+      put(key, row);
+      return json(row);
+    }
+    if (confirm !== true) return fail("Confirmation required");
+    if (row.sandbox) {
+      row.status = "simulated";
+      put(key, row);
+      return json(row);
+    }
+    let t = readToken();
+    if (
+      !live ||
+      !config() ||
+      !t ||
+      !row.taxonomy_id ||
+      !shop().shipping ||
+      !shop().processing ||
+      JSON.stringify(row.shop) !== JSON.stringify(shop())
+    )
+      return fail(
+        "Verify live mode, Etsy connection, category and shop defaults. Reimport if shop settings changed.",
+      );
+    if (get("busy") > Date.now())
+      return fail("Publishing in progress. Try again shortly.");
+    put("busy", Date.now() + 600000);
+    try {
+      if (t.until < Date.now() + 60000) {
+        t = await token({
+          grant_type: "refresh_token",
+          refresh_token: t.refresh,
+        });
+        storeToken(t);
+      }
+      put(key, row);
+      try {
+        await push(row, row.keys.map(photo), t.access, (id) => {
+          row.etsyId = id;
+          put(key, row);
+        });
+        row.status = "published";
+      } catch (err) {
+        row.status = "check";
+        row.warning =
+          (err.message.startsWith("Etsy HTTP") ? err.message + ". " : "") +
+          "Check Etsy Shop Manager before any retry. This record is locked to prevent duplicates.";
+      }
+      put(key, row);
+      return json(row);
+    } finally {
+      put("busy", 0);
+    }
+  } catch (err) {
+    return fail(
+      err.name === "ZodError"
+        ? "Check title, price, quantity, description and tags."
+        : /^(Version|Review|Listing|Already|Reconnect)/.test(err.message)
+          ? err.message
+          : "Invalid input. Check file format and try again.",
+    );
+  }
+}

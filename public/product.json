@@ -1,0 +1,10 @@
+{
+ "demo": true,
+ "name": "Blue Vase",
+ "facts": "Blue ceramic vase, 18 cm tall. Flowers not included.",
+ "price": 35,
+ "quantity": 5,
+ "who_made": "i_did",
+ "when_made": "made_to_order",
+ "taxonomy_id": 0
+}
