@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { transition, fields } from "../lib/model.js";
 import { push } from "../lib/services.js";
 const product = {
+  shop: { id: "123", shipping: "12", processing: "34" },
   title: "Test",
   description: "Blue vase",
   price: 12.99,

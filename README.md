@@ -34,8 +34,8 @@ Select an extracted folder. Each product's files must be together in one directo
 Copy public/product.json into each folder. Replace every example value with accurate details. Save as UTF-8 JSON with numbers for price, quantity and taxonomy_id. The file is deliberately marked demo. For real imports set demo to false and configure live mode before uploading. Previously imported demo records always remain simulations.
 
 - name and facts supply the fallback title and description. Include actual materials, dimensions, contents and exclusions. Use a different description for each product. Exact duplicate descriptions ignoring ASCII case and surrounding spaces block approval. Review generated text for accuracy, originality and rights.
-- Price uses the shop currency. Set SHOP_CURRENCY to the actual Etsy currency. No exchange rate conversion. Quantity 1–999.
-- who_made accepts i_did, someone_else or collective. Use a valid Etsy when_made value such as made_to_order only when accurate. Use a valid seller taxonomy ID. Omit taxonomy_id to inherit TAXONOMY_ID. Zero is for testing only.
+- Price uses the shop currency. The connected shop supplies the currency. No exchange rate conversion. Quantity 1–999.
+- who_made accepts i_did, someone_else or collective. Use a valid Etsy when_made value such as made_to_order only when accurate. Use a valid seller taxonomy ID. Omit taxonomy_id to use your saved default category. Zero is for testing only.
 - 1–10 JPG, PNG or WebP photos, max 8 MB and 40 megapixels each, under 32 MB per product including form overhead. Number files in display order. Images are normalized to JPEG, white background, max 2600 px and metadata stripped. Keep original files. Identical normalized image sets are blocked within this workspace.
 - Imports run sequentially. Keep the tab open. An invalid folder reports an error without cancelling other folders.
 
@@ -51,7 +51,7 @@ On macOS/Linux use cp .env.example .env.local. Set ADMIN_PASSWORD to a unique ra
 
 Register a seller app for your own active shop at https://www.etsy.com/developers . Review https://developers.etsy.com/documentation/essentials/authentication/ and https://developers.etsy.com/documentation/tutorials/listings/ .
 
-1. Keep ETSY_LIVE=false during setup. Set ADMIN_PASSWORD, ETSY_KEY (keystring), ETSY_SECRET, numeric ETSY_SHOP_ID, SHOP_NAME and SHOP_CURRENCY. Enter your shop's SHIPPING_PROFILE_ID, READINESS_STATE_ID (processing profile), RETURN_POLICY_ID where required, and optional default TAXONOMY_ID. Use Etsy's seller taxonomy and your existing shop profiles. The app does not create these profiles.
+1. Keep ETSY_LIVE=false during setup. Set ADMIN_PASSWORD (at least 16 characters), ETSY_KEY (keystring) and ETSY_SECRET. Gemini settings are optional. Remove legacy shop and profile variables from your private environment. They are no longer used.
 2. Set APP_ORIGIN without a trailing slash. Register the exact APP_ORIGIN followed by /api/callback in Etsy. For HTTPS use a trusted local TLS reverse proxy to 127.0.0.1:3000 that preserves Host and Origin. For example use Caddy with a locally trusted certificate and the following Caddyfile, APP_ORIGIN=https://localhost and callback https://localhost/api/callback. Keep access private.
 
        https://localhost {
@@ -60,7 +60,7 @@ Register a seller app for your own active shop at https://www.etsy.com/developer
            reverse_proxy 127.0.0.1:3000
        }
 
-3. Restart, open the configured origin, then Settings → Connect Etsy. Authorize your shop. The app uses OAuth PKCE and listings_r / listings_w / transactions_r. Confirm that Settings shows connected. Reconnect if you rotate the Etsy secret or change shops.
+3. Restart, open the configured origin, then sign in with the studio password and click Connect Etsy. Sign in on Etsy and allow access. Existing users should reconnect once for shop permissions. The app uses OAuth PKCE and listings_r / listings_w / transactions_r / shops_r. Confirm the automatically detected owner, shop and currency. Select shipping, processing, a return policy where required, and an optional default jewellery category. Click Save as default. Choices are stored locally by shop ID. Manage account → Refresh reloads Etsy options. If a profile is missing, create it in Etsy Shop Manager. Saving changes resets approval for affected editable drafts in this currency and preserves explicit categories. Published listings are untouched. Reconnect if you rotate the Etsy secret or change shops.
 4. When ready for paid listings, set ETSY_LIVE=true and restart. Import a new product with demo false. Review the shop, currency, shipping, processing, facts, category and price before approval and again before confirming. A live confirmation creates an Etsy draft, uploads the images, then requests activation. Standard Etsy listing fees apply. Check https://www.etsy.com/legal/fees/ for current charges.
 5. If Check Etsy or Publishing persists after interruption, inspect Etsy Shop Manager, including drafts, before doing anything else. The app deliberately locks uncertain records. Finish or reconcile the draft directly on Etsy. Never blindly retry or delete the database to bypass this lock.
 

@@ -1,3 +1,9 @@
+import {
+  discover,
+  choices,
+  categories,
+  validateDefaults,
+} from "../../../lib/shop";
 import { visible, sales } from "../../../lib/sales";
 import { variants } from "../../../lib/jewellery";
 import crypto from "node:crypto";
@@ -57,15 +63,55 @@ function cookie(response, name, value, maxAge) {
   return response;
 }
 const validHost = (r) => r.headers.get("host") === new URL(origin).host;
-const shop = () => ({
-  id: e.ETSY_SHOP_ID || "",
-  name: e.SHOP_NAME || "My Studio",
-  currency: e.SHOP_CURRENCY || "USD",
-  shipping: e.SHIPPING_PROFILE_ID,
-  processing: e.READINESS_STATE_ID,
-  returns: e.RETURN_POLICY_ID,
-});
-const config = () => !!(e.ETSY_KEY && e.ETSY_SECRET && /^\d+$/.test(shop().id));
+const config = () => !!(e.ETSY_KEY && e.ETSY_SECRET);
+const activeKey = () => "active:" + hash(e.ETSY_KEY || "demo");
+const shop = () => {
+  const profile = config() && get(activeKey());
+  if (!profile) return { id: "", name: "My Studio", currency: "USD" };
+  return { ...profile, ...get("defaults:" + profile.id) };
+};
+function remember({ id, name, currency }) {
+  put(activeKey(), { id, name, currency });
+}
+function transaction(fn) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    fn();
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+function saveDefaults(id, defaults) {
+  transaction(() => {
+    put("defaults:" + id, defaults);
+    const current = shop();
+    // Rebind editable drafts only, invalidating approvals when their destination settings change.
+    const records = db
+      .prepare(
+        "SELECT k,v FROM kv WHERE k LIKE 'item:%' AND json_extract(v,'$.shop.id')=? AND json_extract(v,'$.status') IN ('review','approved')",
+      )
+      .all(id);
+    for (const { k, v } of records) {
+      const row = JSON.parse(v);
+      if (row.shop.currency !== current.currency || row.demo || row.practice)
+        continue;
+      if (
+        JSON.stringify(row.shop) === JSON.stringify(current) &&
+        (row.taxonomy_id || !current.category)
+      )
+        continue;
+      put(k, {
+        ...row,
+        shop: current,
+        taxonomy_id: row.taxonomy_id || Number(current.category || 0),
+        status: "review",
+        rev: row.rev + 1,
+      });
+    }
+  });
+}
 const tokenKey = () => "oauth:" + shop().id + ":" + e.ETSY_KEY;
 function cipherKey() {
   return crypto
@@ -114,6 +160,7 @@ async function verified(t) {
         : "Etsy verification unavailable. Retry in a moment.",
     );
   });
+  remember(account);
   return { account, access: t.access };
 }
 function stageFor(r) {
@@ -146,14 +193,25 @@ export async function GET(r, { params }) {
       return NextResponse.redirect(origin + "/?oauth=failed");
     put("auth:" + hash(nonce), null);
     try {
-      storeToken(
-        await token({
+      if (get("busy") > Date.now())
+        return NextResponse.redirect(origin + "/?oauth=busy");
+      put("busy", Date.now() + 60000);
+      try {
+        const t = await token({
           grant_type: "authorization_code",
           redirect_uri: callback,
           code: p.get("code"),
           code_verifier: auth.verifier,
-        }),
-      );
+        });
+        const account = await discover(t.access);
+        transaction(() => {
+          if (get(activeKey())) put(tokenKey(), null);
+          remember(account);
+          storeToken(t);
+        });
+      } finally {
+        put("busy", 0);
+      }
     } catch {
       return NextResponse.redirect(origin + "/?oauth=failed");
     }
@@ -200,6 +258,11 @@ export async function GET(r, { params }) {
 }
 async function upload(r) {
   const stage = stageFor(r);
+  const target = shop();
+  if (live && (!readToken() || !target.shipping || !target.processing))
+    return fail(
+      "Connect Etsy and save shop defaults before adding live products.",
+    );
   stage("Reading product details");
   const f = await r.formData(),
     files = f.getAll("images");
@@ -245,6 +308,8 @@ async function upload(r) {
   let id = hash(JSON.stringify([shop().id, demo, practice, live, photoId]));
   if (get("item:" + id))
     return fail("These photos are already in the workspace.");
+  if (JSON.stringify(target) !== JSON.stringify(shop()))
+    return fail("Shop changed. Reload and review your product.");
   let row = {
     ...p,
     id,
@@ -254,7 +319,7 @@ async function upload(r) {
     tags: [],
     rev: Date.now(),
     status: "review",
-    taxonomy_id: p.taxonomy_id ?? Number(e.TAXONOMY_ID || 0),
+    taxonomy_id: p.taxonomy_id ?? Number(shop().category || 0),
     ai: false,
     shop: shop(),
     demo,
@@ -270,6 +335,8 @@ async function upload(r) {
         "AI unavailable. Review the original details and edit manually.";
     }
   }
+  if (JSON.stringify(target) !== JSON.stringify(shop()))
+    return fail("Shop changed. Reload and review your product.");
   if (get("item:" + id)) return fail("Duplicate import.");
   if (
     db
@@ -335,40 +402,45 @@ export async function POST(r, { params }) {
       );
       return cookie(json({}), "folio", "", 0);
     }
-    if (action === "categories" && config()) {
-      const result = await fetch(
-        "https://api.etsy.com/v3/application/seller-taxonomy/nodes",
-        {
-          headers: { "x-api-key": e.ETSY_KEY + ":" + e.ETSY_SECRET },
-          signal: AbortSignal.timeout(10000),
-          redirect: "error",
-        },
-      );
-      if (!result.ok) return fail("Etsy categories unavailable.");
-      const options = [];
-      function visit(nodes, parent = "") {
-        for (const n of nodes || []) {
-          const label = parent ? parent + " / " + n.name : n.name;
-          if (/jewell?ry/i.test(label)) options.push({ id: n.id, label });
-          visit(n.children, label);
-        }
-      }
-      visit((await result.json()).results);
-      return json({ options });
-    }
-    if (action === "sales" || action === "verify" || action === "disconnect") {
+    if (action === "categories" && config())
+      return json({ options: await categories() });
+    if (["sales", "verify", "defaults", "disconnect"].includes(action)) {
+      const input = action === "defaults" ? await r.json() : null;
       if (get("busy") > Date.now())
         return fail("Another Etsy operation is running. Try again shortly.");
       if (action === "disconnect") {
-        put(tokenKey(), null);
+        transaction(() => {
+          put(tokenKey(), null);
+          put(activeKey(), null);
+        });
         return json({ ok: true });
       }
-      put("busy", Date.now() + 60000);
+      put("busy", Date.now() + 150000);
       try {
         const { access, account } = await verified(readToken());
-        return json(
-          action === "sales" ? await sales(access, account) : account,
-        );
+        if (action === "sales")
+          return sales(access, account)
+            .then(json)
+            .catch((err) =>
+              fail(
+                /^(Etsy|Reconnect)/.test(err.message)
+                  ? err.message
+                  : "Etsy sales unavailable.",
+              ),
+            );
+        const options = await choices(access, account.id);
+        if (action === "defaults") {
+          const defaults = validateDefaults(input, options, account.id);
+          if (
+            (shop().returns && options.errors.returns) ||
+            (shop().category && options.errors.category)
+          )
+            return fail(
+              "Refresh Etsy settings before changing your saved choices.",
+            );
+          saveDefaults(account.id, defaults);
+        }
+        return json({ account, options, shop: shop() });
       } finally {
         put("busy", 0);
       }
@@ -461,6 +533,8 @@ export async function POST(r, { params }) {
         return fail(
           "Etsy destination changed. Refresh and confirm the shop again.",
         );
+      if (JSON.stringify(row.shop) !== JSON.stringify(shop()))
+        return fail("Etsy settings changed. Review the listing again.");
       const current = get(key);
       if (
         current?.rev !== rev ||

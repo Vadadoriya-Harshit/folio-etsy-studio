@@ -235,6 +235,8 @@ export function Jewellery({ item, shop, submit, live, ai, categories }) {
           throw Error("Add 1–10 photos up to 8 MB each and 31 MB total.");
         if (!maker || !when.trim())
           throw Error("Choose who made this piece and when.");
+        if (live && !category && !shop.category)
+          throw Error("Choose a category for this piece.");
         move(1);
       } else if (axes.length && !rows.length) rebuild(true);
       else if (
@@ -317,6 +319,8 @@ export function Jewellery({ item, shop, submit, live, ai, categories }) {
         (!Number.isSafeInteger(Number(category)) || Number(category) < 1)
       )
         throw Error("Enter a valid Etsy category ID.");
+      if (live && !category && !shop.category)
+        throw Error("Choose an Etsy category in Photos & details.");
       const productName = name.trim() || kind;
       const form = new FormData();
       form.append(
@@ -445,7 +449,10 @@ export function Jewellery({ item, shop, submit, live, ai, categories }) {
                         value={category}
                         onChange={(e) => setCategory(e.target.value)}
                       >
-                        <option value="">Shop default</option>
+                        <option value="">
+                          {choices.find((x) => x.id === shop.category)?.label ||
+                            "Choose category"}
+                        </option>
                         {choices.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.label}

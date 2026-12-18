@@ -17,6 +17,7 @@ const v = {
 };
 const base = {
   name: "Ring",
+  shop: { id: "123", shipping: "12", processing: "34" },
   title: "Ring",
   description: "Ring",
   quantity: 1,

@@ -1579,3 +1579,36 @@ dialog:has(.jewel) {
     font-size: 12px;
   }
 }
+.shopDefaults {
+  padding: 16px;
+  margin: 16px 0;
+  background: #eff5ef;
+  border-radius: 14px;
+  min-width: 0;
+}
+.shopDefaults label {
+  display: block;
+  margin-top: 12px;
+  text-transform: none;
+}
+.shopDefaults select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+.shopDefaults p,
+.shopDefaults small {
+  font-size: 13px;
+  margin: 6px 0 9px;
+}
+.shopDefaults .row button {
+  padding: 7px;
+  font-size: 12px;
+}
+.shopDefaults [role="alert"] {
+  color: #943a20;
+}

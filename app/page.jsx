@@ -6,6 +6,7 @@ import {
   identity,
   destination,
 } from "./dashboard";
+import { Defaults } from "./defaults";
 import { Jewellery, Summary } from "./jewellery";
 import { Gem } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
@@ -94,6 +95,7 @@ export default function Page() {
     [filter, filterBy] = useState("All"),
     [editing, edit] = useState(false);
   const [account, setAccount] = useState(null),
+    [profiles, setProfiles] = useState(null),
     [issue, setIssue] = useState(""),
     [checking, check] = useState(false),
     [events, record] = useState([]),
@@ -116,12 +118,30 @@ export default function Page() {
     if (bad) error(text);
     else timer.current = setTimeout(() => tell(""), 3600);
   }
+  function connect() {
+    show("");
+    run(
+      async () => location.assign((await api("connect", {})).url),
+      "Opening Etsy…",
+    );
+  }
   async function verify() {
     check(true);
     setAccount(null);
     setIssue("");
     try {
-      const a = await api("verify", {});
+      const { account: a, shop, options } = await api("verify", {});
+      setProfiles(options);
+      set((d) => ({ ...d, shop }));
+      if (
+        !shop.shipping ||
+        !shop.processing ||
+        Object.keys(options.errors).length ||
+        Object.keys(options).some(
+          (k) => shop[k] && !options[k].some((x) => x.id === shop[k]),
+        )
+      )
+        show("settings");
       setAccount(a);
       notice("Verified Etsy shop · " + a.name);
     } catch (ex) {
@@ -184,9 +204,14 @@ export default function Page() {
     if (oauth) history.replaceState(null, "", location.pathname);
     refresh()
       .then((d) => {
-        if (oauth === "failed")
+        if (oauth === "busy")
           notice(
-            "Etsy authorization failed. Check credentials and callback URL, then reconnect.",
+            "Another Etsy operation is running. Connect again when it finishes.",
+            true,
+          );
+        else if (oauth === "failed")
+          notice(
+            "Etsy login failed. Check that this account owns a shop and reconnect.",
             true,
           );
         else if (d?.connected) verify();
@@ -360,7 +385,11 @@ export default function Page() {
     return (
       <main className="signin">
         <Logo />
-        <h1>Welcome back</h1>
+        <h1>Sign in to Folio</h1>
+        <p>
+          Use your studio password here. Sign in to Etsy separately on Etsy’s
+          website.
+        </p>
         <form
           onSubmit={(ev) => {
             ev.preventDefault();
@@ -468,7 +497,17 @@ export default function Page() {
               <BookOpen />
               Folder guide
             </button>
-            <button className="primary" onClick={() => show("newJewel")}>
+            <button
+              className="primary"
+              onClick={() =>
+                show(
+                  data.live &&
+                    (!account || !data.shop.shipping || !data.shop.processing)
+                    ? "settings"
+                    : "newJewel",
+                )
+              }
+            >
               <Gem />
               New jewellery
             </button>
@@ -534,6 +573,13 @@ export default function Page() {
             issue={issue}
             filter={filter}
             choose={choose}
+            connect={
+              !data.connected &&
+              data.configured &&
+              data.callback.startsWith("https://")
+                ? connect
+                : null
+            }
             onOpen={show}
           />
           <div ref={queue} className="workspaceTitle">
@@ -550,7 +596,19 @@ export default function Page() {
                 publishing.
               </p>
               <div className="actions">
-                <button className="primary" onClick={() => show("newJewel")}>
+                <button
+                  className="primary"
+                  onClick={() =>
+                    show(
+                      data.live &&
+                        (!account ||
+                          !data.shop.shipping ||
+                          !data.shop.processing)
+                        ? "settings"
+                        : "newJewel",
+                    )
+                  }
+                >
                   <Gem /> New jewellery
                 </button>
                 {!data.connected && !data.live && (
@@ -1029,7 +1087,7 @@ export default function Page() {
               <small>
                 {account
                   ? "Verified shop #" + account.id
-                  : "Configured shop #" + (data.shop.id || "unset")}
+                  : "Connect to find your shop automatically"}
               </small>
             </div>
           </div>
@@ -1065,10 +1123,25 @@ export default function Page() {
               )}
               {account.currency !== data.shop.currency && (
                 <div className="error">
-                  Set SHOP_CURRENCY to {account.currency} and reimport.
+                  Refresh shop settings to use {account.currency}.
                 </div>
               )}
             </>
+          )}
+          {account && profiles && (
+            <Defaults
+              key={account.checked}
+              shop={data.shop}
+              options={profiles}
+              refresh={verify}
+              save={async (input) => {
+                const result = await api("defaults", input);
+                setProfiles(result.options);
+                await refresh();
+                reset();
+                notice("Saved listing defaults for " + result.account.name);
+              }}
+            />
           )}
           {issue && <p className="error">{issue}</p>}
           {data.preview ? (
@@ -1084,7 +1157,7 @@ export default function Page() {
                   "Studio login": data.gated ? "Admin" : "Local demo",
                   "Etsy API": data.configured
                     ? "Configured"
-                    : "Missing keys or ID",
+                    : "Missing API credentials",
                   Currency: data.shop.currency,
                   "Shipping profile": data.shop.shipping || "Missing",
                   "Processing profile": data.shop.processing || "Missing",
@@ -1098,8 +1171,8 @@ export default function Page() {
                 ))}
               </div>
               <p>
-                Set private keys and shop defaults in .env.local. Register this
-                HTTPS callback on Etsy and restart the studio.
+                Set app credentials in .env.local. Shop details come from Etsy.
+                Register this HTTPS callback on Etsy and restart the studio.
               </p>
               <code>{data.callback}</code>
               {!data.callback.startsWith("https://") && (
@@ -1120,17 +1193,17 @@ export default function Page() {
               Verify again
             </button>
           )}
+          {data.configured && !data.callback.startsWith("https://") && (
+            <p className="error">
+              Connect requires an HTTPS address. See Shop configuration for the
+              callback URL.
+            </p>
+          )}
           {data.configured && (
             <button
               className="primary wide"
               disabled={checking || !data.callback.startsWith("https://")}
-              onClick={() => {
-                show("");
-                run(
-                  async () => location.assign((await api("connect", {})).url),
-                  "Opening Etsy…",
-                );
-              }}
+              onClick={connect}
             >
               {data.connected ? "Reconnect Etsy" : "Connect Etsy"}
             </button>

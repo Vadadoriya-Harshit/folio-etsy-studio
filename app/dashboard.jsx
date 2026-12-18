@@ -41,6 +41,7 @@ export function Dashboard({
   checking,
   issue,
   onOpen,
+  connect,
   filter,
   choose,
   api,
@@ -135,8 +136,12 @@ export function Dashboard({
                 .join(" · ")}
             </p>
           )}
-          <button onClick={() => onOpen("settings")}>
-            {account ? "Manage account" : "Shop setup"}
+          <button onClick={connect || (() => onOpen("settings"))}>
+            {account
+              ? "Manage account"
+              : connect
+                ? "Connect Etsy"
+                : "Shop setup"}
             <ArrowUpRight />
           </button>
         </div>

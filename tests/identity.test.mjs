@@ -40,6 +40,7 @@ test("Reports the real upload phase before each Etsy request", async (t) => {
   );
   await push(
     {
+      shop: { id: "123", shipping: "12", processing: "34" },
       title: "Vase",
       description: "A ceramic vase",
       tags: [],
