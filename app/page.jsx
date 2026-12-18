@@ -1,5 +1,6 @@
 "use client";
 import SignIn from "./signin";
+import { createPreviewSession } from "../lib/preview";
 
 import {
   Dashboard,
@@ -7,6 +8,7 @@ import {
   ActivityLog,
   identity,
   destination,
+  connectionGuide,
 } from "./dashboard";
 import { Defaults } from "./defaults";
 import { Jewellery, Summary } from "./jewellery";
@@ -38,6 +40,7 @@ import {
   Plus,
   Store,
   LoaderCircle,
+  Copy,
 } from "lucide-react";
 const labels = {
   review: "Needs review",
@@ -48,9 +51,15 @@ const labels = {
   simulated: "Simulated",
 };
 let sellerId = "",
-  shopId = "";
-const photo = (k) => "/api/photo?key=" + k;
+  shopId = "",
+  preview = null;
+const photo = (k) => (preview ? preview.photo(k) : "/api/photo?key=" + k);
+function enterPreview(initial) {
+  preview = createPreviewSession(initial);
+  return preview.list();
+}
 async function api(action, body, job) {
+  if (preview) return preview.call(action, body);
   let r = await fetch(
     "/api/" + action,
     body
@@ -73,6 +82,7 @@ async function api(action, body, job) {
   } catch {}
   if (!r.ok) throw new Error(data.error || "Request failed");
   if (action === "list") {
+    if (data.preview) return enterPreview(data);
     if (!data.seller?.id || !data.shop) throw Error("Sign in required");
     const nextSeller = data.seller?.id || "";
     if (sellerId && sellerId !== nextSeller) {
@@ -126,7 +136,8 @@ export default function Page() {
     [events, record] = useState([]),
     [toast, tell] = useState(""),
     [query, search] = useState(""),
-    [batch, setBatch] = useState(null);
+    [batch, setBatch] = useState(null),
+    [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!data?.seller) return;
     function checkSession() {
@@ -440,10 +451,31 @@ export default function Page() {
         issue={err}
         locked={data?.locked}
         invite={invite}
+        onPreview={(cfg) => {
+          error("");
+          set(
+            enterPreview({
+              callback: location.origin + "/api/callback",
+              config: cfg || startup?.config || null,
+            }),
+          );
+        }}
       >
         <Logo />
       </SignIn>
     );
+  const canConnect =
+    !data.preview &&
+    !data.connected &&
+    data.configured &&
+    data.callback.startsWith("https://");
+  const guide = connectionGuide(
+    data,
+    account,
+    checking,
+    issue,
+    canConnect ? connect : null,
+  );
   const blocked =
     row &&
     !row.sandbox &&
@@ -482,9 +514,22 @@ export default function Page() {
               {account && <small>#{account.id}</small>}
             </span>
           </button>
-          <span className={data.live ? "mode live" : "mode"}>
+          <span
+            className={data.live ? "mode live" : "mode"}
+            title={
+              data.preview
+                ? "Demo preview mode in this browser tab"
+                : data.live
+                  ? "Live Etsy publishing enabled"
+                  : "Safe demo mode — publishing creates local simulations only"
+            }
+          >
             <i />
-            {data.live ? "Live mode" : "Publishing off"}
+            {data.preview
+              ? "Demo preview"
+              : data.live
+                ? "Live mode"
+                : "Publishing off"}
           </span>
           <button
             className="icon"
@@ -500,31 +545,36 @@ export default function Page() {
           >
             <Activity />
           </button>
-          {data.gated && (
+          {data.preview ? (
             <button
-              className="icon"
-              aria-label="Logout"
-              onClick={() =>
-                run(async () => {
-                  await api("logout", {});
-                  location.reload();
-                })
-              }
+              className="navpage"
+              onClick={() => location.reload()}
             >
-              <LogOut />
+              Sign in
             </button>
+          ) : (
+            data.gated && (
+              <button
+                className="icon"
+                aria-label="Logout"
+                onClick={() =>
+                  run(async () => {
+                    await api("logout", {});
+                    location.reload();
+                  })
+                }
+              >
+                <LogOut />
+              </button>
+            )
           )}
         </nav>
       </header>
       <main>
-        <small style={{ marginTop: 14 }}>
-          The term 'Etsy' is a trademark of Etsy, Inc. This application uses the
-          Etsy API but is not endorsed or certified by Etsy, Inc.
-        </small>
         <div className="row heading" inert={!!busy}>
           <div>
             <h1>Jewellery studio</h1>
-            <p>See what sells and prepare your next listing.</p>
+            <p>See what sells, manage Etsy setup, and prepare your next listing.</p>
           </div>
           <div className="actions">
             <button onClick={() => show("guide")}>
@@ -551,6 +601,40 @@ export default function Page() {
             </button>
           </div>
         </div>
+        {(data.preview ||
+          issue ||
+          !data.connected ||
+          !account ||
+          !account.active ||
+          !data.shop.shipping ||
+          !data.shop.processing) && (
+          <div className={"setupBanner " + guide.tone} role="status">
+            <div>
+              <strong>{guide.badge}</strong>
+              <span>{guide.next}</span>
+            </div>
+            <div className="actions">
+              {guide.cta && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    guide.action === "connect" && canConnect
+                      ? connect()
+                      : show("settings")
+                  }
+                >
+                  {guide.cta}
+                  <ArrowUpRight />
+                </button>
+              )}
+              {data.preview && (
+                <button type="button" onClick={() => location.reload()}>
+                  Sign in / Setup
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         <input
           hidden
           ref={picker}
@@ -607,13 +691,7 @@ export default function Page() {
             issue={issue}
             filter={filter}
             choose={choose}
-            connect={
-              !data.connected &&
-              data.configured &&
-              data.callback.startsWith("https://")
-                ? connect
-                : null
-            }
+            connect={canConnect ? connect : null}
             onOpen={show}
           />
           <div ref={queue} className="workspaceTitle">
@@ -1016,11 +1094,18 @@ export default function Page() {
             </div>
           )}
         </fieldset>
+        <footer className="studioFoot">
+          <small>
+            The term &apos;Etsy&apos; is a trademark of Etsy, Inc. This
+            application uses the Etsy API but is not endorsed or certified by
+            Etsy, Inc.
+          </small>
+        </footer>
       </main>
       {modal === "options" && row && (
         <Modal title="Jewellery options" {...modalProps}>
           <Jewellery
-            templatesFromShop={data.templates}
+            templatesFromShop={data.preview ? undefined : data.templates}
             saveRemote={async (list) => {
               await api("templates", { list });
               set((d) => ({ ...d, templates: list }));
@@ -1034,12 +1119,12 @@ export default function Page() {
       {modal === "newJewel" && (
         <Modal title="New jewellery" {...modalProps}>
           <Jewellery
-            templatesFromShop={data.templates}
+            templatesFromShop={data.preview ? undefined : data.templates}
             saveRemote={async (list) => {
               await api("templates", { list });
               set((d) => ({ ...d, templates: list }));
             }}
-            categories={data.configured ? api : null}
+            categories={!data.preview && data.configured ? api : null}
             shop={data.shop}
             live={data.live}
             ai={data.ai}
@@ -1124,21 +1209,54 @@ export default function Page() {
       )}
       {modal === "settings" && (
         <Modal title="Etsy account" {...modalProps}>
-          <div className="profile">
-            <Store />
-            <div>
-              <b>{checking ? "Checking Etsy…" : identity(data, account)}</b>
-              <small>
-                {account
-                  ? "Verified shop #" + account.id
-                  : "Connect to find your shop automatically"}
-              </small>
+          <div className="accountModal">
+            <div className="setupStepper">
+              {[
+                ["Studio", !data.preview && !!data.seller],
+                [
+                  "Etsy API",
+                  !data.preview &&
+                    data.configured &&
+                    data.callback.startsWith("https://"),
+                ],
+                ["Shop link", !!account && account.active],
+                ["Defaults", !!(data.shop.shipping && data.shop.processing)],
+              ].map(([label, done], i) => (
+                <div key={label} className={done ? "done" : ""}>
+                  <b>{done ? <Check /> : i + 1}</b>
+                  <span>{label}</span>
+                </div>
+              ))}
             </div>
-          </div>
-          {account && (
-            <>
-              <p>
-                Signed in as{" "}
+
+            <div className="profile shopProfileCard">
+              {account?.icon ? (
+                <img alt="Shop logo" className="shopIcon" src={account.icon} />
+              ) : (
+                <Store />
+              )}
+              <div>
+                <div className="row">
+                  <b>{checking ? "Checking Etsy…" : identity(data, account)}</b>
+                  <span className={guide.tone}>{guide.cardStatus}</span>
+                </div>
+                <small>
+                  {account
+                    ? "Verified shop #" +
+                      account.id +
+                      " · " +
+                      account.currency +
+                      " · Checked " +
+                      new Date(account.checked).toLocaleTimeString()
+                    : data.connected
+                      ? "Connected shop needs ownership verification"
+                      : "Connect your Etsy shop to sync analytics and save defaults"}
+                </small>
+              </div>
+            </div>
+
+            {account && (
+              <div className="shopLinksBar">
                 <a
                   href={"https://www.etsy.com/people/" + account.member}
                   target="_blank"
@@ -1146,120 +1264,186 @@ export default function Page() {
                 >
                   Etsy member #{account.member}
                 </a>
-              </p>
-              <a
-                target="_blank"
-                rel="noreferrer"
-                href={
-                  "https://www.etsy.com/shop/" +
-                  encodeURIComponent(account.name)
-                }
-              >
-                Open {account.name} ↗
-              </a>
-              {account.icon && (
-                <img alt="Shop logo" className="shopIcon" src={account.icon} />
-              )}
-              <p>{account.title}</p>
-              <p>Verified {new Date(account.checked).toLocaleString()}</p>
-              {!account.active && (
-                <div className="error">Shop closed or on vacation.</div>
-              )}
-              {account.currency !== data.shop.currency && (
-                <div className="error">
-                  Refresh shop settings to use {account.currency}.
-                </div>
-              )}
-            </>
-          )}
-          {data.seller && (
-            <p>
-              Signed in as <b>{data.seller.email}</b>
-            </p>
-          )}
-          {account && profiles && (
-            <Defaults
-              key={account.checked}
-              shop={data.shop}
-              options={profiles}
-              refresh={verify}
-              save={async (input) => {
-                const result = await api("defaults", input);
-                setProfiles(result.options);
-                await refresh();
-                reset();
-                notice("Saved listing defaults for " + result.account.name);
-              }}
-            />
-          )}
-          {issue && <p className="error">{issue}</p>}
-          <details>
-            <summary>Shop configuration</summary>
-            <div className="log">
-              {Object.entries({
-                "Studio login": data.seller.email,
-                "Etsy API": data.configured
-                  ? "Configured"
-                  : "Missing API credentials",
-                Currency: data.shop.currency,
-                "Shipping profile": data.shop.shipping || "Missing",
-                "Processing profile": data.shop.processing || "Missing",
-                "Return policy": data.shop.returns || "Unset",
-                Gemini: data.ai ? "Configured" : "Off",
-              }).map(([k, v]) => (
-                <div className="line" key={k}>
-                  {k}
-                  <strong>{v}</strong>
-                </div>
-              ))}
-            </div>
-            <p>
-              Your studio owner manages the Etsy app credentials. Shop details
-              come from Etsy. Register this HTTPS callback on Etsy and restart
-              the studio.
-            </p>
-            <code>{data.callback}</code>
-            {!data.callback.startsWith("https://") && (
-              <p>Set APP_ORIGIN to your HTTPS address before connecting.</p>
+                <a
+                  target="_blank"
+                  rel="noreferrer"
+                  href={
+                    "https://www.etsy.com/shop/" +
+                    encodeURIComponent(account.name)
+                  }
+                >
+                  Open {account.name} on Etsy ↗
+                </a>
+              </div>
             )}
-          </details>
-          {data.connected && (
-            <button
-              className="wide"
-              disabled={checking}
-              onClick={() => {
-                show("");
-                run(verify, "Checking Etsy account…");
-              }}
+
+            {account && !account.active && (
+              <div className="error">
+                Shop closed or on vacation. Reopen in Etsy Shop Manager before
+                publishing.
+              </div>
+            )}
+            {account && account.currency !== data.shop.currency && (
+              <div className="error">
+                Refresh shop settings below to switch defaults to{" "}
+                {account.currency}.
+              </div>
+            )}
+
+            <div className="studioAccountStrip">
+              <div>
+                <small>Studio sign-in</small>
+                <b>
+                  {data.preview
+                    ? "Demo preview (no database)"
+                    : data.seller?.email}
+                </b>
+              </div>
+              <div>
+                <small>Publishing</small>
+                <b>{data.live ? "Live (fees apply)" : "Safe demo"}</b>
+              </div>
+            </div>
+
+            {account && profiles && (
+              <Defaults
+                key={account.checked}
+                shop={data.shop}
+                options={profiles}
+                refresh={verify}
+                save={async (input) => {
+                  const result = await api("defaults", input);
+                  setProfiles(result.options);
+                  await refresh();
+                  reset();
+                  notice("Saved listing defaults for " + result.account.name);
+                }}
+              />
+            )}
+
+            {issue && <p className="error">{issue}</p>}
+
+            <details
+              className="setupDetails"
+              open={
+                data.preview ||
+                !account ||
+                !data.shop.shipping ||
+                !data.shop.processing
+              }
             >
-              <RefreshCw />
-              Verify again
-            </button>
-          )}
-          {data.configured && !data.callback.startsWith("https://") && (
-            <p className="error">
-              Connect requires an HTTPS address. See Shop configuration for the
-              callback URL.
-            </p>
-          )}
-          {data.configured && (
-            <button
-              className="primary wide"
-              disabled={checking || !data.callback.startsWith("https://")}
-              onClick={connect}
-            >
-              {data.connected ? "Reconnect Etsy" : "Connect Etsy"}
-            </button>
-          )}
-          {data.connected && (
-            <button
-              className="wide"
-              disabled={checking}
-              onClick={() => show("disconnect")}
-            >
-              Disconnect from studio
-            </button>
-          )}
+              <summary>Connection setup & diagnostics</summary>
+              <div className={"nextStep " + guide.tone}>
+                <p>{guide.next}</p>
+              </div>
+              <div className="log">
+                {Object.entries({
+                  "Studio account": data.preview
+                    ? "Demo preview"
+                    : data.seller?.email || "Signed in",
+                  ...(data.config
+                    ? {
+                        Database: data.config.mongodb
+                          ? "Configured"
+                          : "Missing MONGODB_URI",
+                        "App key": data.config.appKey
+                          ? "Configured"
+                          : "Missing 64-hex APP_KEY",
+                        Origin: data.config.origin
+                          ? data.config.https
+                            ? "HTTPS ready"
+                            : "HTTP only (needs HTTPS for Etsy)"
+                          : "Invalid APP_ORIGIN",
+                      }
+                    : {}),
+                  "Etsy API": data.configured || data.config?.etsy
+                    ? "Configured"
+                    : "Missing ETSY_KEY / ETSY_SECRET",
+                  Currency: data.shop.currency,
+                  "Shipping profile": data.shop.shipping
+                    ? "#" + data.shop.shipping
+                    : "Missing",
+                  "Processing profile": data.shop.processing
+                    ? "#" + data.shop.processing
+                    : "Missing",
+                  "Return policy": data.shop.returns
+                    ? "#" + data.shop.returns
+                    : "Unset (optional)",
+                  Gemini: data.ai || data.config?.gemini ? "Configured" : "Off",
+                  "Media storage":
+                    data.config?.cloudinary === "configured" ||
+                    data.config?.cloudinary === true
+                      ? "Cloudinary"
+                      : data.config?.cloudinary === "incomplete"
+                        ? "Cloudinary incomplete (set all 3 or clear)"
+                        : "MongoDB",
+                }).map(([k, v]) => (
+                  <div className="line" key={k}>
+                    {k}
+                    <strong>{v}</strong>
+                  </div>
+                ))}
+              </div>
+              <p>
+                Register this exact callback URL in your Etsy developer app,
+                and ensure <code>APP_ORIGIN</code> uses <code>https://</code>:
+              </p>
+              <div className="copyBox">
+                <code>{data.callback}</code>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(data.callback);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  }}
+                >
+                  {copied ? <Check /> : <Copy />}
+                  {copied ? "Copied" : "Copy"}
+                </button>
+              </div>
+              {!data.callback.startsWith("https://") && (
+                <p className="error">
+                  Etsy OAuth requires HTTPS. Set APP_ORIGIN to your HTTPS
+                  domain (or Render URL) and restart.
+                </p>
+              )}
+            </details>
+
+            <div className="accountActions">
+              {!data.preview && data.configured && (
+                <button
+                  className="primary wide"
+                  disabled={checking || !data.callback.startsWith("https://")}
+                  onClick={connect}
+                >
+                  {data.connected ? "Reconnect Etsy" : "Connect Etsy"}
+                </button>
+              )}
+              {data.connected && (
+                <button
+                  className="wide"
+                  disabled={checking}
+                  onClick={() => {
+                    show("");
+                    run(verify, "Checking Etsy account…");
+                  }}
+                >
+                  <RefreshCw />
+                  Verify again
+                </button>
+              )}
+              {data.connected && (
+                <button
+                  className="wide dangerBtn"
+                  disabled={checking}
+                  onClick={() => show("disconnect")}
+                >
+                  Disconnect from studio
+                </button>
+              )}
+            </div>
+          </div>
         </Modal>
       )}
       {modal === "disconnect" && (
@@ -1301,18 +1485,43 @@ export default function Page() {
           title={row.sandbox ? "Simulate publishing?" : "Publish this listing?"}
           {...modalProps}
         >
-          <p>
-            <b>{destination(row, account)}</b>
-            <br />
+          <div className="publishSummary">
+            <div className="line">
+              Destination
+              <strong>{destination(row, account)}</strong>
+            </div>
+            {!row.sandbox && (
+              <div className="line">
+                Seller ID
+                <strong>#{account?.member}</strong>
+              </div>
+            )}
+            <div className="line">
+              Listing
+              <strong>{row.title}</strong>
+            </div>
+            <div className="line">
+              Price & stock
+              <strong>
+                {row.variants ? "From " : ""}
+                {format(row)} · {row.quantity} units
+              </strong>
+            </div>
             {!row.sandbox && (
               <>
-                Seller #{account?.member}
-                <br />
+                <div className="line">
+                  Category
+                  <strong>#{row.taxonomy_id}</strong>
+                </div>
+                <div className="line">
+                  Shipping & processing
+                  <strong>
+                    #{row.shop.shipping} / #{row.shop.processing}
+                  </strong>
+                </div>
               </>
             )}
-            {row.title} · {row.variants ? "From " : ""}
-            {format(row)} · {row.quantity} units
-          </p>
+          </div>
           <p>
             {row.variants && (
               <span>
@@ -1323,18 +1532,10 @@ export default function Page() {
             )}
             {row.sandbox
               ? "This is a local simulation. Nothing will be sent to Etsy."
-              : "Shop #" +
-                row.shop.id +
-                " · Category #" +
-                row.taxonomy_id +
-                " · Shipping #" +
-                row.shop.shipping +
-                " · Processing #" +
-                row.shop.processing +
-                ". This will make the listing public. Standard Etsy listing fee $0.20 USD, plus any applicable tax."}
+              : "This will make the listing public on Etsy. Standard Etsy listing fee $0.20 USD, plus any applicable tax."}
           </p>
           <button
-            className="primary"
+            className="primary wide"
             disabled={!!blocked || !!busy}
             onClick={() => act("publish")}
           >

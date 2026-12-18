@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Save, RefreshCw } from "lucide-react";
 const labels = {
-  shipping: "Shipping profile",
-  processing: "Processing time",
-  returns: "Return policy",
-  category: "Default jewellery category",
+  shipping: "Shipping profile *",
+  processing: "Processing time *",
+  returns: "Return policy (optional)",
+  category: "Default jewellery category (optional)",
 };
 export function Defaults({ shop, options, save, refresh }) {
   const [values, set] = useState(() =>
@@ -30,6 +30,7 @@ export function Defaults({ shop, options, save, refresh }) {
   const stale = Object.keys(labels).some(
     (k) => shop[k] && !options[k].some((x) => x.id === shop[k]),
   );
+  const configured = !!(shop.shipping && shop.processing && !stale);
   async function submit() {
     wait(true);
     alert("");
@@ -44,7 +45,12 @@ export function Defaults({ shop, options, save, refresh }) {
   return (
     <fieldset className="shopDefaults" disabled={pending}>
       <div className="row">
-        <b>Listing defaults · {shop.currency}</b>
+        <div className="actions">
+          <b>Listing defaults · {shop.currency}</b>
+          <span className={configured ? "good" : "soft"}>
+            {configured ? "Saved" : "Required"}
+          </span>
+        </div>
         <button onClick={refresh}>
           <RefreshCw />
           Refresh

@@ -1784,3 +1784,399 @@ dialog:has(.jewel) {
     padding: 28px 22px;
   }
 }
+.sellerLogin .error[role="alert"],
+dialog .error[role="alert"] {
+  position: static;
+  max-width: none;
+  animation: none;
+  background: #fff2ec;
+  color: #8e361f;
+  border: 1px solid #f0cfc3;
+  box-shadow: none;
+  margin: 4px 0;
+}
+.authProgress {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 4px;
+  font-size: 12px;
+}
+.authProgress span {
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: #f0f3ef;
+  color: var(--muted);
+  font-weight: 600;
+}
+.authProgress span.now {
+  background: #e6f3ec;
+  color: var(--green);
+}
+.authProgress span.done {
+  background: var(--green);
+  color: white;
+}
+.setupChecklist {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.setupRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fafbf9;
+}
+.setupRow div {
+  min-width: 0;
+  flex: 1;
+}
+.setupRow b {
+  display: block;
+  font-size: 13px;
+}
+.setupRow small {
+  margin-top: 2px;
+  font-size: 12px;
+}
+.setupRow .okIcon {
+  color: #216746;
+}
+.setupRow .warnIcon {
+  color: #9e5715;
+}
+.setupActions {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.recoveryNote {
+  padding: 14px;
+  border-radius: 12px;
+  background: #fff9eb;
+  border: 1px solid #ebd7aa;
+  margin: 12px 0;
+}
+.recoveryNote code {
+  margin: 8px 0;
+  background: white;
+  border: 1px solid #ebd7aa;
+  border-radius: 8px;
+}
+.recoveryNote p {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+.bad {
+  padding: 5px 10px;
+  background: #fdebe7;
+  font-weight: 650;
+  color: #943422;
+  border-radius: 20px;
+  font-size: 12px;
+}
+.cardBadge {
+  margin-left: auto;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  text-transform: none;
+  padding: 4px 10px;
+}
+.shopCardActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.shopCard button.ghostLight {
+  background: #ffffff21;
+  color: white;
+  border: 1px solid #ffffff38;
+}
+.shopCard button.ghostLight:hover {
+  background: #ffffff36;
+}
+.lineBtn {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #edf1ed;
+  border-radius: 0;
+  background: transparent;
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 500;
+  padding-inline: 4px;
+}
+.lineBtn:hover {
+  background: #f5f9f6;
+}
+.stateGood {
+  color: #1f6b47 !important;
+}
+.stateSoft {
+  color: #945815 !important;
+}
+.stateBad {
+  color: #983222 !important;
+}
+.nextStep {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f6f8f6;
+  border: 1px solid #e1e8e3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.nextStep.good {
+  background: #eef8f2;
+  border-color: #cbe7d7;
+}
+.nextStep.soft {
+  background: #fff8eb;
+  border-color: #f0dbb1;
+}
+.nextStep.bad {
+  background: #fff2ef;
+  border-color: #f0cbc3;
+}
+.nextStep p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+  flex: 1;
+  min-width: 180px;
+}
+.nextStep button {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+.setupBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 18px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  background: white;
+}
+.setupBanner.soft {
+  background: #fff9ed;
+  border-color: #eedbb4;
+}
+.setupBanner.bad {
+  background: #fff2ef;
+  border-color: #efc9c1;
+}
+.setupBanner > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  min-width: 0;
+  flex: 1;
+}
+.setupBanner strong {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: white;
+  border: 1px solid #00000014;
+}
+.setupBanner button {
+  padding: 8px 13px;
+  font-size: 13px;
+}
+.emptyInsight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.emptyInsightCopy {
+  min-width: 0;
+  flex: 1;
+}
+.emptyInsightCopy p {
+  font-size: 14px;
+  margin-top: 6px;
+}
+.pill.approved,
+.pill.published {
+  background: #e6f6ed;
+  color: #1f6b47;
+}
+.pill.simulated {
+  background: #efeaff;
+  color: #5b3b9e;
+}
+.pill.publishing {
+  background: #e8f1ff;
+  color: #2f5798;
+}
+.pill.check {
+  background: #fdebe7;
+  color: #943422;
+}
+.item small.simulated {
+  color: #6746aa;
+}
+.item small.publishing {
+  color: #355e9b;
+}
+.studioFoot {
+  padding: 20px 0 36px;
+  border-top: 1px solid var(--line);
+}
+dialog:has(.accountModal) {
+  width: min(580px, 95vw);
+}
+.accountModal {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+.setupStepper {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.setupStepper > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: #f5f7f4;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+.setupStepper > div b {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e2e8e4;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.setupStepper > div.done {
+  background: #edf7f1;
+  border-color: #c7e5d3;
+  color: #1b5c3d;
+  font-weight: 600;
+}
+.setupStepper > div.done b {
+  background: var(--green);
+  color: white;
+}
+.setupStepper svg {
+  width: 12px;
+  height: 12px;
+}
+.shopProfileCard {
+  margin: 0;
+}
+.shopProfileCard .shopIcon {
+  flex-shrink: 0;
+}
+.accountModal .shopDefaults {
+  margin: 0;
+}
+.shopProfileCard > div {
+  flex: 1;
+  min-width: 0;
+}
+.shopProfileCard .row {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.shopLinksBar,
+.studioAccountStrip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fafbf9;
+  font-size: 13px;
+}
+.studioAccountStrip small {
+  margin-bottom: 2px;
+}
+.setupDetails {
+  margin-top: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fbfcfa;
+}
+.setupDetails summary {
+  font-weight: 650;
+  color: var(--ink);
+}
+.copyBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.copyBox code {
+  flex: 1;
+  min-width: 0;
+}
+.copyBox button {
+  padding: 9px 12px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.accountActions {
+  display: grid;
+  gap: 6px;
+}
+.accountActions .wide {
+  margin-top: 0;
+}
+.dangerBtn {
+  color: #8f3122;
+  border-color: #ecd1cc;
+}
+.dangerBtn:hover {
+  background: #fff1ee;
+  border-color: #d99f96;
+}
+.publishSummary {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px 14px;
+  background: #fafbf9;
+}
+@media (max-width: 660px) {
+  .setupStepper {
+    grid-template-columns: 1fr 1fr;
+  }
+  .emptyInsight {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .setupBanner {
+    padding: 12px;
+  }
+}

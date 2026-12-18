@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { ShieldCheck, ArrowRight, Gem } from "lucide-react";
+import {
+  ShieldCheck,
+  ArrowRight,
+  Gem,
+  RefreshCw,
+  ArrowUpRight,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
 
 export default function SignIn({
   api,
@@ -8,6 +16,7 @@ export default function SignIn({
   startup,
   issue,
   locked,
+  onPreview,
 }) {
   const [mode, change] = useState("login"),
     [email, setEmail] = useState(""),
@@ -98,26 +107,58 @@ export default function SignIn({
             {missing && (
               <>
                 <p>
-                  Your studio owner needs to configure these server settings
-                  before sellers can sign in.
+                  Configure these server environment variables to enable seller
+                  accounts, database storage, and Etsy shop sync.
                 </p>
-                {missing.map((name) => (
-                  <code key={name}>{name}</code>
-                ))}
+                <div className="setupChecklist">
+                  {[
+                    ["MONGODB_URI", !missing.includes("MONGODB_URI"), "Database connection"],
+                    ["APP_KEY", !missing.includes("APP_KEY"), "64-hex encryption key"],
+                    ["APP_ORIGIN", !missing.includes("APP_ORIGIN"), "Exact https:// origin"],
+                  ].map(([name, ok, hint]) => (
+                    <div className="setupRow" key={name}>
+                      {ok ? <CheckCircle2 className="okIcon" /> : <AlertCircle className="warnIcon" />}
+                      <div>
+                        <b>{name}</b>
+                        <small>{hint}</small>
+                      </div>
+                      <span className={ok ? "good" : "soft"}>
+                        {ok ? "Configured" : "Missing"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
                 <p>
-                  On Render, update Environment and redeploy. Keep credentials
-                  private.
+                  On Render or in <code>.env.local</code>, add the missing keys
+                  and restart. You can still explore the interactive studio UI
+                  in demo preview right now.
                 </p>
               </>
             )}
-            {issue && <p role="alert">{issue}</p>}
+            {issue && (
+              <div className="error" role="alert">
+                {issue}
+              </div>
+            )}
             {(issue || missing) && (
-              <button
-                className="primary wide"
-                onClick={() => location.reload()}
-              >
-                Retry connection
-              </button>
+              <div className="setupActions">
+                <button
+                  className="primary wide"
+                  onClick={() => location.reload()}
+                >
+                  <RefreshCw />
+                  Retry connection
+                </button>
+                {onPreview && (
+                  <button
+                    className="wide"
+                    onClick={() => onPreview(startup?.config)}
+                  >
+                    Open demo preview
+                    <ArrowUpRight />
+                  </button>
+                )}
+              </div>
             )}
           </>
         ) : (
@@ -136,6 +177,10 @@ export default function SignIn({
                 ))}
               </div>
             )}
+            <div className="authProgress">
+              <span className={!step ? "now" : "done"}>1 · Credentials</span>
+              <span className={step ? "now" : ""}>2 · Authenticator</span>
+            </div>
             <small>
               <ShieldCheck />
               {step ? "Authenticator verification" : "Secure seller access"}

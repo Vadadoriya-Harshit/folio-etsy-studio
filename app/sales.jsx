@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, ChartNoAxesCombined } from "lucide-react";
-export default function Sales({ account, connected, api, open }) {
+import { RefreshCw, ChartNoAxesCombined, ArrowUpRight } from "lucide-react";
+const date = (d) =>
+  new Date(d.date * 1000).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+export default function Sales({ account, connected, api, open, connect }) {
   const [range, setRange] = useState(30),
     [metric, setMetric] = useState("gross"),
     [data, set] = useState(null),
@@ -26,17 +32,41 @@ export default function Sales({ account, connected, api, open }) {
   const report = account ? data : null;
   if (!report)
     return (
-      <div className="insight row" role="status">
-        <b>
-          {err ||
-            (account
-              ? "Reading Etsy orders…"
-              : connected
-                ? "Verify your Etsy shop to see sales."
-                : "Connect Etsy to see orders, revenue and top products.")}
-        </b>
-        {err && <button onClick={() => retry(tick + 1)}>Retry</button>}
-        <button onClick={() => open("settings")}>Shop settings</button>
+      <div className="insight emptyInsight" role="status">
+        <div className="emptyInsightCopy">
+          <div className="row salesTitle">
+            <b>
+              <ChartNoAxesCombined /> Shop performance
+            </b>
+            <span className={err ? "bad" : "soft"}>
+              {err
+                ? "Sync failed"
+                : account
+                  ? "Loading orders"
+                  : connected
+                    ? "Verification needed"
+                    : "Etsy not connected"}
+            </span>
+          </div>
+          <p>
+            {err ||
+              (account
+                ? "Reading your recent paid Etsy orders…"
+                : connected
+                  ? "Verify your Etsy shop ownership to sync 90-day revenue, orders, and top products."
+                  : "Connect your Etsy shop to see 90-day item sales, average order value, and best-selling pieces.")}
+          </p>
+        </div>
+        <div className="actions">
+          {err && <button onClick={() => retry(tick + 1)}>Retry</button>}
+          {connect && !account && (
+            <button className="primary" onClick={connect}>
+              Connect Etsy
+              <ArrowUpRight />
+            </button>
+          )}
+          <button onClick={() => open("settings")}>Shop settings</button>
+        </div>
       </div>
     );
   const days = report.days.slice(-range),

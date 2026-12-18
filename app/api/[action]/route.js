@@ -63,6 +63,27 @@ function validHost(r) {
   }
 }
 const denied = () => fail("Sign in required", 401);
+function configSummary(status = configStatus()) {
+  const cloud = [
+    e.CLOUDINARY_CLOUD_NAME,
+    e.CLOUDINARY_API_KEY,
+    e.CLOUDINARY_API_SECRET,
+  ];
+  return {
+    mongodb: status.mongodb,
+    appKey: status.appKey,
+    origin: status.origin,
+    etsy: configured(),
+    https: callback.startsWith("https://"),
+    gemini: !!e.GEMINI_API_KEY,
+    live,
+    cloudinary: cloud.every(Boolean)
+      ? "configured"
+      : cloud.some(Boolean)
+        ? "incomplete"
+        : "off",
+  };
+}
 function stageFor(r, db, owner) {
   const job = r.headers.get("x-job");
   return async (message) => {
@@ -87,7 +108,7 @@ export async function GET(r, { params }) {
       !status.appKey && "APP_KEY",
       (!status.origin || !validHost(r)) && "APP_ORIGIN",
     ].filter(Boolean);
-    if (missing.length) return json({ missing });
+    if (missing.length) return json({ missing, config: configSummary(status) });
     try {
       await (await database()).command({ ping: 1 });
     } catch {
@@ -179,6 +200,7 @@ export async function GET(r, { params }) {
       configured: configured(),
       callback,
       gated: true,
+      config: configSummary(status),
     });
   } catch {
     return fail(

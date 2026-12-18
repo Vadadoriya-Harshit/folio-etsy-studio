@@ -18,7 +18,9 @@ import {
   Layers,
   Wallet,
   FlaskConical,
+  Link2,
 } from "lucide-react";
+
 export function identity(data, account) {
   return account
     ? account.name
@@ -26,6 +28,7 @@ export function identity(data, account) {
       ? "Shop unverified"
       : "Etsy disconnected";
 }
+
 export function destination(row, account) {
   if (row.sandbox) return "Local demo · No Etsy destination";
   const verified = row.destination || account;
@@ -35,6 +38,113 @@ export function destination(row, account) {
     (row.shop.id || "missing")
   );
 }
+
+export function connectionGuide(data, account, checking, issue, connect) {
+  const hasDefaults = !!(data.shop?.shipping && data.shop?.processing);
+  const currencyMatch = !account || account.currency === data.shop?.currency;
+  if (data.preview)
+    return {
+      tone: "soft",
+      badge: "Demo preview",
+      cardStatus: "Browser preview",
+      next: "Photos and listings stay in this browser tab. Configure MONGODB_URI and APP_KEY on the server to enable seller accounts and Etsy connections.",
+      cta: "Check setup",
+      action: "settings",
+    };
+  if (checking)
+    return {
+      tone: "soft",
+      badge: "Verifying…",
+      cardStatus: "Checking shop",
+      next: "Verifying your Etsy shop ownership, currency, and listing profiles…",
+    };
+  if (issue)
+    return {
+      tone: "bad",
+      badge: "Action needed",
+      cardStatus: "Verification failed",
+      next: issue,
+      cta: "Review in settings",
+      action: "settings",
+    };
+  if (!data.configured)
+    return {
+      tone: "soft",
+      badge: "API keys missing",
+      cardStatus: "Not configured",
+      next: "Add ETSY_KEY and ETSY_SECRET in server environment variables to enable Etsy shop sign-in.",
+      cta: "View setup guide",
+      action: "settings",
+    };
+  if (!data.callback?.startsWith("https://"))
+    return {
+      tone: "soft",
+      badge: "HTTPS required",
+      cardStatus: "Needs HTTPS",
+      next: "Set APP_ORIGIN to an https:// URL so Etsy OAuth callbacks can succeed.",
+      cta: "Check callback URL",
+      action: "settings",
+    };
+  if (!data.connected)
+    return {
+      tone: "soft",
+      badge: "Not connected",
+      cardStatus: "Ready to connect",
+      next: "Connect your Etsy shop to sync 90-day analytics and save shipping & processing defaults.",
+      cta: connect ? "Connect Etsy now" : "Open setup",
+      action: connect ? "connect" : "settings",
+    };
+  if (!account)
+    return {
+      tone: "soft",
+      badge: "Unverified",
+      cardStatus: "Verify ownership",
+      next: "Confirm shop ownership before editing shop defaults or publishing.",
+      cta: "Verify shop",
+      action: "settings",
+    };
+  if (!account.active)
+    return {
+      tone: "bad",
+      badge: "Shop paused",
+      cardStatus: "Paused / closed",
+      next: "This shop is on vacation or closed on Etsy. Reopen it in Etsy Shop Manager before publishing.",
+      cta: "Check account",
+      action: "settings",
+    };
+  if (!currencyMatch)
+    return {
+      tone: "bad",
+      badge: "Currency mismatch",
+      cardStatus: "Refresh defaults",
+      next: "Refresh shop defaults in Etsy account settings to use " + account.currency + ".",
+      cta: "Update defaults",
+      action: "settings",
+    };
+  if (!hasDefaults)
+    return {
+      tone: "soft",
+      badge: "Defaults needed",
+      cardStatus: "Connected · Incomplete",
+      next: "Select a default shipping profile and processing time to finish Etsy shop setup.",
+      cta: "Choose defaults",
+      action: "settings",
+    };
+  if (!data.live)
+    return {
+      tone: "good",
+      badge: "Shop ready · Demo",
+      cardStatus: "Connected & verified",
+      next: "Etsy shop verified! Listings stay in safe demo mode until ETSY_LIVE=true is set on the server.",
+    };
+  return {
+    tone: "good",
+    badge: "Live ready",
+    cardStatus: "Connected & live",
+    next: "Everything is verified. Approved non-demo listings can publish directly to " + account.name + ".",
+  };
+}
+
 export function Dashboard({
   data,
   account,
@@ -60,13 +170,9 @@ export function Dashboard({
   const alerts = all.filter(
     (x) => x.warning || x.status === "check" || x.status === "publishing",
   );
-  const setup = !!(
-    account?.active &&
-    data.live &&
-    account.currency === data.shop.currency &&
-    data.shop.shipping &&
-    data.shop.processing
-  );
+  const guide = connectionGuide(data, account, checking, issue, connect);
+  const hasDefaults = !!(data.shop?.shipping && data.shop?.processing);
+
   return (
     <>
       <div className="overview">
@@ -100,7 +206,8 @@ export function Dashboard({
             ) : (
               <Store />
             )}{" "}
-            {account ? "Verified Etsy shop" : "Etsy destination"}
+            <span>{account ? "Verified Etsy shop" : "Etsy destination"}</span>
+            <span className={"cardBadge " + guide.tone}>{guide.cardStatus}</span>
           </div>
           <h2>{checking ? "Verifying shop…" : identity(data, account)}</h2>
           <p>
@@ -111,11 +218,13 @@ export function Dashboard({
                 account.member +
                 "  ·  " +
                 account.currency
-              : data.connected
-                ? "Confirm shop ownership before publishing."
-                : data.shop.id
-                  ? "Configured shop #" + data.shop.id + " · Awaiting sign-in"
-                  : "Connect your shop to publish listings."}
+              : issue
+                ? issue
+                : data.connected
+                  ? "Confirm shop ownership before publishing."
+                  : data.shop.id
+                    ? "Configured shop #" + data.shop.id + " · Awaiting sign-in"
+                    : "Connect your shop to unlock analytics, defaults, and publishing."}
           </p>
           {account && (
             <p>
@@ -136,54 +245,122 @@ export function Dashboard({
                 .join(" · ")}
             </p>
           )}
-          <button onClick={connect || (() => onOpen("settings"))}>
-            {account
-              ? "Manage account"
-              : connect
-                ? "Connect Etsy"
-                : "Shop setup"}
-            <ArrowUpRight />
-          </button>
+          <div className="shopCardActions">
+            <button onClick={connect || (() => onOpen("settings"))}>
+              {account
+                ? "Manage account"
+                : connect
+                  ? "Connect Etsy"
+                  : "Shop setup"}
+              <ArrowUpRight />
+            </button>
+            {account && !hasDefaults && (
+              <button
+                className="ghostLight"
+                onClick={() => onOpen("settings")}
+              >
+                Select defaults
+              </button>
+            )}
+          </div>
         </div>
+
         <div className="health">
           <div className="row">
-            <b>Publishing status</b>
-            <span className={setup ? "good" : "soft"}>
-              {!data.live
-                ? "Publishing off"
-                : setup
-                  ? "Shop ready"
-                  : "Setup required"}
-            </span>
+            <b>Etsy & studio readiness</b>
+            <span className={guide.tone}>{guide.badge}</span>
           </div>
-          <div className="line">
+          <button
+            type="button"
+            className="line lineBtn"
+            onClick={() => onOpen("settings")}
+          >
             <ShieldCheck />
-            Seller verification
-            <strong>
+            <span>Studio workspace</span>
+            <strong className="stateGood">
+              {data.preview ? "Demo preview" : data.seller?.email || "Signed in"}
+            </strong>
+          </button>
+          <button
+            type="button"
+            className="line lineBtn"
+            onClick={() => (connect ? connect() : onOpen("settings"))}
+          >
+            <Link2 />
+            <span>Etsy connection</span>
+            <strong
+              className={
+                account
+                  ? "stateGood"
+                  : issue
+                    ? "stateBad"
+                    : "stateSoft"
+              }
+            >
               {checking
                 ? "Checking…"
                 : account
-                  ? "Verified"
+                  ? "Connected · #" + account.id
                   : issue
                     ? "Failed"
-                    : "Pending"}
+                    : data.connected
+                      ? "Unverified"
+                      : connect
+                        ? "Ready to connect"
+                        : !data.configured
+                          ? "API keys missing"
+                          : !data.callback?.startsWith("https://")
+                            ? "Needs HTTPS"
+                            : "Not connected"}
             </strong>
-          </div>
-          <div className="line">
-            <Sparkles />
-            Gemini copywriting<strong>{data.ai ? "Configured" : "Off"}</strong>
-          </div>
-          <div className="line">
+          </button>
+          <button
+            type="button"
+            className="line lineBtn"
+            onClick={() => onOpen("settings")}
+          >
             <Send />
-            Shipping & processing
-            <strong>
-              {data.shop.shipping && data.shop.processing
+            <span>Shipping & processing</span>
+            <strong className={hasDefaults ? "stateGood" : "stateSoft"}>
+              {hasDefaults
                 ? "Configured"
-                : "Incomplete"}
+                : account
+                  ? "Select profiles"
+                  : "After connecting"}
             </strong>
+          </button>
+          <button
+            type="button"
+            className="line lineBtn"
+            onClick={() => onOpen("settings")}
+          >
+            <Sparkles />
+            <span>Mode & Gemini AI</span>
+            <strong>
+              {(data.live ? "Live" : "Safe demo") +
+                " · AI " +
+                (data.ai ? "On" : "Off")}
+            </strong>
+          </button>
+          <div className={"nextStep " + guide.tone}>
+            <p>{guide.next}</p>
+            {guide.cta && (
+              <button
+                type="button"
+                onClick={() =>
+                  guide.action === "connect" && connect
+                    ? connect()
+                    : onOpen("settings")
+                }
+              >
+                {guide.cta}
+                <ChevronRight />
+              </button>
+            )}
           </div>
         </div>
       </div>
+
       <Sales
         key={account?.checked || String(data.connected)}
         api={api}
@@ -191,7 +368,9 @@ export function Dashboard({
         account={account}
         live={data.live}
         open={onOpen}
-      />{" "}
+        connect={connect}
+      />
+
       <div className="stats">
         {stats.map(([key, name, n, Icon, c]) => (
           <button
@@ -243,6 +422,7 @@ export function Dashboard({
     </>
   );
 }
+
 export function Steps({ row }) {
   const last = row.status === "published" || row.status === "simulated";
   const approved = row.status !== "review";
@@ -274,6 +454,7 @@ export function Steps({ row }) {
     </div>
   );
 }
+
 export function ActivityLog({ data, events, choose, labels }) {
   const attention = data.items.filter(
     (x) => x.warning || ["check", "publishing"].includes(x.status),
