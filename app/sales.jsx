@@ -1,49 +1,8 @@
 import { useEffect, useState } from "react";
 import { RefreshCw, ChartNoAxesCombined } from "lucide-react";
-function example() {
-  const names = [
-    "Celeste · Oval ring",
-    "Pearl drop earrings",
-    "Solstice gold chain",
-    "Dewdrop pendant",
-    "Iris cuff",
-  ];
-  const days = Array.from({ length: 90 }, (_, i) => {
-    let products = {},
-      gross = 0,
-      units = 0;
-    const orders = 1 + (((i * 17) % 11) % 5) + Math.floor(i / 22);
-    for (let j = 0; j < orders; j++) {
-      let k = ((j * 3 + i) % 7) % 5,
-        n = (j + i) % 4 ? 1 : 2,
-        v = n * [35, 42, 89, 45, 65][k];
-      const p = (products[k] ??= { title: names[k], units: 0, gross: 0 });
-      p.units += n;
-      p.gross += v;
-      gross += v;
-      units += n;
-    }
-    return {
-      date: (Math.floor(Date.now() / 86400000) - 89 + i) * 86400,
-      orders,
-      units,
-      gross,
-      products,
-    };
-  });
-  return { days, currency: "USD" };
-}
-const date = (d) =>
-  new Date(d.date * 1000).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
-export default function Sales({ account, connected, api, open, live }) {
-  const demo = !connected && !live;
+export default function Sales({ account, connected, api, open }) {
   const [range, setRange] = useState(30),
     [metric, setMetric] = useState("gross"),
-    [sample] = useState(() => (demo ? example() : null)),
     [data, set] = useState(null),
     [err, fail] = useState(""),
     [tick, retry] = useState(0),
@@ -64,7 +23,7 @@ export default function Sales({ account, connected, api, open, live }) {
       active = false;
     };
   }, [account, api, tick]);
-  const report = demo ? sample : account ? data : null;
+  const report = account ? data : null;
   if (!report)
     return (
       <div className="insight row" role="status">
@@ -72,7 +31,9 @@ export default function Sales({ account, connected, api, open, live }) {
           {err ||
             (account
               ? "Reading Etsy orders…"
-              : "Verify your Etsy shop to see sales.")}
+              : connected
+                ? "Verify your Etsy shop to see sales."
+                : "Connect Etsy to see orders, revenue and top products.")}
         </b>
         {err && <button onClick={() => retry(tick + 1)}>Retry</button>}
         <button onClick={() => open("settings")}>Shop settings</button>
@@ -103,9 +64,7 @@ export default function Sales({ account, connected, api, open, live }) {
         <b>
           <ChartNoAxesCombined /> Shop performance
         </b>
-        <span className={demo ? "soft" : "good"}>
-          {demo ? "Sample sales · Demo" : account.name + " · Etsy"}
-        </span>
+        <span className="good">{account.name + " · Etsy"}</span>
         <div className="ranges">
           {[7, 30, 90].map((n) => (
             <button
@@ -120,11 +79,10 @@ export default function Sales({ account, connected, api, open, live }) {
             </button>
           ))}
         </div>
-        {!demo && (
-          <button aria-label="Refresh sales" onClick={() => retry(tick + 1)}>
-            <RefreshCw />
-          </button>
-        )}
+
+        <button aria-label="Refresh sales" onClick={() => retry(tick + 1)}>
+          <RefreshCw />
+        </button>
       </div>
       {(report.partial || report.skipped > 0) && (
         <p role="alert">
@@ -204,7 +162,6 @@ export default function Sales({ account, connected, api, open, live }) {
       <small>
         {report.currency} · UTC · Paid orders excluding cancellations. Item
         prices × units before refunds and fees, excluding shipping.{" "}
-        {demo ? "Sample figures disappear when Etsy connects." : ""}
       </small>
     </section>
   );

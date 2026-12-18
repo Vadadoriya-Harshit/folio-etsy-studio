@@ -1653,3 +1653,134 @@ dialog:has(.jewel) {
 .sellerLogin form {
   margin: 18px 0;
 }
+.accessShell {
+  margin: clamp(20px, 7vh, 88px) auto;
+  max-width: 1000px;
+  width: 92%;
+  display: grid;
+  grid-template-columns: 45% 55%;
+  background: white;
+  padding: 0;
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 82px #173e3114;
+}
+.accessArt {
+  background: radial-gradient(
+    ellipse at 70% 35%,
+    #28675c,
+    #123d35 66%,
+    #10372f
+  );
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #fffaf0;
+  padding: 44px;
+  gap: 32px;
+}
+.accessBrand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #edd49b;
+  font-size: 12px;
+}
+.accessBrand .logo,
+.accessBrand .logo svg {
+  color: white;
+}
+.accessMark {
+  margin: 20px auto;
+  border: 1px solid #edd49b77;
+  width: 182px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #edd49b;
+  box-shadow:
+    0 0 0 10px #16463c,
+    0 0 0 11px #edd49b40,
+    0 0 0 32px #edd49b05;
+}
+.accessMark svg {
+  width: 86px;
+  height: 86px;
+}
+.accessArt h2 {
+  font:
+    normal clamp(32px, 4vw, 48px)/1.06 Georgia,
+    serif;
+  letter-spacing: -1px;
+  margin: 0;
+}
+.accessArt p {
+  color: #d0e4db;
+  line-height: 1.65;
+  margin: 18px 0 0;
+}
+.accessShell .sellerLogin {
+  border: 0;
+  box-shadow: none;
+  width: 100%;
+  max-width: 500px;
+  margin: auto;
+  padding: 44px 50px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.accessTabs {
+  display: flex;
+  padding: 4px;
+  background: #eff3ef;
+  border-radius: 13px;
+}
+.accessTabs button,
+.accessLink {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--green);
+}
+.accessTabs button {
+  flex: 1;
+  padding: 10px 5px;
+}
+.accessTabs button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 2px 5px #16332a13;
+}
+.accessShell form {
+  display: grid;
+  gap: 16px;
+}
+.accessShell input {
+  width: 100%;
+  margin-top: 6px;
+  min-height: 46px;
+}
+.accessShell .primary {
+  min-height: 48px;
+}
+.accessLink {
+  padding: 0;
+  margin: 0 auto;
+  display: flex;
+}
+@media (max-width: 760px) {
+  .accessShell {
+    display: block;
+    margin: 18px auto;
+  }
+  .accessArt {
+    padding: 22px;
+  }
+  .accessArt > div:not(.accessBrand) {
+    display: none;
+  }
+  .accessShell .sellerLogin {
+    padding: 28px 22px;
+  }
+}

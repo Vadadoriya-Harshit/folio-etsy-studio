@@ -1,6 +1,6 @@
 # Folio • Etsy listing studio
 
-Invite-only Next.js studio for multiple jewellery sellers. Each seller has an independent login, an active Etsy connection, templates and a private listing workspace. Sharing a shop across studio accounts is blocked even after disconnect.
+Next.js studio for multiple jewellery sellers. Each seller has an independent login, an active Etsy connection, templates and a private listing workspace. Sharing a shop across studio accounts is blocked even after disconnect.
 
 ## Install
 
@@ -14,21 +14,26 @@ Save that output privately as APP_KEY. Keep the same key on every instance and b
     npm run build
     npm start
 
-## Invite your first seller
+## Deploy on Render
 
-Run the command on your server, using the seller's real email address.
+Create a Blueprint from this repository using render.yaml. Supply MONGODB_URI, APP_KEY (64 random hex characters), RESEND_API_KEY and EMAIL_FROM (a sender on your verified Resend domain). Keep these values in Render Environment. Reuse the current APP_KEY on upgrades. The Blueprint listens on 0.0.0.0 and Render's PORT. Use the same start command for a manually created web service. APP_ORIGIN defaults to RENDER_EXTERNAL_URL on Render. Override it for a custom HTTPS domain and use only that domain.
+
+The health endpoint /api/health is a process check. The app checks /api/startup separately for missing settings, host and database connectivity. Missing settings show Setup required. A database outage leaves access closed with a retry button. No demo session is created. When email settings are absent, existing accounts can still sign in and self-service enrollment and recovery are unavailable.
+
+Configuring mail opens registration to anyone who can verify an email address. Enable it only when ready for public signup. Apply rate limits at the edge and monitor email usage, database storage and shared API quotas. For a private install leave email settings unset and use operator invitations. Add ETSY_KEY and ETSY_SECRET to enable shop connections. Add GEMINI_API_KEY for generated copy. Publishing starts off.
+
+## Seller onboarding
+
+1. Choose Create account, enter your email and request a code. Enter the eight-digit code and a password of 12–128 characters. The latest code expires after ten minutes or five attempts. If setup is interrupted, request another code.
+2. Scan the QR code in your authenticator app, or use manual setup. Enter the six-digit app code to activate the account. Use email, password and a fresh app code on future visits. Sessions last eight hours.
+3. Choose Connect Etsy, authorize on Etsy and verify the shop before saving defaults. Each seller connects their own shop.
+4. Forgot password requires the email code and your existing authenticator. A successful reset revokes previous sessions. Contact the operator if you lose your phone.
+
+## Optional operator tools
+
+Normal registration requires no CLI. The operator can issue a private 24-hour setup invitation, disable access, or recover a lost authenticator. Verify identity independently before recovery. Reset clears existing credentials and can restore disabled users. Protect invitation URLs like credentials.
 
     npm run seller -- invite seller@example.com
-
-Share the generated link privately with the intended seller after verifying their identity. The CLI prints a one-time invitation valid for 24 hours. There is no public signup or automatic email delivery. A new invitation replaces any pending one for the same email. Anyone with that email and the link can complete setup before the intended recipient, so keep links out of logs and group chats.
-
-1. Open the invite, enter the invited email and choose a password of at least 12 characters.
-2. Scan the QR code using an authenticator app. On a single device, open Set up manually and copy the private key into a time-based authenticator entry. Enter the six-digit code to finish enrollment.
-3. On future visits use your studio email, password and a fresh app code. Sessions last eight hours. Sign out on shared computers.
-4. Open Connect Etsy and authorize on Etsy. Review the detected identity before saving shop defaults.
-
-Only the server operator should run these commands. Disable invalidates sessions. Reset also invalidates existing credentials and issues a replacement link for the same workspace. Independently verify the owner's identity before reset. Reset can restore a disabled account.
-
     npm run seller -- disable seller@example.com
     npm run seller -- reset seller@example.com
 
@@ -80,7 +85,7 @@ For a multi-seller rollout, obtain [Etsy Commercial Access](https://developers.e
            reverse_proxy 127.0.0.1:3000
        }
 
-3. Restart, open the configured origin, then sign in with the studio credentials and click Connect Etsy. Sign in on Etsy and allow access. Existing users should reconnect once for shop permissions. The app uses OAuth PKCE and listings_r / listings_w / transactions_r / shops_r. Confirm the automatically detected owner, shop and currency. Select shipping, processing, a return policy where required, and an optional default jewellery category. Click Save as default. Choices are stored locally by shop ID. Manage account → Refresh reloads Etsy options. If a profile is missing, create it in Etsy Shop Manager. Saving changes resets approval for affected editable drafts in this currency and preserves explicit categories. Published listings are untouched. Reconnect if you rotate the Etsy secret or change shops.
+3. Restart, open the configured origin, then sign in with the studio credentials and click Connect Etsy. Sign in on Etsy and allow access. Existing users should reconnect once for shop permissions. The app uses OAuth PKCE and listings_r / listings_w / transactions_r / shops_r. Confirm the automatically detected owner, shop and currency. Select shipping, processing, a return policy where required, and an optional default jewellery category. Click Save as default. Choices are saved in the seller workspace. Manage account → Refresh reloads Etsy options. If a profile is missing, create it in Etsy Shop Manager. Saving changes resets approval for affected editable drafts in this currency and preserves explicit categories. Published listings are untouched. Reconnect if you rotate the Etsy secret or change shops.
 4. When ready for paid listings, set ETSY_LIVE=true and restart. Import a new product with demo false. Review the shop, currency, shipping, processing, facts, category and price before approval and again before confirming. A live confirmation creates an Etsy draft, uploads the images, then requests activation. Standard Etsy listing fees apply. Check https://www.etsy.com/legal/fees/ for current charges.
 5. If Check Etsy or Publishing persists after interruption, inspect Etsy Shop Manager, including drafts, before doing anything else. The app deliberately locks uncertain records. Finish or reconcile the draft directly on Etsy. Never blindly retry or delete the database to bypass this lock.
 
@@ -121,6 +126,6 @@ Live publishing uses two Etsy custom variation slots at most. Etsy category rest
 
 ## Shop performance
 
-Reconnect Etsy once to authorize reading orders. Shop verification checks the owner before requesting receipts. Turning on live publishing is separate. Connecting hides sample listings and disconnected practice drafts without deleting them. The browser demo runs in memory with illustrative data only.
+Reconnect Etsy once to authorize reading orders. Shop verification checks the owner before requesting receipts. Turning on live publishing is separate. Connecting hides sample listings and disconnected practice drafts without deleting them. Sales charts use verified shop data only.
 
 Sales use up to 1,000 recent paid receipts in the last 90 UTC days, including today. The dashboard flags truncated results and excluded receipts with incomplete or mismatched currency data. Item sales use price times quantity, excluding cancelled orders and shipping, before refunds and fees. Average order divides item sales by qualifying orders. Best sellers rank by units. Only daily aggregates and product summaries reach the UI. Buyer addresses and contact details are never persisted by this report.

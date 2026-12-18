@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: folio-etsy-studio
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: ./node_modules/.bin/next start -H 0.0.0.0 -p $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: MONGODB_URI
+        sync: false
+      - key: APP_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: ETSY_LIVE
+        value: "false"

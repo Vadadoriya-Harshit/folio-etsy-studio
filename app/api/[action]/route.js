@@ -1,3 +1,5 @@
+import { emailReady } from "../../../lib/config";
+import { requestCode } from "../../../lib/email";
 import {
   discover,
   choices,
@@ -80,32 +82,25 @@ const signin = (db, r) => session(db, r.cookies.get("folio")?.value);
 export async function GET(r, { params }) {
   const { action } = await params;
   const status = configStatus();
-  if (action === "list" && !status.ready) {
-    return json({
-      preview: true,
-      items: [],
-      live: false,
-      shop: { id: "", name: "My Studio", currency: "USD" },
-      ai: false,
-      connected: false,
-      configured: configured(),
-      callback,
-      gated: false,
-      config: {
-        mongodb: status.mongodb,
-        appKey: status.appKey,
-        origin: status.origin,
-        etsy: configured(),
-        gemini: !!e.GEMINI_API_KEY,
-        live,
-        cloudinary: !!(
-          e.CLOUDINARY_CLOUD_NAME &&
-          e.CLOUDINARY_API_KEY &&
-          e.CLOUDINARY_API_SECRET
-        ),
-      },
-    });
+  if (action === "health") return json({ ok: true });
+  if (action === "startup") {
+    const missing = [
+      !status.mongodb && "MONGODB_URI",
+      !status.appKey && "APP_KEY",
+      (!status.origin || !validHost(r)) && "APP_ORIGIN",
+    ].filter(Boolean);
+    if (missing.length) return json({ missing });
+    try {
+      await (await database()).command({ ping: 1 });
+    } catch {
+      return fail(
+        "The studio database is unavailable. Please try again shortly.",
+        503,
+      );
+    }
+    return json({ email: emailReady() });
   }
+  if (!status.ready) return fail("Studio setup required", 503);
   if (!validHost(r)) return fail("Invalid host", 403);
   try {
     const db = await database();
@@ -296,11 +291,30 @@ export async function POST(r, { params }) {
     return fail("Request too large or missing length.", 413);
   try {
     const db = await database();
+    if (action === "email-code") {
+      if (!emailReady())
+        return fail(
+          "Email verification is unavailable. Contact the studio owner.",
+          503,
+        );
+      const input = await r.json();
+      try {
+        if (!(await requestCode(db, input)))
+          return fail(
+            "Too many requests. Wait before requesting another code.",
+            429,
+          );
+      } catch (e) {
+        if (e instanceof z.ZodError) return fail("Check your email address.");
+        return fail("Email delivery failed. Please try again later.", 503);
+      }
+      return json({ ok: true });
+    }
     if (action === "login") {
       const result = await begin(db, await r.json());
       if (!result)
         return fail(
-          "Check your login or invitation. After repeated attempts, wait 10 minutes.",
+          "Check your details. For email verification, request a fresh code. Existing sellers should sign in.",
           401,
         );
       const { challenge, ...details } = result;

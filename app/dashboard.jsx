@@ -150,7 +150,7 @@ export function Dashboard({
             <b>Publishing status</b>
             <span className={setup ? "good" : "soft"}>
               {!data.live
-                ? "Demo only"
+                ? "Publishing off"
                 : setup
                   ? "Shop ready"
                   : "Setup required"}

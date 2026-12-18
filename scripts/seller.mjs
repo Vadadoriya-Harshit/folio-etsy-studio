@@ -1,3 +1,4 @@
+import { appOrigin } from "../lib/config.js";
 import { database, random, audit } from "../lib/store.js";
 import { address, invite } from "../lib/auth.js";
 const [, , action, raw] = process.argv;
@@ -19,7 +20,7 @@ try {
     const token = await invite(db, email, action === "reset");
     console.log(
       "Private one-time link (24 hours): " +
-        process.env.APP_ORIGIN +
+        appOrigin() +
         "/#invite=" +
         token,
     );
