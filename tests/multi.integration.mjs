@@ -1,5 +1,3 @@
-import { requestCode } from "../lib/email.js";
-import { hash } from "../lib/store.js";
 // Run against a freshly built server on loopback and a disposable, empty database only.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -86,41 +84,36 @@ try {
     recovery = client(),
     email = random().slice(0, 10).toLowerCase() + "@example.org",
     password = random();
-  assert.deepEqual(await signup("startup"), { email: false });
-  await signup("email-code", { email, kind: "signup" }, 503);
-  let emailCode;
-  const capture = async (to, kind, code) => {
-    assert.equal(to, email);
-    emailCode = code;
-  };
-  const input = { email, kind: "signup" };
-  assert.ok(await requestCode(db, input, capture));
-  assert.equal(await requestCode(db, input, capture), false);
-  const creds = { ...input, password, emailCode };
-  await signup("login", { ...creds, kind: "reset" }, 401);
-  await signup(
-    "login",
-    { ...creds, emailCode: emailCode === "00000000" ? "11111111" : "00000000" },
-    401,
-  );
+  assert.deepEqual(await signup("startup"), { ready: true });
+  const creds = { email, kind: "signup", password };
   const enrol = await signup("login", creds);
-  await signup("login", creds, 401);
+  assert.ok(enrol.qr.startsWith("data:image/png"));
+  assert.equal(enrol.recoveryKey.length, 43);
+  assert.equal(await db.collection("users").findOne({ email }), null);
   await signup("list", null, 401);
+  const competing = client();
+  const second = await competing("login", creds);
   const factor = new TOTP({ secret: Secret.fromBase32(enrol.secret) });
   await signup("otp", { code: factor.generate() });
   assert.equal((await signup("list")).seller.email, email);
-  async function resend(kind) {
-    await db
-      .collection("limits")
-      .deleteOne({
-        _id: hash("send:" + email + ":" + Math.floor(Date.now() / 60000)),
-      });
-    assert.ok(await requestCode(db, { email, kind }, capture));
-    return { email, kind, emailCode, password: random() };
-  }
-  await signup("login", await resend("signup"), 401);
-  const reset = await resend("reset");
-  assert.deepEqual(await recovery("login", reset), {});
+  await competing(
+    "otp",
+    { code: new TOTP({ secret: Secret.fromBase32(second.secret) }).generate() },
+    401,
+  );
+  await competing("login", creds, 401);
+  const reset = {
+    email,
+    kind: "reset",
+    password: random(),
+    recoveryKey: enrol.recoveryKey,
+  };
+  await recovery("login", { ...reset, recoveryKey: undefined }, 401);
+  const replacement = await recovery("login", reset);
+  assert.ok(
+    replacement.recoveryKey && replacement.recoveryKey !== enrol.recoveryKey,
+  );
+  assert.equal(replacement.secret, undefined);
   await recovery("list", null, 401);
   await signup("list");
   await recovery("otp", {
@@ -128,10 +121,11 @@ try {
   });
   await signup("list", null, 401);
   await recovery("list");
+  await signup("login", reset, 401);
   await signup("login", { email, password }, 401);
   await signup("login", { email, password: reset.password });
   console.log(
-    "Self-service signup, code binding, reuse, takeover prevention, reset and session revocation passed",
+    "TOTP signup, competing enrollment, recovery key rotation and session revocation passed",
   );
   const a = await create(),
     b = await create();

@@ -13,9 +13,5 @@ services:
         sync: false
       - key: APP_KEY
         sync: false
-      - key: RESEND_API_KEY
-        sync: false
-      - key: EMAIL_FROM
-        sync: false
       - key: ETSY_LIVE
         value: "false"

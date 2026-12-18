@@ -16,18 +16,18 @@ Save that output privately as APP_KEY. Keep the same key on every instance and b
 
 ## Deploy on Render
 
-Create a Blueprint from this repository using render.yaml. Supply MONGODB_URI, APP_KEY (64 random hex characters), RESEND_API_KEY and EMAIL_FROM (a sender on your verified Resend domain). Keep these values in Render Environment. Reuse the current APP_KEY on upgrades. The Blueprint listens on 0.0.0.0 and Render's PORT. Use the same start command for a manually created web service. APP_ORIGIN defaults to RENDER_EXTERNAL_URL on Render. Override it for a custom HTTPS domain and use only that domain.
+Create a Blueprint from this repository using render.yaml. Supply MONGODB_URI and APP_KEY (64 random hex characters). Keep these values in Render Environment. Reuse the current APP_KEY on upgrades. The Blueprint listens on 0.0.0.0 and Render's PORT. Use the same start command for a manually created web service. APP_ORIGIN defaults to RENDER_EXTERNAL_URL on Render. Override it for a custom HTTPS domain and use only that domain.
 
-The health endpoint /api/health is a process check. The app checks /api/startup separately for missing settings, host and database connectivity. Missing settings show Setup required. A database outage leaves access closed with a retry button. No demo session is created. When email settings are absent, existing accounts can still sign in and self-service enrollment and recovery are unavailable.
+The health endpoint /api/health is a process check. The app checks /api/startup separately for missing settings, host and database connectivity. Missing settings show Setup required. A database outage leaves access closed with a retry button. No demo session is created.
 
-Configuring mail opens registration to anyone who can verify an email address. Enable it only when ready for public signup. Apply rate limits at the edge and monitor email usage, database storage and shared API quotas. For a private install leave email settings unset and use operator invitations. Add ETSY_KEY and ETSY_SECRET to enable shop connections. Add GEMINI_API_KEY for generated copy. Publishing starts off.
+Signup is open to anyone who can access the studio. Restrict network access for a private installation. Email is an unverified sign-in identifier. Never use it to authorize shop access, establish identity or approve recovery. Monitor storage and API quotas and apply edge rate limits. Add ETSY_KEY and ETSY_SECRET to enable shop connections. Add GEMINI_API_KEY for generated copy. Publishing starts off.
 
 ## Seller onboarding
 
-1. Choose Create account, enter your email and request a code. Enter the eight-digit code and a password of 12–128 characters. The latest code expires after ten minutes or five attempts. If setup is interrupted, request another code.
-2. Scan the QR code in your authenticator app, or use manual setup. Enter the six-digit app code to activate the account. Use email, password and a fresh app code on future visits. Sessions last eight hours.
+1. Choose Create account and enter your email and a 12–128 character password. No mail service is needed.
+2. Scan the QR code with an authenticator app or enter the setup secret manually. Save the separate recovery key in a password manager. Enter the six-digit TOTP within five minutes to create the account. Future logins require your password and a fresh app code. Sessions last eight hours.
 3. Choose Connect Etsy, authorize on Etsy and verify the shop before saving defaults. Each seller connects their own shop.
-4. Forgot password requires the email code and your existing authenticator. A successful reset revokes previous sessions. Contact the operator if you lose your phone.
+4. Forgot password requires your recovery key and existing authenticator. Save the replacement key before confirming. Successful reset revokes earlier sessions and the old key. Accounts created before recovery keys were introduced, or sellers who lose a key or phone, need independent identity verification by the operator.
 
 ## Optional operator tools
 

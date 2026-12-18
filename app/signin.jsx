@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShieldCheck, ArrowRight, Gem, MailCheck } from "lucide-react";
+import { ShieldCheck, ArrowRight, Gem } from "lucide-react";
 
 export default function SignIn({
   api,
@@ -11,7 +11,6 @@ export default function SignIn({
 }) {
   const [mode, change] = useState("login"),
     [email, setEmail] = useState(""),
-    [sent, setSent] = useState(false),
     [step, setStep] = useState(null),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
@@ -19,7 +18,7 @@ export default function SignIn({
   const request = kind === "signup" || kind === "reset";
   function go(next) {
     change(next);
-    setSent(false);
+
     setStep(null);
     fail("");
   }
@@ -33,9 +32,6 @@ export default function SignIn({
       if (step) {
         await api("otp", fields);
         location.replace("/");
-      } else if (request && !sent) {
-        await api("email-code", { email, kind });
-        setSent(true);
       } else {
         setStep(
           await api("login", {
@@ -57,14 +53,12 @@ export default function SignIn({
     ? step.qr
       ? "Set up your authenticator"
       : "Verify your identity"
-    : sent
-      ? "Check your email"
-      : {
-          login: "Welcome back",
-          signup: "Create your account",
-          reset: "Reset your password",
-          invite: "Accept your invitation",
-        }[kind];
+    : {
+        login: "Welcome back",
+        signup: "Create your account",
+        reset: "Reset your password",
+        invite: "Accept your invitation",
+      }[kind];
   return (
     <main className="accessShell">
       <div className="accessArt">
@@ -128,7 +122,7 @@ export default function SignIn({
           </>
         ) : (
           <>
-            {!step && !sent && !invite && mode !== "reset" && (
+            {!step && !invite && mode !== "reset" && (
               <div className="accessTabs">
                 {["login", "signup"].map((x) => (
                   <button
@@ -143,12 +137,8 @@ export default function SignIn({
               </div>
             )}
             <small>
-              {sent && !step ? <MailCheck /> : <ShieldCheck />}
-              {step
-                ? "Authenticator verification"
-                : sent
-                  ? "Email verification"
-                  : "Secure seller access"}
+              <ShieldCheck />
+              {step ? "Authenticator verification" : "Secure seller access"}
             </small>
             <h1>{heading}</h1>
             <p role="status">
@@ -156,19 +146,13 @@ export default function SignIn({
                 ? step.qr
                   ? "Scan this QR code with Google Authenticator or another authenticator app. Keep the entry for future sign-ins."
                   : "Enter a fresh six-digit code from your authenticator app."
-                : sent
-                  ? "Enter the eight-digit code sent to " +
-                    email +
-                    ". It expires in 10 minutes."
-                  : kind === "login"
-                    ? "Sign in to Folio. You’ll connect Etsy inside your workspace."
+                : kind === "login"
+                  ? "Sign in to Folio. You’ll connect Etsy inside your workspace."
+                  : kind === "signup"
+                    ? "Choose a password, then scan a QR code in your authenticator app. Your email is only your sign-in ID."
                     : kind === "invite"
                       ? "Enter your invited email and choose a password."
-                      : !startup?.email
-                        ? "Email verification is unavailable. Ask your studio owner to enable email delivery."
-                        : kind === "signup"
-                          ? "Verify your email, create a password and set up your authenticator."
-                          : "You’ll need access to your email and your existing authenticator."}
+                      : "Use your saved recovery key and your authenticator app to set a new password."}
             </p>
             {step?.qr && (
               <>
@@ -179,96 +163,92 @@ export default function SignIn({
                 </details>
               </>
             )}
-            {(!request || startup?.email) && (
-              <form
-                key={step ? "otp" : sent ? "confirm" : kind}
-                onSubmit={submit}
-              >
-                {step ? (
+            {step?.recoveryKey && (
+              <div className="recoveryNote">
+                <b>Save your {kind === "reset" ? "new " : ""}recovery key</b>
+                <code>{step.recoveryKey}</code>
+                <p>
+                  Keep this in a password manager. You’ll need it with your
+                  authenticator to reset your password. It’s shown only here.
+                </p>
+              </div>
+            )}
+            <form key={step ? "otp" : kind} onSubmit={submit}>
+              {step ? (
+                <label>
+                  Authenticator code
+                  <input
+                    name="code"
+                    required
+                    pattern="[0-9]{6}"
+                    inputMode="numeric"
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                    autoFocus
+                  />
+                </label>
+              ) : (
+                <>
                   <label>
-                    Authenticator code
+                    Email address
                     <input
-                      name="code"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      type="email"
+                      name="email"
                       required
-                      pattern="[0-9]{6}"
-                      inputMode="numeric"
-                      maxLength={6}
-                      autoComplete="one-time-code"
-                      autoFocus
+                      maxLength={254}
+                      autoComplete="username"
+                      placeholder="you@yourshop.com"
                     />
                   </label>
-                ) : (
-                  <>
-                    {!sent ? (
-                      <label>
-                        Email address
-                        <input
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          type="email"
-                          name="email"
-                          required
-                          maxLength={254}
-                          autoComplete="username"
-                          placeholder="you@yourshop.com"
-                        />
-                      </label>
-                    ) : (
-                      <label>
-                        Email code
-                        <input
-                          name="emailCode"
-                          required
-                          pattern="[0-9]{8}"
-                          inputMode="numeric"
-                          maxLength={8}
-                          autoComplete="one-time-code"
-                          autoFocus
-                        />
-                      </label>
-                    )}
-                    {(!request || sent) && (
-                      <label>
-                        {kind === "login"
-                          ? "Studio password"
-                          : "New password · 12+ characters"}
-                        <input
-                          type="password"
-                          name="password"
-                          required
-                          minLength={12}
-                          maxLength={128}
-                          autoComplete={
-                            kind === "login"
-                              ? "current-password"
-                              : "new-password"
-                          }
-                        />
-                      </label>
-                    )}
-                  </>
-                )}
-                {error && (
-                  <div className="error" role="alert">
-                    {error}
-                  </div>
-                )}
-                <button className="primary wide" disabled={busy}>
-                  {busy
-                    ? request && !sent
-                      ? "Sending code…"
-                      : "Verifying…"
-                    : step
-                      ? kind === "reset"
-                        ? "Reset and sign in"
-                        : "Verify and sign in"
-                      : request && !sent
-                        ? "Send email code"
-                        : "Continue"}
-                  <ArrowRight />
-                </button>
-              </form>
-            )}
+                  {kind === "reset" && (
+                    <label>
+                      Recovery key
+                      <input
+                        name="recoveryKey"
+                        type="password"
+                        required
+                        maxLength={64}
+                        autoComplete="off"
+                      />
+                    </label>
+                  )}
+                  <label>
+                    {kind === "login"
+                      ? "Studio password"
+                      : "New password · 12+ characters"}
+                    <input
+                      type="password"
+                      name="password"
+                      required
+                      minLength={12}
+                      maxLength={128}
+                      autoComplete={
+                        kind === "login" ? "current-password" : "new-password"
+                      }
+                    />
+                  </label>
+                </>
+              )}
+              {error && (
+                <div className="error" role="alert">
+                  {error}
+                </div>
+              )}
+              <button className="primary wide" disabled={busy}>
+                {busy
+                  ? "Verifying…"
+                  : step
+                    ? kind === "reset"
+                      ? "Reset and sign in"
+                      : "Verify and sign in"
+                    : kind === "signup"
+                      ? "Set up authenticator"
+                      : "Continue"}
+                <ArrowRight />
+              </button>
+            </form>
             {kind === "login" && !step ? (
               <button
                 className="accessLink"
@@ -281,19 +261,15 @@ export default function SignIn({
               <button
                 className="accessLink"
                 disabled={busy}
-                onClick={() =>
-                  invite
-                    ? location.replace("/")
-                    : go(sent && !step ? kind : "login")
-                }
+                onClick={() => (invite ? location.replace("/") : go("login"))}
               >
-                {sent && !step ? "Request a new code" : "Back to sign in"}
+                Back to sign in
               </button>
             )}
             {(step || kind === "reset") && (
               <p>
-                Lost your authenticator? Contact the studio owner for identity
-                verification.
+                Lost your authenticator or recovery key? Contact the studio
+                owner for identity verification.
               </p>
             )}
           </>

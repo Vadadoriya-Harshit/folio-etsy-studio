@@ -1,5 +1,3 @@
-import { emailReady } from "../../../lib/config";
-import { requestCode } from "../../../lib/email";
 import {
   discover,
   choices,
@@ -98,7 +96,7 @@ export async function GET(r, { params }) {
         503,
       );
     }
-    return json({ email: emailReady() });
+    return json({ ready: true });
   }
   if (!status.ready) return fail("Studio setup required", 503);
   if (!validHost(r)) return fail("Invalid host", 403);
@@ -291,30 +289,11 @@ export async function POST(r, { params }) {
     return fail("Request too large or missing length.", 413);
   try {
     const db = await database();
-    if (action === "email-code") {
-      if (!emailReady())
-        return fail(
-          "Email verification is unavailable. Contact the studio owner.",
-          503,
-        );
-      const input = await r.json();
-      try {
-        if (!(await requestCode(db, input)))
-          return fail(
-            "Too many requests. Wait before requesting another code.",
-            429,
-          );
-      } catch (e) {
-        if (e instanceof z.ZodError) return fail("Check your email address.");
-        return fail("Email delivery failed. Please try again later.", 503);
-      }
-      return json({ ok: true });
-    }
     if (action === "login") {
       const result = await begin(db, await r.json());
       if (!result)
         return fail(
-          "Check your details. For email verification, request a fresh code. Existing sellers should sign in.",
+          "Check your sign-in details or recovery key. If you already have an account, choose Sign in.",
           401,
         );
       const { challenge, ...details } = result;
