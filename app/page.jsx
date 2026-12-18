@@ -1,7 +1,20 @@
 "use client";
+import {
+  Dashboard,
+  Steps,
+  ActivityLog,
+  identity,
+  destination,
+} from "./dashboard";
 import { useEffect, useState, useRef } from "react";
 import {
   Layers,
+  Activity,
+  CircleCheck,
+  TriangleAlert,
+  LayoutDashboard,
+  RefreshCw,
+  Search,
   Settings2,
   FolderUp,
   ChevronLeft,
@@ -30,13 +43,13 @@ const labels = {
   simulated: "Simulated",
 };
 const photo = (k) => "/api/photo?key=" + k;
-async function api(action, body) {
+async function api(action, body, job) {
   let r = await fetch(
     "/api/" + action,
     body
       ? {
           method: "POST",
-          headers: { "x-folio": "1" },
+          headers: { "x-folio": "1", ...(job ? { "x-job": job } : {}) },
           body: body instanceof FormData ? body : JSON.stringify(body),
         }
       : { cache: "no-store" },
@@ -78,17 +91,105 @@ export default function Page() {
     [idx, slide] = useState(0),
     [filter, filterBy] = useState("All"),
     [editing, edit] = useState(false);
-  const picker = useRef();
+  const [account, setAccount] = useState(null),
+    [issue, setIssue] = useState(""),
+    [checking, check] = useState(false),
+    [events, record] = useState([]),
+    [toast, tell] = useState(""),
+    [query, search] = useState(""),
+    [batch, setBatch] = useState(null);
+  const picker = useRef(),
+    queue = useRef(),
+    once = useRef(false),
+    timer = useRef();
+  function notice(text, bad = false) {
+    record((old) =>
+      [{ text, bad, time: new Date().toLocaleTimeString() }, ...old].slice(
+        0,
+        60,
+      ),
+    );
+    clearTimeout(timer.current);
+    tell(bad ? "" : text);
+    if (bad) error(text);
+    else timer.current = setTimeout(() => tell(""), 3600);
+  }
+  async function verify() {
+    check(true);
+    setAccount(null);
+    setIssue("");
+    try {
+      const a = await api("verify", {});
+      setAccount(a);
+      notice("Verified Etsy shop · " + a.name);
+    } catch (ex) {
+      setIssue(ex.message);
+      notice(ex.message, true);
+    } finally {
+      check(false);
+    }
+  }
+  async function track(action, body) {
+    const job = crypto.randomUUID();
+    let active = true,
+      inFlight = false;
+    const interval = setInterval(async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const s = await api("progress?job=" + job);
+        if (active && s.message) wait(s.message);
+      } catch {
+      } finally {
+        inFlight = false;
+      }
+    }, 650);
+    try {
+      return await api(action, body, job);
+    } finally {
+      active = false;
+      clearInterval(interval);
+    }
+  }
+  function choose(key, next = "") {
+    filterBy(key);
+    search("");
+    reset(next);
+    requestAnimationFrame(() =>
+      queue.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  }
+
   async function refresh() {
     try {
-      set(await api("list"));
+      const result = await api("list");
+      set(result);
+      if (!result.connected) setAccount(null);
+      return result;
     } catch (ex) {
-      if (ex.message === "Sign in required") set({ locked: true });
-      else error(ex.message);
+      if (ex.message === "Sign in required") {
+        reset();
+        setAccount(null);
+        record([]);
+        set({ locked: true });
+      } else throw ex;
     }
   }
   useEffect(() => {
-    refresh();
+    if (once.current) return;
+    once.current = true;
+    const oauth = new URLSearchParams(location.search).get("oauth");
+    if (oauth) history.replaceState(null, "", location.pathname);
+    refresh()
+      .then((d) => {
+        if (oauth === "failed")
+          notice(
+            "Etsy authorization failed. Check credentials and callback URL, then reconnect.",
+            true,
+          );
+        else if (d?.connected) verify();
+      })
+      .catch((ex) => notice(ex.message, true));
   }, []);
   async function run(task, msg = "Saving…") {
     if (busy) return;
@@ -97,9 +198,19 @@ export default function Page() {
     try {
       await task();
     } catch (ex) {
-      error(ex.message);
-      if (ex.message === "Sign in required") set({ locked: true });
+      if (ex.message.startsWith("Etsy") || ex.message.startsWith("Reconnect")) {
+        setAccount(null);
+        setIssue(ex.message);
+      }
+      notice(ex.message, true);
+      if (ex.message === "Sign in required") {
+        reset();
+        setAccount(null);
+        record([]);
+        set({ locked: true });
+      }
     } finally {
+      setBatch(null);
       wait("");
     }
   }
@@ -111,11 +222,19 @@ export default function Page() {
     error("");
   }
   const all = data?.items || [],
-    items = all.filter((x) => filter === "All" || labels[x.status] === filter);
+    items = all.filter(
+      (x) =>
+        (filter === "All" || labels[x.status] === filter) &&
+        [x.name, x.title, ...x.tags]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
+    );
   const row = items.find((x) => x.id === id) || items[0];
   async function importFiles(files, samples = false) {
     show("");
     filterBy("All");
+    search("");
     let groups = new Map(),
       errors = [],
       first = "";
@@ -149,9 +268,12 @@ export default function Page() {
       }
     }
     let count = 0;
+    for (const [key, g] of groups)
+      if (!g.info && !g.images.length) groups.delete(key);
     for (let [folder, g] of groups) {
       if (!g.info && !g.images.length) continue;
-      wait("Preparing folder " + ++count + " of " + groups.size + "…");
+      setBatch({ current: ++count, total: groups.size, folder });
+      wait("Uploading product photos…");
       try {
         if (!g.product && !g.info) throw Error("Missing product.json");
         if (g.info?.size > 16000) throw Error("Metadata too large");
@@ -166,7 +288,7 @@ export default function Page() {
             a.name.localeCompare(b.name, undefined, { numeric: true }),
           )
           .forEach((f) => form.append("images", f));
-        let item = await api("upload", form);
+        let item = await track("upload", form);
         if (g.copy)
           await api("edit", {
             id: item.id,
@@ -174,28 +296,59 @@ export default function Page() {
             input: { ...item, ...g.copy },
           });
         first = item.id;
+        notice(
+          item.name +
+            " · " +
+            (item.warning || (item.ai ? "AI copy ready" : "Preview ready")),
+        );
       } catch (ex) {
         errors.push(folder + " — " + ex.message);
       }
     }
     await refresh();
     reset(first);
-    error(errors.join(" • ") || (!first ? "No product folders found." : ""));
+    if (first)
+      notice(
+        count - errors.length + " of " + count + " imported · Ready for review",
+      );
+    if (errors.length || !first)
+      notice(errors.join(" • ") || "No product folders found.", true);
   }
   function act(action, input) {
     run(
       async () => {
         show("");
-        await api(action, {
+        const result = await track(action, {
           id: row.id,
           rev: row.rev,
-          input,
+          input: action === "publish" ? account : input,
           confirm: action === "publish",
         });
         await refresh();
+        filterBy("All");
+        search("");
         reset(row.id);
+        if (result.status === "check") notice(result.warning, true);
+        else
+          notice(
+            row.name +
+              " · " +
+              {
+                approve: "Approved, awaiting confirmation",
+                edit: "Saved for review",
+                remove: "Removed from studio",
+                publish: row.sandbox
+                  ? "Demo complete · No fee"
+                  : "Published to " + result.destination?.name,
+              }[action],
+          );
       },
-      action === "publish" ? "Processing approved listing…" : "Saving…",
+      {
+        approve: "Recording approval…",
+        remove: "Removing product…",
+        edit: "Saving changes…",
+        publish: row.sandbox ? "Simulating…" : "Checking Etsy destination…",
+      }[action],
     );
   }
   if (!data) return <main>{err || "Opening studio…"}</main>;
@@ -211,7 +364,9 @@ export default function Page() {
             run(async () => {
               await api("login", { password });
               reset();
-              await refresh();
+              let d = await refresh();
+              if (d?.connected) await verify();
+              else notice("Studio unlocked");
             });
           }}
         >
@@ -219,25 +374,52 @@ export default function Page() {
             Studio password
             <input name="password" type="password" required />
           </label>
-          <button className="primary">
-            Sign in <ArrowUpRight />
+          <button disabled={!!busy} className="primary">
+            {busy ? "Signing in…" : "Sign in"} <ArrowUpRight />
           </button>
         </form>
         {err}
       </main>
     );
+  const blocked =
+    row &&
+    !row.sandbox &&
+    (!data.live ||
+      !account?.active ||
+      account.id !== row.shop.id ||
+      account.currency !== row.shop.currency ||
+      !row.taxonomy_id ||
+      !row.shop.shipping ||
+      !row.shop.processing ||
+      JSON.stringify(row.shop) !== JSON.stringify(data.shop));
   const locked = row && !["review", "approved"].includes(row.status);
   const format = (x) => x.shop.currency + " " + Number(x.price).toFixed(2);
   const modalProps = { close: () => show("") };
   return (
     <>
-      <header>
+      <header inert={!!busy}>
         <nav>
           <Logo />
           <span className="divider" />
-          Listing studio
+          <button
+            className="navpage"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          >
+            <LayoutDashboard />
+            Dashboard
+          </button>
+          <button className="navpage" onClick={() => choose("All")}>
+            Listings
+          </button>
           <div className="grow" />
-          <span className="mode">
+          <button className="navAccount" onClick={() => show("settings")}>
+            <Store />
+            <span>
+              {checking ? "Verifying…" : identity(data, account)}
+              {account && <small>#{account.id}</small>}
+            </span>
+          </button>
+          <span className={data.live ? "mode live" : "mode"}>
             <i />
             {data.live ? "Live mode" : "Demo mode"}
           </span>
@@ -247,6 +429,13 @@ export default function Page() {
             onClick={() => show("settings")}
           >
             <Settings2 />
+          </button>
+          <button
+            className="icon"
+            aria-label="Session activity"
+            onClick={() => show("activity")}
+          >
+            <Activity />
           </button>
           {data.gated && (
             <button
@@ -265,10 +454,10 @@ export default function Page() {
         </nav>
       </header>
       <main>
-        <div className="row heading">
+        <div className="row heading" inert={!!busy}>
           <div>
-            <h1>Listing workspace</h1>
-            <p>Review your products before they go live on Etsy.</p>
+            <h1>Studio overview</h1>
+            <p>Track your listings from first upload to Etsy.</p>
           </div>
           <div className="actions">
             <button onClick={() => show("guide")}>
@@ -293,8 +482,18 @@ export default function Page() {
             if (f.length) run(() => importFiles(f), "Reading folders…");
           }}
         />
+        {toast && !busy && !err && (
+          <div className="toast" role="status">
+            <CircleCheck />
+            {toast}
+            <button aria-label="Dismiss" onClick={() => tell("")}>
+              <X />
+            </button>
+          </div>
+        )}
         {err && (
           <div className="error" role="alert">
+            <TriangleAlert />
             {err}
             <button className="icon" onClick={() => error("")}>
               <X />
@@ -302,12 +501,38 @@ export default function Page() {
           </div>
         )}
         {busy && (
-          <div className="busy">
-            <LoaderCircle />
-            {busy}
+          <div className="working" role="status">
+            <div>
+              <LoaderCircle />
+              <b>{busy}</b>
+            </div>
+            {batch && (
+              <p>
+                Folder {batch.current} / {batch.total} · {batch.folder}
+              </p>
+            )}
+            <progress
+              max={batch?.total || 1}
+              value={batch ? batch.current - 1 : undefined}
+            />
           </div>
         )}
         <fieldset disabled={!!busy}>
+          <Dashboard
+            data={data}
+            account={account}
+            checking={checking}
+            issue={issue}
+            filter={filter}
+            choose={choose}
+            onOpen={show}
+          />
+          <div ref={queue} className="workspaceTitle">
+            <h2>Listing workspace</h2>
+            <small>
+              {items.length} of {all.length} products
+            </small>
+          </div>
           {!all.length ? (
             <section className="welcome">
               <div className="collage">
@@ -356,12 +581,22 @@ export default function Page() {
                       reset();
                     }}
                   >
-                    {["All", ...new Set(all.map((x) => labels[x.status]))].map(
-                      (v) => (
-                        <option key={v}>{v}</option>
-                      ),
-                    )}
+                    {["All", ...Object.values(labels)].map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
                   </select>
+                </div>
+                <div className="search">
+                  <Search />
+                  <input
+                    placeholder="Search products or tags"
+                    aria-label="Search listings"
+                    value={query}
+                    onChange={(e) => {
+                      search(e.target.value);
+                      reset();
+                    }}
+                  />
                 </div>
                 <div className="queue">
                   {items.map((x) => (
@@ -394,6 +629,13 @@ export default function Page() {
                   </div>
                 </div>
               </aside>
+              {!row && (
+                <section className="empty">
+                  <Search />
+                  <h2>No matching listings</h2>
+                  <button onClick={() => choose("All")}>Clear filters</button>
+                </section>
+              )}
               {row && (
                 <section className="panel" key={row.id + row.rev}>
                   <div className="row bar">
@@ -420,6 +662,14 @@ export default function Page() {
                       {labels[row.status]}
                     </small>
                   </div>
+                  <Steps row={row} />
+                  {blocked && row.status === "approved" && (
+                    <div className="error">
+                      Publishing paused. Verify the seller, currency, shop
+                      defaults and category ID.
+                      <button onClick={() => show("settings")}>Settings</button>
+                    </div>
+                  )}
                   {row.warning && <div className="error">{row.warning}</div>}
                   <div className="detail">
                     <div>
@@ -557,7 +807,7 @@ export default function Page() {
                       <article>
                         <small>
                           <Store />
-                          {row.shop.name}
+                          {destination(row, account)}
                           {row.ai && (
                             <>
                               <Sparkles />
@@ -625,6 +875,7 @@ export default function Page() {
                     ) : row.status === "approved" ? (
                       <button
                         className="primary"
+                        disabled={!!blocked}
                         onClick={() => show("publish")}
                       >
                         {row.sandbox ? "Simulate publish" : "Publish on Etsy"}
@@ -699,34 +950,147 @@ export default function Page() {
           </p>
         </Modal>
       )}
+      {modal === "activity" && (
+        <Modal title="Activity" {...modalProps}>
+          <ActivityLog
+            data={data}
+            events={events}
+            choose={choose}
+            labels={labels}
+          />
+        </Modal>
+      )}
       {modal === "settings" && (
-        <Modal title="Studio settings" {...modalProps}>
+        <Modal title="Etsy account" {...modalProps}>
+          <div className="profile">
+            <Store />
+            <div>
+              <b>{checking ? "Checking Etsy…" : identity(data, account)}</b>
+              <small>
+                {account
+                  ? "Verified shop #" + account.id
+                  : "Configured shop #" + (data.shop.id || "unset")}
+              </small>
+            </div>
+          </div>
+          {account && (
+            <>
+              <p>
+                Signed in as{" "}
+                <a
+                  href={"https://www.etsy.com/people/" + account.member}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Etsy member #{account.member}
+                </a>
+              </p>
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href={
+                  "https://www.etsy.com/shop/" +
+                  encodeURIComponent(account.name)
+                }
+              >
+                Open {account.name} ↗
+              </a>
+              <p>Verified {new Date(account.checked).toLocaleString()}</p>
+              {!account.active && (
+                <div className="error">Shop closed or on vacation.</div>
+              )}
+              {account.currency !== data.shop.currency && (
+                <div className="error">
+                  Set SHOP_CURRENCY to {account.currency} and reimport.
+                </div>
+              )}
+            </>
+          )}
+          {issue && <p className="error">{issue}</p>}
+          <div className="log">
+            {Object.entries({
+              "Studio login": data.gated ? "Admin" : "Local demo",
+              "Etsy API": data.configured ? "Configured" : "Missing keys or ID",
+              Currency: data.shop.currency,
+              "Shipping profile": data.shop.shipping || "Missing",
+              "Processing profile": data.shop.processing || "Missing",
+              "Return policy": data.shop.returns || "Unset",
+              Gemini: data.ai ? "Configured" : "Off",
+            }).map(([k, v]) => (
+              <div className="line" key={k}>
+                {k}
+                <strong>{v}</strong>
+              </div>
+            ))}
+          </div>
           <p>
-            {data.shop.name} · {data.shop.currency} ·{" "}
-            {data.live ? "Live" : "Demo"}
+            Set private keys and shop defaults in .env.local. Register this
+            HTTPS callback on Etsy and restart the studio.
           </p>
-          <p>
-            Gemini {data.ai ? "configured" : "off"} · Etsy{" "}
-            {data.connected
-              ? "connected"
-              : data.configured
-                ? "ready to connect"
-                : "not configured"}
-          </p>
-          <p>
-            Configure private keys, shipping, processing and shop defaults in
-            .env.local. Restart the server to apply changes.
-          </p>
-          {data.configured && (
+          <code>{data.callback}</code>
+          {!data.callback.startsWith("https://") && (
+            <p>Set APP_ORIGIN to your HTTPS address before connecting.</p>
+          )}
+          {data.connected && (
             <button
-              className="primary"
-              onClick={() =>
-                run(async () => location.assign((await api("connect", {})).url))
-              }
+              className="wide"
+              disabled={checking}
+              onClick={() => {
+                show("");
+                run(verify, "Checking Etsy account…");
+              }}
             >
-              Connect Etsy
+              <RefreshCw />
+              Verify again
             </button>
           )}
+          {data.configured && (
+            <button
+              className="primary wide"
+              disabled={checking || !data.callback.startsWith("https://")}
+              onClick={() => {
+                show("");
+                run(
+                  async () => location.assign((await api("connect", {})).url),
+                  "Opening Etsy…",
+                );
+              }}
+            >
+              {data.connected ? "Reconnect Etsy" : "Connect Etsy"}
+            </button>
+          )}
+          {data.connected && (
+            <button
+              className="wide"
+              disabled={checking}
+              onClick={() => show("disconnect")}
+            >
+              Disconnect from studio
+            </button>
+          )}
+        </Modal>
+      )}
+      {modal === "disconnect" && (
+        <Modal title="Disconnect Etsy?" {...modalProps}>
+          <p>
+            Remove the saved login for shop #{data.shop.id} from this studio.
+            Published products stay on Etsy.
+          </p>
+          <button
+            className="primary"
+            onClick={() => {
+              show("");
+              run(async () => {
+                await api("disconnect", {});
+                setAccount(null);
+                setIssue("");
+                await refresh();
+                notice("Etsy disconnected");
+              }, "Disconnecting…");
+            }}
+          >
+            Disconnect
+          </button>
         </Modal>
       )}
       {modal === "remove" && (
@@ -746,6 +1110,14 @@ export default function Page() {
           {...modalProps}
         >
           <p>
+            <b>{destination(row, account)}</b>
+            <br />
+            {!row.sandbox && (
+              <>
+                Seller #{account?.member}
+                <br />
+              </>
+            )}
             {row.title} · {format(row)} · {row.quantity} units
           </p>
           <p>
@@ -761,7 +1133,11 @@ export default function Page() {
                 row.shop.processing +
                 ". This will make the listing public. Standard Etsy listing fee $0.20 USD, plus any applicable tax."}
           </p>
-          <button className="primary" onClick={() => act("publish")}>
+          <button
+            className="primary"
+            disabled={!!blocked || !!busy}
+            onClick={() => act("publish")}
+          >
             {row.sandbox ? "Confirm simulation" : "Confirm & publish"}
           </button>
         </Modal>

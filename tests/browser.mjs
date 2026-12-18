@@ -15,6 +15,19 @@ try {
   try {
     await click("Try sample batch");
     await p.waitForSelector("article");
+    await click("Shop setup");
+    await p.getByText("Etsy account", { exact: true }).waitFor();
+    await p.keyboard.press("Escape");
+
+    const query = p.getByLabel("Search listings");
+    await query.fill("Golden Hour");
+    assert.equal(await p.locator(".item").count(), 1);
+    await query.fill("");
+    await p.locator(".metric").nth(2).click();
+    await click("Clear filters");
+    await click("Session activity");
+    await p.getByText("This session").waitFor();
+    await p.keyboard.press("Escape");
     await p.waitForTimeout(500);
     await p.setViewportSize({ width: 390, height: 844 });
     assert.equal(
@@ -35,6 +48,46 @@ try {
     await p.waitForTimeout(300);
     await p.locator("input[type=file]").setInputFiles("samples/Amalfi Coast");
     await p.getByText("No tags added").waitFor();
+    await p.route("**/api/list", async (route) => {
+      const original = await route.fetch();
+      const data = await original.json();
+      await route.fulfill({
+        json: {
+          ...data,
+          connected: true,
+          configured: true,
+          shop: { ...data.shop, id: "123" },
+        },
+      });
+    });
+    await p.route("**/api/verify", (route) =>
+      route.fulfill({
+        json: {
+          name: "BluePottery",
+          member: "79",
+          id: "123",
+          currency: "USD",
+          active: true,
+          checked: Date.now(),
+        },
+      }),
+    );
+    await p.reload();
+    await p.getByText("Shop #123", { exact: false }).first().waitFor();
+    await click("Manage account");
+    await p.getByText("Etsy member #79").waitFor();
+    await p.keyboard.press("Escape");
+    await p.route("**/api/verify", (route) =>
+      route.fulfill({ status: 400, json: { error: "Etsy account mismatch." } }),
+    );
+    await p.reload();
+    await p
+      .getByRole("alert")
+      .getByText("Etsy account mismatch.")
+      .or(p.getByRole("alert").filter({ hasText: "Etsy account mismatch." }))
+      .first()
+      .waitFor();
+    assert.equal(await p.getByText("BluePottery", { exact: true }).count(), 0);
     console.log("UI workflow passed");
   } catch (e) {
     console.log((await p.locator("body").innerText()).slice(0, 700));

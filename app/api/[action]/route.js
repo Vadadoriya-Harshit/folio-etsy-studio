@@ -13,6 +13,7 @@ import {
   authorize,
   generate,
   push,
+  verifyShop,
 } from "../../../lib/services";
 export const runtime = "nodejs";
 const e = process.env;
@@ -98,11 +99,38 @@ function readToken() {
     return null;
   }
 }
+async function verified(t) {
+  if (!t || !config()) throw Error("Reconnect Etsy to verify the seller.");
+  if (t.until < Date.now() + 60000) {
+    t = await token({ grant_type: "refresh_token", refresh_token: t.refresh });
+    storeToken(t);
+  }
+  const account = await verifyShop(t.access, shop()).catch((err) => {
+    throw Error(
+      err.message.startsWith("Etsy ")
+        ? err.message
+        : "Etsy verification unavailable. Retry in a moment.",
+    );
+  });
+  return { account, access: t.access };
+}
+function stageFor(r) {
+  const job = r.headers.get("x-job");
+  return (message) => {
+    if (!/^[a-z0-9-]{36}$/i.test(job || "")) return;
+    db.exec(
+      "DELETE FROM kv WHERE k LIKE 'progress:%' AND rowid NOT IN (SELECT rowid FROM kv WHERE k LIKE 'progress:%' ORDER BY rowid DESC LIMIT 75)",
+    );
+    put("progress:" + job, { message });
+  };
+}
 export async function GET(r, { params }) {
   if (!validHost(r)) return fail("Open " + origin, 403);
   init();
   let { action } = await params;
   if (!allowed(r)) return fail("Sign in required", 401);
+  if (action === "progress")
+    return json(get("progress:" + r.nextUrl.searchParams.get("job")) || {});
   if (action === "callback") {
     const p = r.nextUrl.searchParams,
       nonce = r.cookies.get("oauth")?.value;
@@ -113,7 +141,7 @@ export async function GET(r, { params }) {
       auth.state !== p.get("state") ||
       !p.get("code")
     )
-      return fail("Authorization failed. Reconnect from Settings.");
+      return NextResponse.redirect(origin + "/?oauth=failed");
     put("auth:" + hash(nonce), null);
     try {
       storeToken(
@@ -125,9 +153,9 @@ export async function GET(r, { params }) {
         }),
       );
     } catch {
-      return fail("Etsy connection failed. Verify your callback URL and keys.");
+      return NextResponse.redirect(origin + "/?oauth=failed");
     }
-    return NextResponse.redirect(origin);
+    return NextResponse.redirect(origin + "/?oauth=linked");
   }
   if (action === "photo") {
     let k = r.nextUrl.searchParams.get("key");
@@ -154,10 +182,13 @@ export async function GET(r, { params }) {
     ai: !!e.GEMINI_API_KEY,
     connected: !!readToken(),
     configured: config(),
+    callback,
     gated: gated(),
   });
 }
 async function upload(r) {
+  const stage = stageFor(r);
+  stage("Reading product details");
   const f = await r.formData(),
     files = f.getAll("images");
   if (!files.length || files.length > 10) return fail("Choose 1–10 images.");
@@ -173,6 +204,7 @@ async function upload(r) {
     keys = [],
     images = [];
   for (let file of files) {
+    stage("Preparing photo " + (keys.length + 1) + " of " + files.length);
     if (!file.size || file.size > 8 * 1024 * 1024)
       return fail("Each photo must be under 8 MB.");
     const pipeline = sharp(Buffer.from(await file.arrayBuffer()), {
@@ -208,6 +240,7 @@ async function upload(r) {
   };
   if (e.GEMINI_API_KEY && f.get("sample") !== "yes") {
     try {
+      stage("Gemini is writing the title, description and tags");
       Object.assign(row, await generate(row, images[0]), { ai: true });
     } catch {
       row.warning =
@@ -224,6 +257,7 @@ async function upload(r) {
   )
     row.warning =
       "Same description as another listing. Edit the copy before approval.";
+  stage("Saving preview");
   db.exec("BEGIN IMMEDIATE");
   try {
     keys.forEach((k, i) =>
@@ -278,7 +312,25 @@ export async function POST(r, { params }) {
       );
       return cookie(json({}), "folio", "", 0);
     }
+    if (action === "verify" || action === "disconnect") {
+      if (get("busy") > Date.now())
+        return fail("Another Etsy operation is running. Try again shortly.");
+      if (action === "disconnect") {
+        put(tokenKey(), null);
+        return json({ ok: true });
+      }
+      put("busy", Date.now() + 60000);
+      try {
+        return json((await verified(readToken())).account);
+      } finally {
+        put("busy", 0);
+      }
+    }
     if (action === "connect" && config()) {
+      if (!origin.startsWith("https://"))
+        return fail(
+          "Etsy requires HTTPS. Configure APP_ORIGIN and the callback URL in Settings.",
+        );
       let nonce = random(),
         state = random(),
         verifier = random();
@@ -348,19 +400,39 @@ export async function POST(r, { params }) {
       return fail("Publishing in progress. Try again shortly.");
     put("busy", Date.now() + 600000);
     try {
-      if (t.until < Date.now() + 60000) {
-        t = await token({
-          grant_type: "refresh_token",
-          refresh_token: t.refresh,
-        });
-        storeToken(t);
-      }
+      const stage = stageFor(r);
+      stage("Verifying Etsy shop and owner");
+      const { account, access } = await verified(t);
+      if (!account.active || account.currency !== row.shop.currency)
+        return fail("Check shop availability and currency before publishing.");
+      if (
+        input?.member !== account.member ||
+        input?.name !== account.name ||
+        input?.id !== account.id
+      )
+        return fail(
+          "Etsy destination changed. Refresh and confirm the shop again.",
+        );
+      const current = get(key);
+      if (
+        current?.rev !== rev ||
+        current.status !== "approved" ||
+        readToken()?.access !== access
+      )
+        return fail("Listing or account changed. Review again.");
+      row.destination = account;
       put(key, row);
       try {
-        await push(row, row.keys.map(photo), t.access, (id) => {
-          row.etsyId = id;
-          put(key, row);
-        });
+        await push(
+          row,
+          row.keys.map(photo),
+          access,
+          (id) => {
+            row.etsyId = id;
+            put(key, row);
+          },
+          stage,
+        );
         row.status = "published";
       } catch (err) {
         row.status = "check";
@@ -377,7 +449,7 @@ export async function POST(r, { params }) {
     return fail(
       err.name === "ZodError"
         ? "Check title, price, quantity, description and tags."
-        : /^(Version|Review|Listing|Already|Reconnect)/.test(err.message)
+        : /^(Version|Review|Listing|Already|Reconnect|Etsy)/.test(err.message)
           ? err.message
           : "Invalid input. Check file format and try again.",
     );

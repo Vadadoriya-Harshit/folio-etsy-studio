@@ -73,3 +73,11 @@ The preview approximates the buyer layout. Etsy controls final rendering, catego
 ## Checks
 
 Run npm test for approval and mocked Etsy tests. For an optional end-to-end check use an empty local demo workspace, no credentials, npm start, and CHROME set to your Chromium executable. Run node tests/browser.mjs in a second terminal. It creates sample records. Never run the browser test on a real shop.
+
+## Dashboard and Etsy identity
+
+Studio admin login unlocks this local app. Etsy authorization is separate. Open Shop setup to check keys, shop ID, currency, profiles and callback. Etsy requires HTTPS for OAuth, even if the local demo runs over HTTP. The registered callback must match the displayed URL exactly.
+
+The dashboard checks the Etsy shop owner against the numeric member ID from the OAuth token. It shows Etsy's shop name, shop ID and seller ID without exposing credentials. Recheck with Manage account → Verify again. A mismatched or unavailable shop blocks publishing. Confirmation displays the target and the server verifies it again immediately before creating the draft. Disconnect removes the local token. Revoke app access separately in Etsy if needed.
+
+Counts reflect local records, including demo items. Published counts confirmed activations from this workspace, not a live sync of your entire Etsy shop. Estimated fees include approved non-demo records for the configured shop at $0.20 each before taxes. They are not a bill. Click a count to filter the queue or search titles, names and tags. Activity lists current warnings and the last 60 events from this tab. Session events reset on reload. Folder progress tracks completed folders and server-reported processing stages.
