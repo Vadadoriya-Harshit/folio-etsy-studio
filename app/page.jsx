@@ -1,4 +1,5 @@
 "use client";
+import SignIn from "./signin";
 import {
   Dashboard,
   Steps,
@@ -45,6 +46,8 @@ const labels = {
   check: "Check Etsy",
   simulated: "Simulated",
 };
+let sellerId = "",
+  shopId = "";
 const photo = (k) => "/api/photo?key=" + k;
 async function api(action, body, job) {
   let r = await fetch(
@@ -52,13 +55,26 @@ async function api(action, body, job) {
     body
       ? {
           method: "POST",
-          headers: { "x-folio": "1", ...(job ? { "x-job": job } : {}) },
+          headers: {
+            "x-folio": "1",
+            "x-seller": sellerId,
+            "x-shop": shopId,
+            ...(job ? { "x-job": job } : {}),
+          },
           body: body instanceof FormData ? body : JSON.stringify(body),
         }
       : { cache: "no-store" },
   );
   let data = await r.json();
   if (!r.ok) throw new Error(data.error || "Request failed");
+  if (action === "list") {
+    if (sellerId && sellerId !== data.seller.id) {
+      location.reload();
+      throw Error("Sign in required");
+    }
+    sellerId = data.seller.id;
+    shopId = data.shop.id;
+  }
   return data;
 }
 function Modal({ children, close, title }) {
@@ -86,7 +102,8 @@ function Logo() {
   );
 }
 export default function Page() {
-  const [data, set] = useState(null),
+  const [invite, setInvite] = useState(""),
+    [data, set] = useState(null),
     [id, select] = useState(""),
     [busy, wait] = useState(""),
     [err, error] = useState(""),
@@ -102,6 +119,21 @@ export default function Page() {
     [toast, tell] = useState(""),
     [query, search] = useState(""),
     [batch, setBatch] = useState(null);
+  useEffect(() => {
+    if (!data?.seller) return;
+    function checkSession() {
+      if (!document.hidden)
+        api("session", {}).catch((e) => {
+          if (e.message === "Sign in required") location.reload();
+        });
+    }
+    const timer = setInterval(checkSession, 60000);
+    document.addEventListener("visibilitychange", checkSession);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", checkSession);
+    };
+  }, [data?.seller?.id]);
   const picker = useRef(),
     queue = useRef(),
     once = useRef(false),
@@ -200,6 +232,13 @@ export default function Page() {
   useEffect(() => {
     if (once.current) return;
     once.current = true;
+    const incoming = new URLSearchParams(location.hash.slice(1)).get("invite");
+    if (incoming) {
+      history.replaceState(null, "", "/");
+      setInvite(incoming);
+      set({ locked: true });
+      return;
+    }
     const oauth = new URLSearchParams(location.search).get("oauth");
     if (oauth) history.replaceState(null, "", location.pathname);
     refresh()
@@ -383,36 +422,9 @@ export default function Page() {
   if (!data) return <main>{err || "Opening studio…"}</main>;
   if (data.locked)
     return (
-      <main className="signin">
+      <SignIn api={api} invite={invite}>
         <Logo />
-        <h1>Sign in to Folio</h1>
-        <p>
-          Use your studio password here. Sign in to Etsy separately on Etsy’s
-          website.
-        </p>
-        <form
-          onSubmit={(ev) => {
-            ev.preventDefault();
-            let password = ev.target.password.value;
-            run(async () => {
-              await api("login", { password });
-              reset();
-              let d = await refresh();
-              if (d?.connected) await verify();
-              else notice("Studio unlocked");
-            });
-          }}
-        >
-          <label>
-            Studio password
-            <input name="password" type="password" required />
-          </label>
-          <button disabled={!!busy} className="primary">
-            {busy ? "Signing in…" : "Sign in"} <ArrowUpRight />
-          </button>
-        </form>
-        {err}
-      </main>
+      </SignIn>
     );
   const blocked =
     row &&
@@ -487,6 +499,10 @@ export default function Page() {
         </nav>
       </header>
       <main>
+        <small style={{ marginTop: 14 }}>
+          The term 'Etsy' is a trademark of Etsy, Inc. This application uses the
+          Etsy API but is not endorsed or certified by Etsy, Inc.
+        </small>
         <div className="row heading" inert={!!busy}>
           <div>
             <h1>Jewellery studio</h1>
@@ -986,6 +1002,11 @@ export default function Page() {
       {modal === "options" && row && (
         <Modal title="Jewellery options" {...modalProps}>
           <Jewellery
+            templatesFromShop={data.templates}
+            saveRemote={async (list) => {
+              await api("templates", { list });
+              set((d) => ({ ...d, templates: list }));
+            }}
             item={row}
             shop={row.shop}
             submit={(value) => act("variants", value)}
@@ -995,6 +1016,11 @@ export default function Page() {
       {modal === "newJewel" && (
         <Modal title="New jewellery" {...modalProps}>
           <Jewellery
+            templatesFromShop={data.templates}
+            saveRemote={async (list) => {
+              await api("templates", { list });
+              set((d) => ({ ...d, templates: list }));
+            }}
             categories={data.configured ? api : null}
             shop={data.shop}
             live={data.live}
@@ -1128,6 +1154,11 @@ export default function Page() {
               )}
             </>
           )}
+          {data.seller && (
+            <p>
+              Signed in as <b>{data.seller.email}</b>
+            </p>
+          )}
           {account && profiles && (
             <Defaults
               key={account.checked}
@@ -1154,7 +1185,7 @@ export default function Page() {
               <summary>Shop configuration</summary>
               <div className="log">
                 {Object.entries({
-                  "Studio login": data.gated ? "Admin" : "Local demo",
+                  "Studio login": data.seller ? "Seller" : "Local demo",
                   "Etsy API": data.configured
                     ? "Configured"
                     : "Missing API credentials",

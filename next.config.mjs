@@ -1,6 +1,12 @@
 export default {
   poweredByHeader: false,
-  serverExternalPackages: ["sharp"],
+  serverExternalPackages: [
+    "sharp",
+    "mongoose",
+    "cloudinary",
+    "otpauth",
+    "qrcode",
+  ],
   async headers() {
     return [
       {

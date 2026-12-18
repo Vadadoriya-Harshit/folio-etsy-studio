@@ -1,16 +1,40 @@
 # Folio • Etsy listing studio
 
-Private, single-seller Next.js app for physical products including jewellery with size and colour combinations. Runs on your computer. No account or key needed for the local demo.
+Invite-only Next.js studio for multiple jewellery sellers. Each seller has an independent login, an active Etsy connection, templates and a private listing workspace. Sharing a shop across studio accounts is blocked even after disconnect.
 
-## Start on Windows, macOS or Linux
+## Install
 
-Install Node.js 24 LTS. Extract the ZIP, open the folder containing package.json in a terminal and run these commands.
+Use Node.js 24 and a dedicated MongoDB database. Copy .env.example to .env.local in the project root. Never commit that file or paste credentials into product data.
 
     npm ci
+    node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+
+Save that output privately as APP_KEY. Keep the same key on every instance and back it up securely. Losing it prevents decryption of authenticator secrets and Etsy tokens. Enter MONGODB_URI with the database name, for example mongodb://127.0.0.1:27017/folio for local development. Set APP_ORIGIN to the exact origin, without a trailing slash. For local testing use http://127.0.0.1:3000.
+
     npm run build
     npm start
 
-Open http://127.0.0.1:3000 in Chrome or Edge. Use that exact address. Choose **Try sample batch** to load three illustrated prints. For development use npm run dev instead of build and start.
+## Invite your first seller
+
+Run the command on your server, using the seller's real email address.
+
+    npm run seller -- invite seller@example.com
+
+Share the generated link privately with the intended seller after verifying their identity. The CLI prints a one-time invitation valid for 24 hours. There is no public signup or automatic email delivery. A new invitation replaces any pending one for the same email. Anyone with that email and the link can complete setup before the intended recipient, so keep links out of logs and group chats.
+
+1. Open the invite, enter the invited email and choose a password of at least 12 characters.
+2. Scan the QR code using an authenticator app. On a single device, open Set up manually and copy the private key into a time-based authenticator entry. Enter the six-digit code to finish enrollment.
+3. On future visits use your studio email, password and a fresh app code. Sessions last eight hours. Sign out on shared computers.
+4. Open Connect Etsy and authorize on Etsy. Review the detected identity before saving shop defaults.
+
+Only the server operator should run these commands. Disable invalidates sessions. Reset also invalidates existing credentials and issues a replacement link for the same workspace. Independently verify the owner's identity before reset. Reset can restore a disabled account.
+
+    npm run seller -- disable seller@example.com
+    npm run seller -- reset seller@example.com
+
+## Try a sample
+
+With ETSY_LIVE=false and Etsy disconnected, choose Try sample batch to load three illustrated prints.
 
 1. Open Preview, check every photo, price, stock, tags and production details.
 2. Edit details and save. Switching products or cancelling discards unsaved edits.
@@ -41,17 +65,13 @@ Copy public/product.json into each folder. Replace every example value with accu
 
 ## Optional Gemini
 
-Copy .env.example to .env.local (Windows CMD command below). Never put credentials in product.json or public files.
-
-    copy .env.example .env.local
-
-On macOS/Linux use cp .env.example .env.local. Set ADMIN_PASSWORD to a unique random secret of at least 16 characters, then GEMINI_API_KEY and an available multimodal GEMINI_MODEL. Restart npm start and sign in. A real folder import now sends its first image, name and facts to Google even in demo mode. Only import data you have permission to share. The built-in sample button skips AI. A failed generation keeps your supplied details and shows a warning. Check provider billing before use.
+Set GEMINI_API_KEY and an available multimodal GEMINI_MODEL. Restart npm start and sign in. A real folder import now sends its first image, name and facts to Google even in demo mode. Only import data you have permission to share. The built-in sample button skips AI. A failed generation keeps your supplied details and shows a warning. Check provider billing before use.
 
 ## Connect your Etsy shop
 
-Register a seller app for your own active shop at https://www.etsy.com/developers . Review https://developers.etsy.com/documentation/essentials/authentication/ and https://developers.etsy.com/documentation/tutorials/listings/ .
+For a multi-seller rollout, obtain [Etsy Commercial Access](https://developers.etsy.com/documentation/) before connecting other sellers. Register your app at https://www.etsy.com/developers . Review https://developers.etsy.com/documentation/essentials/authentication/ and https://developers.etsy.com/documentation/tutorials/listings/ .
 
-1. Keep ETSY_LIVE=false during setup. Set ADMIN_PASSWORD (at least 16 characters), ETSY_KEY (keystring) and ETSY_SECRET. Gemini settings are optional. Remove legacy shop and profile variables from your private environment. They are no longer used.
+1. Keep ETSY_LIVE=false during setup. Set ETSY_KEY (keystring) and ETSY_SECRET. Gemini settings are optional. Remove legacy shop and profile variables from your private environment. They are no longer used.
 2. Set APP_ORIGIN without a trailing slash. Register the exact APP_ORIGIN followed by /api/callback in Etsy. For HTTPS use a trusted local TLS reverse proxy to 127.0.0.1:3000 that preserves Host and Origin. For example use Caddy with a locally trusted certificate and the following Caddyfile, APP_ORIGIN=https://localhost and callback https://localhost/api/callback. Keep access private.
 
        https://localhost {
@@ -60,23 +80,29 @@ Register a seller app for your own active shop at https://www.etsy.com/developer
            reverse_proxy 127.0.0.1:3000
        }
 
-3. Restart, open the configured origin, then sign in with the studio password and click Connect Etsy. Sign in on Etsy and allow access. Existing users should reconnect once for shop permissions. The app uses OAuth PKCE and listings_r / listings_w / transactions_r / shops_r. Confirm the automatically detected owner, shop and currency. Select shipping, processing, a return policy where required, and an optional default jewellery category. Click Save as default. Choices are stored locally by shop ID. Manage account → Refresh reloads Etsy options. If a profile is missing, create it in Etsy Shop Manager. Saving changes resets approval for affected editable drafts in this currency and preserves explicit categories. Published listings are untouched. Reconnect if you rotate the Etsy secret or change shops.
+3. Restart, open the configured origin, then sign in with the studio credentials and click Connect Etsy. Sign in on Etsy and allow access. Existing users should reconnect once for shop permissions. The app uses OAuth PKCE and listings_r / listings_w / transactions_r / shops_r. Confirm the automatically detected owner, shop and currency. Select shipping, processing, a return policy where required, and an optional default jewellery category. Click Save as default. Choices are stored locally by shop ID. Manage account → Refresh reloads Etsy options. If a profile is missing, create it in Etsy Shop Manager. Saving changes resets approval for affected editable drafts in this currency and preserves explicit categories. Published listings are untouched. Reconnect if you rotate the Etsy secret or change shops.
 4. When ready for paid listings, set ETSY_LIVE=true and restart. Import a new product with demo false. Review the shop, currency, shipping, processing, facts, category and price before approval and again before confirming. A live confirmation creates an Etsy draft, uploads the images, then requests activation. Standard Etsy listing fees apply. Check https://www.etsy.com/legal/fees/ for current charges.
 5. If Check Etsy or Publishing persists after interruption, inspect Etsy Shop Manager, including drafts, before doing anything else. The app deliberately locks uncertain records. Finish or reconcile the draft directly on Etsy. Never blindly retry or delete the database to bypass this lock.
 
 ## Scope and data protection
 
-This is a local single-user tool. Keep it on a trusted device, one server process only. Do not expose the dev server, host publicly or deploy to ephemeral/serverless storage. Demo mode without credentials has no password. Set ADMIN_PASSWORD even for demo on shared devices. Sessions expire after eight hours. Log out when finished. Keep .env.local private. SQLite in .folio/store.db stores product text and images locally, plus encrypted OAuth tokens. Keep the database, secrets and backups protected. Stop the server before making a backup. Removing a product deletes its local record and unshared images, not any remote listing.
+Use HTTPS for production. Run the Node server behind a trusted reverse proxy that preserves Host and Origin, enforces request size and rate limits and redacts cookies, authorization data and OAuth query strings from logs. Keep database access limited to the application network and use TLS, least-privilege credentials and protected backups. Use a dedicated database for each environment. Never expose the development server.
+
+The server uses Mongoose's MongoDB connection and native collection operations. Passwords use salted scrypt. Authenticator secrets and Etsy credentials use AES-256-GCM with per-account context. Session cookies are HTTP-only, SameSite=Lax and Secure on HTTPS. Sessions, challenges, OAuth state and rate limits expire. Activity events expire after 90 days. Failed confirmations can leave a locked record pending manual Etsy review.
+
+Photos use private MongoDB documents by default. For authenticated Cloudinary storage provide all three CLOUDINARY variables together and keep them configured for existing uploads. The server checks ownership before delivering a photo. Storage operations span services, so reconcile orphaned assets after interrupted uploads or deletes.
+
+SQLite files are left untouched and are never assigned to new sellers. Back up any existing workspace before upgrading. Reconnect Etsy and import your source folders into the correct account. Check previously published products in Shop Manager to avoid relisting them. Browser-local templates from older releases are not imported.
 
 The preview approximates the buyer layout. Etsy controls final rendering, category rules, availability and charges. Physical products only, no digital downloads, custom production partner setup or inventory synchronization. The app uses is_supply=false. Check eligibility and additional seller disclosures before publishing. Do not use the live flow if your product needs fields the editor cannot supply.
 
 ## Checks
 
-Run npm test for approval and mocked Etsy tests. For an optional end-to-end check use an empty local demo workspace, no credentials, npm start, and CHROME set to your Chromium executable. Run node tests/browser.mjs in a second terminal. It creates sample records. Never run the browser test on a real shop.
+Run npm test for unit tests. For the HTTP integration suite use an isolated build with a fresh local test database, APP_ORIGIN=http://127.0.0.1:3000, MONGODB_URI=mongodb://127.0.0.1:27017/folio_test_local, a disposable APP_KEY, ETSY_LIVE=false and no external service keys. Start the app, then run node --env-file=.env.local tests/multi.integration.mjs in a second terminal with the same environment. This creates disposable accounts and mock records. Never point these tests at real data.
 
 ## Dashboard and Etsy identity
 
-Studio admin login unlocks this local app. Etsy authorization is separate. Open Shop setup to check keys, shop ID, currency, profiles and callback. Etsy requires HTTPS for OAuth, even if the local demo runs over HTTP. The registered callback must match the displayed URL exactly.
+Seller login unlocks the studio. Etsy authorization is separate. Open Shop setup to check keys, shop ID, currency, profiles and callback. Etsy requires HTTPS for OAuth, even if the local demo runs over HTTP. The registered callback must match the displayed URL exactly.
 
 The dashboard checks the Etsy shop owner against the numeric member ID from the OAuth token. It shows Etsy's shop name, shop ID and seller ID without exposing credentials. Recheck with Manage account → Verify again. A mismatched or unavailable shop blocks publishing. Confirmation displays the target and the server verifies it again immediately before creating the draft. Disconnect removes the local token. Revoke app access separately in Etsy if needed.
 
@@ -87,7 +113,7 @@ Listing counts reflect visible local records for this shop. Published counts con
 
 Select New jewellery for a photo upload without JSON. Choose the maker and production date accurately. Use made_to_order only for products made to order. Select an Etsy jewellery category or use the configured default. Manual IDs are under Advanced category. Review generated copy against actual materials and stones. No purity or certification can be determined from a photo.
 
-For a single item, leave options empty. For selectable choices, tap at least two choices per option or enter comma-separated values under Custom sizes & colours. Use an explicit size system such as Ring size (US) or Ring size (India). An option with only one value belongs in the description. Example values are illustrative. Save template stores the type, labels, choices and price adjustments in this browser. Saving with the same name replaces that template. Use the same currency when reusing it. The template does not include stock, photos or buyer data.
+For a single item, leave options empty. For selectable choices, tap at least two choices per option or enter comma-separated values under Custom sizes & colours. Use an explicit size system such as Ring size (US) or Ring size (India). An option with only one value belongs in the description. Example values are illustrative. Save template stores the type, labels, choices and price adjustments in MongoDB for this seller and shop. Saving with the same name replaces that template. Use the same currency when reusing it. The template does not include stock, photos or buyer data.
 
 Enter the base price and stock per combination. Check prices & stock builds the grid automatically. Use Build combinations in the existing listing editor. Rebuilding replaces any row overrides, so finish individual prices and stock last. Zero stock disables that combination. The stock count is independent per combination, not pooled stock across sizes. The editor allows 30 choices per option, at most 200 combinations, and total sellable stock of 1–999. Changes reset approval. Check the summary before confirming. Review the description again after changing options. Folder imports can also be configured after import via Add jewellery options.
 

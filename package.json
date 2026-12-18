@@ -11,7 +11,8 @@
     "dev": "next dev -H 127.0.0.1",
     "build": "next build --webpack",
     "start": "next start -H 127.0.0.1",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "seller": "node --env-file-if-exists=.env.local scripts/seller.mjs"
   },
   "keywords": [],
   "author": "",
@@ -20,8 +21,12 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource/lora": "^5.3.1",
+    "cloudinary": "^2.12.0",
     "lucide-react": "^1.94.0",
+    "mongoose": "^9.13.6",
     "next": "^16.5.3",
+    "otpauth": "^9.6.0",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.6",

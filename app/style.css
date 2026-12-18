@@ -1612,3 +1612,44 @@ dialog:has(.jewel) {
 .shopDefaults [role="alert"] {
   color: #943a20;
 }
+.sellerLogin {
+  max-width: min(440px, 94vw);
+  margin: 6vh auto;
+  box-shadow: 0 18px 64px #15362a12;
+  border-top: 4px solid #1e6551;
+}
+.sellerLogin small {
+  margin-top: 24px;
+  color: #165644;
+}
+.sellerLogin h1 {
+  font-size: 30px;
+  margin: 10px 0;
+}
+.sellerLogin p {
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+.sellerLogin img {
+  display: block;
+  margin: auto;
+  max-width: 100%;
+}
+.sellerLogin label {
+  display: block;
+  text-transform: none;
+}
+.sellerLogin code {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 10px;
+  background: #f6f7f3;
+}
+.sellerLogin input[name="code"] {
+  letter-spacing: 0.5em;
+  text-align: center;
+  font-size: 20px;
+}
+.sellerLogin form {
+  margin: 18px 0;
+}

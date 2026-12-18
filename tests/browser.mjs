@@ -1,3 +1,4 @@
+import { TOTP, Secret } from "otpauth";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -13,6 +14,19 @@ try {
   await p.goto("http://127.0.0.1:3000");
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   try {
+    await p.getByLabel("Email").fill(process.env.TEST_SELLER_EMAIL);
+    await p
+      .getByLabel("Studio password")
+      .fill(process.env.TEST_SELLER_PASSWORD);
+    await click("Continue");
+    await p
+      .getByLabel("Six-digit code")
+      .fill(
+        new TOTP({
+          secret: Secret.fromBase32(process.env.TEST_TOTP_KEY),
+        }).generate(),
+      );
+    await click("Verify and sign in");
     await click("Try sample batch");
     await p.waitForSelector("article");
     await click("Shop setup");
@@ -63,12 +77,22 @@ try {
     await p.route("**/api/verify", (route) =>
       route.fulfill({
         json: {
-          name: "BluePottery",
-          member: "79",
-          id: "123",
-          currency: "USD",
-          active: true,
-          checked: Date.now(),
+          shop: { id: "123", shipping: "1", processing: "2", currency: "USD" },
+          options: {
+            shipping: [{ id: "1" }],
+            processing: [{ id: "2" }],
+            returns: [],
+            category: [],
+            errors: {},
+          },
+          account: {
+            name: "BluePottery",
+            member: "79",
+            id: "123",
+            currency: "USD",
+            active: true,
+            checked: Date.now(),
+          },
         },
       }),
     );
@@ -90,7 +114,6 @@ try {
     assert.equal(await p.getByText("BluePottery", { exact: true }).count(), 0);
     console.log("UI workflow passed");
   } catch (e) {
-    console.log((await p.locator("body").innerText()).slice(0, 700));
     throw e;
   }
 } finally {

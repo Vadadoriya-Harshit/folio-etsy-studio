@@ -75,7 +75,16 @@ function Photos({ files, setFiles }) {
     </div>
   );
 }
-export function Jewellery({ item, shop, submit, live, ai, categories }) {
+export function Jewellery({
+  item,
+  shop,
+  submit,
+  live,
+  ai,
+  categories,
+  templatesFromShop,
+  saveRemote,
+}) {
   const [step, go] = useState(0),
     [choices, options] = useState([]),
     [loading, loadingState] = useState(""),
@@ -111,7 +120,7 @@ export function Jewellery({ item, shop, submit, live, ai, categories }) {
     [price, setPrice] = useState(item?.price || ""),
     [count, setCount] = useState(""),
     [rows, setRows] = useState(old?.rows || []),
-    [templates, setTemplates] = useState(saved),
+    [templates, setTemplates] = useState(() => templatesFromShop || saved()),
     [template, setTemplate] = useState(""),
     [alert, message] = useState(""),
     [success, successMsg] = useState(""),
@@ -205,7 +214,7 @@ export function Jewellery({ item, shop, submit, live, ai, categories }) {
       fail(e.message);
     }
   }
-  function saveTemplate() {
+  async function saveTemplate() {
     try {
       checkAxes();
       if (!template.trim()) throw Error("Give your template a name.");
@@ -213,11 +222,12 @@ export function Jewellery({ item, shop, submit, live, ai, categories }) {
         { title: template.trim(), kind, label, sizes, colours, extras },
         ...templates.filter((t) => t.title !== template.trim()),
       ];
-      localStorage.setItem(templateKey, JSON.stringify(list));
+      if (templatesFromShop) await saveRemote(list);
+      else localStorage.setItem(templateKey, JSON.stringify(list));
       setTemplates(list);
       message("");
       successMsg(
-        "Saved on this browser. Stock and SKUs are always entered or generated per product.",
+        "Template saved. Stock and SKUs are always entered or generated per product.",
       );
     } catch (e) {
       fail(e.message);
