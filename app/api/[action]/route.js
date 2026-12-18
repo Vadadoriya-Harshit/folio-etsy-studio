@@ -23,7 +23,14 @@ import {
   push,
 } from "../../../lib/services";
 export const runtime = "nodejs";
-import { database, later, limit, exclusive, audit } from "../../../lib/store";
+import {
+  database,
+  configStatus,
+  later,
+  limit,
+  exclusive,
+  audit,
+} from "../../../lib/store";
 import { session, begin, finish } from "../../../lib/auth";
 import {
   workspace,
@@ -48,7 +55,13 @@ function cookie(response, name, value, maxAge) {
   });
   return response;
 }
-const validHost = (r) => r.headers.get("host") === new URL(origin).host;
+function validHost(r) {
+  try {
+    return r.headers.get("host") === new URL(origin).host;
+  } catch {
+    return false;
+  }
+}
 const denied = () => fail("Sign in required", 401);
 function stageFor(r, db, owner) {
   const job = r.headers.get("x-job");
@@ -65,8 +78,35 @@ function stageFor(r, db, owner) {
 }
 const signin = (db, r) => session(db, r.cookies.get("folio")?.value);
 export async function GET(r, { params }) {
-  if (!validHost(r)) return fail("Invalid host", 403);
   const { action } = await params;
+  const status = configStatus();
+  if (action === "list" && !status.ready) {
+    return json({
+      preview: true,
+      items: [],
+      live: false,
+      shop: { id: "", name: "My Studio", currency: "USD" },
+      ai: false,
+      connected: false,
+      configured: configured(),
+      callback,
+      gated: false,
+      config: {
+        mongodb: status.mongodb,
+        appKey: status.appKey,
+        origin: status.origin,
+        etsy: configured(),
+        gemini: !!e.GEMINI_API_KEY,
+        live,
+        cloudinary: !!(
+          e.CLOUDINARY_CLOUD_NAME &&
+          e.CLOUDINARY_API_KEY &&
+          e.CLOUDINARY_API_SECRET
+        ),
+      },
+    });
+  }
+  if (!validHost(r)) return fail("Invalid host", 403);
   try {
     const db = await database();
     const user = await signin(db, r);

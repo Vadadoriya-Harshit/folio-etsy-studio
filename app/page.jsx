@@ -1,5 +1,6 @@
 "use client";
 import SignIn from "./signin";
+import { createPreviewSession } from "../lib/preview";
 import {
   Dashboard,
   Steps,
@@ -47,9 +48,15 @@ const labels = {
   simulated: "Simulated",
 };
 let sellerId = "",
-  shopId = "";
-const photo = (k) => "/api/photo?key=" + k;
+  shopId = "",
+  preview = null;
+const photo = (k) => (preview ? preview.photo(k) : "/api/photo?key=" + k);
+function enterPreview(initial) {
+  preview = createPreviewSession(initial);
+  return preview.list();
+}
 async function api(action, body, job) {
+  if (preview) return preview.call(action, body);
   let r = await fetch(
     "/api/" + action,
     body
@@ -65,15 +72,21 @@ async function api(action, body, job) {
         }
       : { cache: "no-store" },
   );
-  let data = await r.json();
+  const text = await r.text();
+  let data = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {}
   if (!r.ok) throw new Error(data.error || "Request failed");
   if (action === "list") {
-    if (sellerId && sellerId !== data.seller.id) {
+    if (data.preview) return enterPreview(data);
+    const nextSeller = data.seller?.id || "";
+    if (sellerId && sellerId !== nextSeller) {
       location.reload();
       throw Error("Sign in required");
     }
-    sellerId = data.seller.id;
-    shopId = data.shop.id;
+    sellerId = nextSeller;
+    shopId = data.shop?.id || "";
   }
   return data;
 }
@@ -419,7 +432,47 @@ export default function Page() {
       }[action],
     );
   }
-  if (!data) return <main>{err || "Opening studio…"}</main>;
+  if (!data)
+    return err ? (
+      <main className="signin sellerLogin">
+        <Logo />
+        <small>
+          <TriangleAlert />
+          Studio status
+        </small>
+        <h1>Studio unavailable</h1>
+        <p className="error">{err}</p>
+        <button
+          className="primary wide"
+          onClick={() => {
+            error("");
+            refresh().catch((ex) => notice(ex.message, true));
+          }}
+        >
+          <RefreshCw />
+          Retry connection
+        </button>
+        <button
+          className="wide"
+          onClick={() => {
+            error("");
+            set(
+              enterPreview({
+                callback: location.origin + "/api/callback",
+              }),
+            );
+          }}
+        >
+          Open demo preview
+          <ArrowUpRight />
+        </button>
+      </main>
+    ) : (
+      <main className="signin sellerLogin">
+        <Logo />
+        <p>Opening studio…</p>
+      </main>
+    );
   if (data.locked)
     return (
       <SignIn api={api} invite={invite}>
@@ -590,6 +643,7 @@ export default function Page() {
             filter={filter}
             choose={choose}
             connect={
+              !data.preview &&
               !data.connected &&
               data.configured &&
               data.callback.startsWith("https://")
@@ -1002,7 +1056,7 @@ export default function Page() {
       {modal === "options" && row && (
         <Modal title="Jewellery options" {...modalProps}>
           <Jewellery
-            templatesFromShop={data.templates}
+            templatesFromShop={data.preview ? undefined : data.templates}
             saveRemote={async (list) => {
               await api("templates", { list });
               set((d) => ({ ...d, templates: list }));
@@ -1016,12 +1070,12 @@ export default function Page() {
       {modal === "newJewel" && (
         <Modal title="New jewellery" {...modalProps}>
           <Jewellery
-            templatesFromShop={data.templates}
+            templatesFromShop={data.preview ? undefined : data.templates}
             saveRemote={async (list) => {
               await api("templates", { list });
               set((d) => ({ ...d, templates: list }));
             }}
-            categories={data.configured ? api : null}
+            categories={!data.preview && data.configured ? api : null}
             shop={data.shop}
             live={data.live}
             ai={data.ai}
@@ -1176,10 +1230,47 @@ export default function Page() {
           )}
           {issue && <p className="error">{issue}</p>}
           {data.preview ? (
-            <p>
-              Interactive demo · Photos stay in this tab. Etsy sign-in and
-              publishing are available in the installed studio.
-            </p>
+            <>
+              <p>
+                Interactive demo · Photos stay in this tab. Etsy sign-in and
+                publishing are available in the installed studio.
+              </p>
+              {data.config && (
+                <details>
+                  <summary>Server configuration</summary>
+                  <div className="log">
+                    {Object.entries({
+                      Database: data.config.mongodb
+                        ? "Configured"
+                        : "Missing MONGODB_URI",
+                      "App key": data.config.appKey
+                        ? "Configured"
+                        : "Missing 64-hex APP_KEY",
+                      Origin: data.config.origin
+                        ? "Valid"
+                        : "Invalid APP_ORIGIN",
+                      "Etsy API": data.config.etsy
+                        ? "Configured"
+                        : "Missing API credentials",
+                      Gemini: data.config.gemini ? "Configured" : "Off",
+                      Cloudinary: data.config.cloudinary
+                        ? "Configured"
+                        : "Optional (MongoDB)",
+                    }).map(([k, v]) => (
+                      <div className="line" key={k}>
+                        {k}
+                        <strong>{v}</strong>
+                      </div>
+                    ))}
+                  </div>
+                  <p>
+                    Set MONGODB_URI and APP_KEY in .env or .env.local and
+                    restart the server to enable seller accounts and persistent
+                    storage.
+                  </p>
+                </details>
+              )}
+            </>
           ) : (
             <details>
               <summary>Shop configuration</summary>
@@ -1224,13 +1315,15 @@ export default function Page() {
               Verify again
             </button>
           )}
-          {data.configured && !data.callback.startsWith("https://") && (
-            <p className="error">
-              Connect requires an HTTPS address. See Shop configuration for the
-              callback URL.
-            </p>
-          )}
-          {data.configured && (
+          {!data.preview &&
+            data.configured &&
+            !data.callback.startsWith("https://") && (
+              <p className="error">
+                Connect requires an HTTPS address. See Shop configuration for
+                the callback URL.
+              </p>
+            )}
+          {!data.preview && data.configured && (
             <button
               className="primary wide"
               disabled={checking || !data.callback.startsWith("https://")}
