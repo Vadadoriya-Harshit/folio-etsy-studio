@@ -1200,3 +1200,112 @@ svg.landscape {
     overflow-wrap: anywhere;
   }
 }
+dialog:has(.jewel) {
+  width: min(640px, 96vw);
+  padding: 22px;
+}
+.jewel p {
+  font-size: 13px;
+  margin: 9px 0 14px;
+}
+.jpair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.jewel label {
+  display: block;
+  text-transform: none;
+}
+.jewel select,
+.jewel input:not([hidden]),
+.jewel textarea,
+.jpair select {
+  max-width: 100%;
+  width: 100%;
+  padding: 9px;
+  margin: 6px 0 12px;
+  background: white;
+  font-size: 14px;
+}
+.jewel small {
+  margin-bottom: 10px;
+}
+.jpanel {
+  padding: 16px;
+  background: #f1f6f3;
+  border-radius: 14px;
+}
+.jpanel button {
+  padding: 9px;
+}
+.jpanel details {
+  margin: 7px 0 14px;
+}
+.jpanel label.jadd {
+  display: grid;
+  grid-template-columns: 1fr 100px;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.jscroll {
+  max-height: 248px;
+  overflow: auto;
+  margin-top: 10px;
+}
+.jscroll > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 86px 68px;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding: 7px 1px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.jscroll small {
+  font-size: 11px;
+  margin: 3px 0;
+}
+.jscroll input[type="number"]:not([hidden]) {
+  margin: 0;
+  padding: 7px;
+}
+.jbottom {
+  position: sticky;
+  bottom: -22px;
+  background: white;
+  padding: 12px 0 18px;
+}
+.jsummary {
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 10px;
+  margin-top: 12px;
+  color: var(--green);
+}
+.jsummary summary {
+  font-weight: 650;
+}
+.jsummary svg {
+  vertical-align: middle;
+}
+@media (max-width: 610px) {
+  .heading .actions {
+    flex-wrap: wrap;
+  }
+  .jpair {
+    gap: 8px;
+  }
+  .jpanel .jpair {
+    grid-template-columns: 1fr;
+  }
+  .jscroll > div {
+    grid-template-columns: minmax(0, 1fr) 73px 55px;
+  }
+  .jpanel {
+    padding: 10px;
+  }
+}

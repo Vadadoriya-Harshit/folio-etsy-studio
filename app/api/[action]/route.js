@@ -1,3 +1,4 @@
+import { variants } from "../../../lib/jewellery";
 import crypto from "node:crypto";
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
@@ -203,6 +204,7 @@ async function upload(r) {
   let p = parsed.data,
     keys = [],
     images = [];
+  if (p.variants !== undefined) Object.assign(p, variants(p.variants));
   for (let file of files) {
     stage("Preparing photo " + (keys.length + 1) + " of " + files.length);
     if (!file.size || file.size > 8 * 1024 * 1024)
@@ -449,7 +451,9 @@ export async function POST(r, { params }) {
     return fail(
       err.name === "ZodError"
         ? "Check title, price, quantity, description and tags."
-        : /^(Version|Review|Listing|Already|Reconnect|Etsy)/.test(err.message)
+        : /^(Version|Review|Listing|Already|Reconnect|Etsy|Options)/.test(
+              err.message,
+            )
           ? err.message
           : "Invalid input. Check file format and try again.",
     );

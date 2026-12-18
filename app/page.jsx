@@ -6,6 +6,8 @@ import {
   identity,
   destination,
 } from "./dashboard";
+import { Jewellery, Summary } from "./jewellery";
+import { Gem } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import {
   Layers,
@@ -335,6 +337,7 @@ export default function Page() {
               " · " +
               {
                 approve: "Approved, awaiting confirmation",
+                variants: "Options updated · Review again",
                 edit: "Saved for review",
                 remove: "Removed from studio",
                 publish: row.sandbox
@@ -346,6 +349,7 @@ export default function Page() {
       {
         approve: "Recording approval…",
         remove: "Removing product…",
+        variants: "Updating combinations…",
         edit: "Saving changes…",
         publish: row.sandbox ? "Simulating…" : "Checking Etsy destination…",
       }[action],
@@ -464,7 +468,11 @@ export default function Page() {
               <BookOpen />
               Folder guide
             </button>
-            <button className="primary" onClick={() => show("upload")}>
+            <button className="primary" onClick={() => show("newJewel")}>
+              <Gem />
+              New jewellery
+            </button>
+            <button onClick={() => show("upload")}>
               <FolderUp />
               Import folders
             </button>
@@ -663,6 +671,24 @@ export default function Page() {
                     </small>
                   </div>
                   <Steps row={row} />
+                  {row.variants && (
+                    <div style={{ padding: "0 16px" }}>
+                      <Summary
+                        value={row.variants}
+                        currency={row.shop.currency}
+                      />
+                    </div>
+                  )}
+                  {!locked && !editing && (
+                    <div style={{ padding: "0 16px" }}>
+                      <button className="wide" onClick={() => show("options")}>
+                        <Gem />
+                        {row.variants
+                          ? "Edit size & colour"
+                          : "Add jewellery options"}
+                      </button>
+                    </div>
+                  )}
                   {blocked && row.status === "approved" && (
                     <div className="error">
                       Publishing paused. Verify the seller, currency, shop
@@ -770,6 +796,7 @@ export default function Page() {
                                       : 0
                                 }
                                 step={k === "price" ? ".01" : 1}
+                                readOnly={!!row.variants && k !== "taxonomy_id"}
                                 name={k}
                                 defaultValue={row[k]}
                               />
@@ -817,6 +844,7 @@ export default function Page() {
                         </small>
                         <h2>{row.title}</h2>
                         <div className="price">
+                          {row.variants ? "From " : ""}
                           {format(row)}{" "}
                           <small>
                             <i />
@@ -903,6 +931,43 @@ export default function Page() {
           )}
         </fieldset>
       </main>
+      {modal === "options" && row && (
+        <Modal title="Jewellery options" {...modalProps}>
+          <Jewellery
+            item={row}
+            shop={row.shop}
+            submit={(value) => act("variants", value)}
+          />
+        </Modal>
+      )}
+      {modal === "newJewel" && (
+        <Modal title="New jewellery" {...modalProps}>
+          <Jewellery
+            shop={data.shop}
+            live={data.live}
+            ai={data.ai}
+            submit={(form) =>
+              run(async () => {
+                show("");
+                const item = await track("upload", form);
+                await refresh();
+                filterBy("All");
+                search("");
+                reset(item.id);
+                notice(
+                  item.name +
+                    " · Review " +
+                    (item.variants?.rows.length || 1) +
+                    " combinations",
+                );
+                requestAnimationFrame(() =>
+                  queue.current?.scrollIntoView({ behavior: "smooth" }),
+                );
+              }, "Preparing jewellery preview…")
+            }
+          />
+        </Modal>
+      )}
       {modal === "upload" && (
         <Modal title="Import products" {...modalProps}>
           <p>
@@ -1118,9 +1183,17 @@ export default function Page() {
                 <br />
               </>
             )}
-            {row.title} · {format(row)} · {row.quantity} units
+            {row.title} · {row.variants ? "From " : ""}
+            {format(row)} · {row.quantity} units
           </p>
           <p>
+            {row.variants && (
+              <span>
+                {row.variants.rows.length} options ·{" "}
+                {row.variants.rows.filter((r) => r.stock === 0).length}{" "}
+                unavailable.{" "}
+              </span>
+            )}
             {row.sandbox
               ? "This is a local simulation. Nothing will be sent to Etsy."
               : "Shop #" +

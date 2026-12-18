@@ -1,6 +1,6 @@
 # Folio • Etsy listing studio
 
-Private, single-seller Next.js app for physical products with one price and one stock count per listing. Runs on your computer. No account or key needed for the local demo.
+Private, single-seller Next.js app for physical products including jewellery with size and colour combinations. Runs on your computer. No account or key needed for the local demo.
 
 ## Start on Windows, macOS or Linux
 
@@ -68,7 +68,7 @@ Register a seller app for your own active shop at https://www.etsy.com/developer
 
 This is a local single-user tool. Keep it on a trusted device, one server process only. Do not expose the dev server, host publicly or deploy to ephemeral/serverless storage. Demo mode without credentials has no password. Set ADMIN_PASSWORD even for demo on shared devices. Sessions expire after eight hours. Log out when finished. Keep .env.local private. SQLite in .folio/store.db stores product text and images locally, plus encrypted OAuth tokens. Keep the database, secrets and backups protected. Stop the server before making a backup. Removing a product deletes its local record and unshared images, not any remote listing.
 
-The preview approximates the buyer layout. Etsy controls final rendering, category rules, availability and charges. Single physical products only, no variation matrices, digital downloads, custom production partner setup or inventory synchronization. The app uses is_supply=false. Check eligibility and additional seller disclosures before publishing. Do not use the live flow if your product needs fields the editor cannot supply.
+The preview approximates the buyer layout. Etsy controls final rendering, category rules, availability and charges. Physical products only, no digital downloads, custom production partner setup or inventory synchronization. The app uses is_supply=false. Check eligibility and additional seller disclosures before publishing. Do not use the live flow if your product needs fields the editor cannot supply.
 
 ## Checks
 
@@ -81,3 +81,14 @@ Studio admin login unlocks this local app. Etsy authorization is separate. Open 
 The dashboard checks the Etsy shop owner against the numeric member ID from the OAuth token. It shows Etsy's shop name, shop ID and seller ID without exposing credentials. Recheck with Manage account → Verify again. A mismatched or unavailable shop blocks publishing. Confirmation displays the target and the server verifies it again immediately before creating the draft. Disconnect removes the local token. Revoke app access separately in Etsy if needed.
 
 Counts reflect local records, including demo items. Published counts confirmed activations from this workspace, not a live sync of your entire Etsy shop. Estimated fees include approved non-demo records for the configured shop at $0.20 each before taxes. They are not a bill. Click a count to filter the queue or search titles, names and tags. Activity lists current warnings and the last 60 events from this tab. Session events reset on reload. Folder progress tracks completed folders and server-reported processing stages.
+
+
+## Jewellery
+
+Select New jewellery for a photo upload without JSON. Choose the maker and production date accurately. Use made_to_order only for products made to order. Enter a seller taxonomy ID or use the configured default. Review generated copy against actual materials and stones. No purity or certification can be determined from a photo.
+
+For a single item, leave options empty. For selectable choices, enter two or more comma-separated values in each relevant field. Use an explicit size system such as Ring size (US) or Ring size (India). An option with only one value belongs in the description. Example values are illustrative. Save template stores the type, labels, choices and price adjustments in this browser. Saving with the same name replaces that template. Use the same currency when reusing it. The template does not include stock, photos or buyer data.
+
+Enter the base price and stock per combination. Build combinations creates a new price and stock grid. Rebuilding replaces any row overrides, so finish individual prices and stock last. Zero stock disables that combination. The stock count is independent per combination, not pooled stock across sizes. The editor allows 30 choices per option, at most 200 combinations, and total sellable stock of 1–999. Changes reset approval. Check the summary before confirming. Review the description again after changing options. Folder imports can also be configured after import via Add jewellery options.
+
+Live publishing uses two Etsy custom variation slots at most. Etsy category restrictions still apply. All variations share the listing gallery and processing profile. Variations are not linked to specific photos. A failed inventory verification leaves activation paused for manual inspection in Etsy Shop Manager. Test with demo mode before using a live shop.
