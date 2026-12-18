@@ -1309,3 +1309,273 @@ dialog:has(.jewel) {
     padding: 10px;
   }
 }
+.shopIcon {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+.insight {
+  margin-top: 18px;
+  border-radius: 20px;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 24px;
+  flex-wrap: wrap;
+}
+.salesTitle {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.salesTitle > b {
+  font: 500 23px Lora;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.salesTitle svg {
+  color: var(--green);
+}
+.ranges,
+.chips,
+.stepsNew,
+.covers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ranges {
+  margin-left: auto;
+  background: #f2f4ef;
+  padding: 4px;
+  border-radius: 12px;
+}
+.ranges button,
+.stepsNew button {
+  padding: 8px 13px;
+  font-size: 13px;
+  border: none;
+  background: transparent;
+}
+.ranges button[aria-pressed="true"],
+.chips button[aria-pressed="true"],
+.stepsNew button[aria-current] {
+  color: #fff;
+  background: var(--green);
+}
+.salesGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 30px;
+  margin: 22px 0 13px;
+}
+.totals {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 8px;
+}
+.totals button {
+  display: block;
+  text-align: left;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 0;
+}
+.totals strong {
+  display: block;
+  font-size: clamp(18px, 2vw, 27px);
+  letter-spacing: -0.7px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+}
+.totals button[aria-pressed="true"] {
+  background: #e9f4eb;
+  border-color: #94b8a4;
+  color: var(--green);
+}
+.legend {
+  font-size: 13px;
+  margin: 15px 0 5px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.legend b {
+  color: var(--green);
+}
+.bars {
+  display: flex;
+  height: 140px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #e9eeeb 0 1px,
+    transparent 1px 25%
+  );
+  border-bottom: 1px solid var(--line);
+}
+.bars button {
+  min-width: 0;
+  flex: 1;
+  border: none;
+  background: transparent;
+  align-items: flex-end;
+  padding: 0 0.28%;
+  height: 100%;
+}
+.bars span {
+  display: block;
+  width: 100%;
+  max-width: 56px;
+  background: linear-gradient(#419680, #185647);
+  border-radius: 5px 5px 0 0;
+}
+.bars button[aria-pressed="true"] span {
+  background: #c48d42;
+}
+.leaders {
+  border-left: 1px solid var(--line);
+  padding-left: 25px;
+}
+.leader {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  margin-top: 17px;
+}
+.leader > span {
+  font: 500 16px Lora;
+  color: #92612d;
+}
+.leader b {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.leader > div > div {
+  height: 5px;
+  margin-top: 7px;
+  background: #dcad67;
+  border-radius: 10px;
+}
+.leader > div:last-child {
+  text-align: right;
+  font-weight: 650;
+}
+.leader small {
+  justify-content: flex-end;
+  font-weight: 400;
+}
+.insight > small {
+  font-size: 12px;
+}
+.stepsNew {
+  background: #f0f4ee;
+  padding: 4px;
+  border-radius: 13px;
+  margin: 14px 0;
+}
+.stepsNew button {
+  flex: 1;
+}
+.chips {
+  margin: 9px 0 16px;
+}
+.chips button {
+  min-width: 44px;
+  font-size: 13px;
+}
+.covers > div {
+  position: relative;
+}
+.covers button:first-child {
+  padding: 5px;
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+}
+.covers button + button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 1px 7px;
+}
+.covers img {
+  width: 80px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.stockGrid > div {
+  grid-template-columns: minmax(0, 1fr) 23% 17% 40px;
+}
+.stockGrid button {
+  padding: 3px;
+  width: 38px;
+  background: #bbc3be;
+  border-radius: 20px;
+  justify-content: flex-start;
+}
+.stockGrid button span {
+  background: white;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+}
+.stockGrid button[aria-checked="true"] {
+  justify-content: flex-end;
+  background: var(--green);
+}
+.jpair > * {
+  min-width: 0;
+}
+@media (max-width: 880px) {
+  .salesGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .leaders {
+    border-left: none;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 610px) {
+  .insight {
+    padding: 14px;
+  }
+  .ranges {
+    margin: 4px 0;
+  }
+  .ranges button,
+  .stepsNew button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .totals button {
+    font-size: 12px;
+    padding: 9px 6px;
+  }
+  .salesGrid {
+    margin-top: 10px;
+  }
+  .salesTitle > b {
+    font-size: 20px;
+  }
+  .totals {
+    gap: 4px;
+  }
+  .jewel .jpair {
+    grid-template-columns: 1fr;
+  }
+  .jewel .stockGrid > div {
+    gap: 4px;
+  }
+  .legend {
+    font-size: 12px;
+  }
+}

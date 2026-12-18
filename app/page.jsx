@@ -460,8 +460,8 @@ export default function Page() {
       <main>
         <div className="row heading" inert={!!busy}>
           <div>
-            <h1>Studio overview</h1>
-            <p>Track your listings from first upload to Etsy.</p>
+            <h1>Jewellery studio</h1>
+            <p>See what sells and prepare your next listing.</p>
           </div>
           <div className="actions">
             <button onClick={() => show("guide")}>
@@ -527,6 +527,7 @@ export default function Page() {
         )}
         <fieldset disabled={!!busy}>
           <Dashboard
+            api={api}
             data={data}
             account={account}
             checking={checking}
@@ -543,31 +544,24 @@ export default function Page() {
           </div>
           {!all.length ? (
             <section className="welcome">
-              <div className="collage">
-                {[1, 2, 0].map((i) => (
-                  <img key={i} src={"/demo/" + i + "0.jpg"} alt="" />
-                ))}
-              </div>
-              <h2>From photos to shop-ready listings</h2>
+              <h2>Create your first piece</h2>
               <p>
-                Choose a folder with product details and photos, or explore
-                three sample prints.
+                Add photos, select options and check the preview before
+                publishing.
               </p>
               <div className="actions">
-                <button
-                  className="primary"
-                  onClick={() => picker.current.click()}
-                >
-                  <Plus />
-                  Choose folder
+                <button className="primary" onClick={() => show("newJewel")}>
+                  <Gem /> New jewellery
                 </button>
-                <button
-                  onClick={() =>
-                    run(() => importFiles([], true), "Loading samples…")
-                  }
-                >
-                  Try sample batch <ArrowUpRight />
-                </button>
+                {!data.connected && !data.live && (
+                  <button
+                    onClick={() =>
+                      run(() => importFiles([], true), "Loading samples…")
+                    }
+                  >
+                    Try sample batch <ArrowUpRight />
+                  </button>
+                )}
               </div>
               <small>
                 <ShieldCheck />
@@ -943,6 +937,7 @@ export default function Page() {
       {modal === "newJewel" && (
         <Modal title="New jewellery" {...modalProps}>
           <Jewellery
+            categories={data.configured ? api : null}
             shop={data.shop}
             live={data.live}
             ai={data.ai}
@@ -1060,6 +1055,10 @@ export default function Page() {
               >
                 Open {account.name} ↗
               </a>
+              {account.icon && (
+                <img alt="Shop logo" className="shopIcon" src={account.icon} />
+              )}
+              <p>{account.title}</p>
               <p>Verified {new Date(account.checked).toLocaleString()}</p>
               {!account.active && (
                 <div className="error">Shop closed or on vacation.</div>
@@ -1072,29 +1071,41 @@ export default function Page() {
             </>
           )}
           {issue && <p className="error">{issue}</p>}
-          <div className="log">
-            {Object.entries({
-              "Studio login": data.gated ? "Admin" : "Local demo",
-              "Etsy API": data.configured ? "Configured" : "Missing keys or ID",
-              Currency: data.shop.currency,
-              "Shipping profile": data.shop.shipping || "Missing",
-              "Processing profile": data.shop.processing || "Missing",
-              "Return policy": data.shop.returns || "Unset",
-              Gemini: data.ai ? "Configured" : "Off",
-            }).map(([k, v]) => (
-              <div className="line" key={k}>
-                {k}
-                <strong>{v}</strong>
+          {data.preview ? (
+            <p>
+              Interactive demo · Photos stay in this tab. Etsy sign-in and
+              publishing are available in the installed studio.
+            </p>
+          ) : (
+            <details>
+              <summary>Shop configuration</summary>
+              <div className="log">
+                {Object.entries({
+                  "Studio login": data.gated ? "Admin" : "Local demo",
+                  "Etsy API": data.configured
+                    ? "Configured"
+                    : "Missing keys or ID",
+                  Currency: data.shop.currency,
+                  "Shipping profile": data.shop.shipping || "Missing",
+                  "Processing profile": data.shop.processing || "Missing",
+                  "Return policy": data.shop.returns || "Unset",
+                  Gemini: data.ai ? "Configured" : "Off",
+                }).map(([k, v]) => (
+                  <div className="line" key={k}>
+                    {k}
+                    <strong>{v}</strong>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <p>
-            Set private keys and shop defaults in .env.local. Register this
-            HTTPS callback on Etsy and restart the studio.
-          </p>
-          <code>{data.callback}</code>
-          {!data.callback.startsWith("https://") && (
-            <p>Set APP_ORIGIN to your HTTPS address before connecting.</p>
+              <p>
+                Set private keys and shop defaults in .env.local. Register this
+                HTTPS callback on Etsy and restart the studio.
+              </p>
+              <code>{data.callback}</code>
+              {!data.callback.startsWith("https://") && (
+                <p>Set APP_ORIGIN to your HTTPS address before connecting.</p>
+              )}
+            </details>
           )}
           {data.connected && (
             <button

@@ -1,3 +1,4 @@
+import Sales from "./sales";
 import {
   Store,
   ArrowUpRight,
@@ -42,6 +43,7 @@ export function Dashboard({
   onOpen,
   filter,
   choose,
+  api,
 }) {
   const all = data.items;
   const count = (status) => all.filter((x) => x.status === status).length;
@@ -92,7 +94,12 @@ export function Dashboard({
             ))}
           </svg>
           <div className="eyebrow">
-            <Store /> Etsy destination
+            {account?.icon ? (
+              <img className="shopIcon" alt="" src={account.icon} />
+            ) : (
+              <Store />
+            )}{" "}
+            {account ? "Verified Etsy shop" : "Etsy destination"}
           </div>
           <h2>{checking ? "Verifying shop…" : identity(data, account)}</h2>
           <p>
@@ -109,6 +116,25 @@ export function Dashboard({
                   ? "Configured shop #" + data.shop.id + " · Awaiting sign-in"
                   : "Connect your shop to publish listings."}
           </p>
+          {account && (
+            <p>
+              {[
+                account.rating > 0
+                  ? "★ " +
+                    account.rating.toFixed(1) +
+                    " (" +
+                    (account.reviews || 0) +
+                    ")"
+                  : null,
+                account.listings != null
+                  ? account.listings + " active listings"
+                  : null,
+                account.sold != null ? account.sold + " lifetime sales" : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
           <button onClick={() => onOpen("settings")}>
             {account ? "Manage account" : "Shop setup"}
             <ArrowUpRight />
@@ -153,6 +179,14 @@ export function Dashboard({
           </div>
         </div>
       </div>
+      <Sales
+        key={account?.checked || String(data.connected)}
+        api={api}
+        connected={data.connected}
+        account={account}
+        live={data.live}
+        open={onOpen}
+      />{" "}
       <div className="stats">
         {stats.map(([key, name, n, Icon, c]) => (
           <button

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Gem, Save, Plus, Trash2 } from "lucide-react";
 import { styles, variants, combinations } from "../lib/jewellery.js";
 const templateKey = "folio.jewellery.templates.v1";
@@ -45,7 +45,62 @@ export function Summary({ value, currency }) {
     </details>
   );
 }
-export function Jewellery({ item, shop, submit, live, ai }) {
+
+function Photos({ files, setFiles }) {
+  const [urls, set] = useState([]);
+  useEffect(() => {
+    const list = files.map((f) => URL.createObjectURL(f));
+    set(list);
+    return () => list.forEach((u) => URL.revokeObjectURL(u));
+  }, [files]);
+  return (
+    <div className="covers">
+      {files.map((file, i) => (
+        <div key={i}>
+          <button
+            aria-label={"Make cover " + file.name}
+            onClick={() => setFiles([file, ...files.filter((_, j) => j !== i)])}
+          >
+            <img alt="" src={urls[i]} />
+            {i ? "Set cover" : "Cover"}
+          </button>
+          <button
+            aria-label={"Remove " + file.name}
+            onClick={() => setFiles(files.filter((_, j) => j !== i))}
+          >
+            ×
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+export function Jewellery({ item, shop, submit, live, ai, categories }) {
+  const [step, go] = useState(0),
+    [choices, options] = useState([]),
+    [loading, loadingState] = useState(""),
+    root = useRef();
+  useEffect(() => {
+    if (!categories) return;
+    loadingState("Loading Etsy categories…");
+    categories("categories", {})
+      .then((r) => {
+        options(r.options);
+        loadingState(r.options.length ? "" : "No jewellery categories found.");
+      })
+      .catch(() =>
+        loadingState(
+          "Could not load categories. Use the shop default or enter a category below.",
+        ),
+      );
+  }, [categories]);
+  function move(n) {
+    message("");
+    successMsg("");
+    go(n);
+    root.current.closest("dialog").scrollTop = 0;
+  }
+
   const old = item?.variants;
   const colour = old?.axes.find((x) => x.name === "Colour");
   const first = old?.axes.find((x) => x !== colour);
@@ -89,6 +144,7 @@ export function Jewellery({ item, shop, submit, live, ai }) {
     successMsg("");
   };
   function load(t) {
+    if (kind !== t.kind) setCategory("");
     setKind(t.kind);
     setLabel(t.label);
     setSizes(t.sizes);
@@ -118,7 +174,7 @@ export function Jewellery({ item, shop, submit, live, ai }) {
     if (axes.reduce((n, a) => n * a.values.length, 1) > 200)
       throw Error("Use at most 200 combinations per listing.");
   }
-  function rebuild() {
+  function rebuild(advance = false) {
     try {
       checkAxes();
       if (
@@ -142,6 +198,7 @@ export function Jewellery({ item, shop, submit, live, ai }) {
         stock: Number(count),
       }));
       setRows(generated);
+      if (advance === true) move(2);
       message("");
       successMsg("Check each price and stock before saving.");
     } catch (e) {
@@ -165,6 +222,58 @@ export function Jewellery({ item, shop, submit, live, ai }) {
     } catch (e) {
       fail(e.message);
     }
+  }
+  function next() {
+    try {
+      if (step === 0) {
+        if (
+          !files.length ||
+          files.length > 10 ||
+          files.some((f) => f.size > 8388608) ||
+          files.reduce((n, f) => n + f.size, 0) > 31 * 1024 * 1024
+        )
+          throw Error("Add 1–10 photos up to 8 MB each and 31 MB total.");
+        if (!maker || !when.trim())
+          throw Error("Choose who made this piece and when.");
+        move(1);
+      } else if (axes.length && !rows.length) rebuild(true);
+      else if (
+        !axes.length &&
+        (!(Number(price) > 0) ||
+          !Number.isInteger(+count) ||
+          +count < 1 ||
+          +count > 999)
+      )
+        throw Error("Enter a positive price and 1–999 units.");
+      else move(2);
+    } catch (e) {
+      fail(e.message);
+    }
+  }
+  function chips(list, value, set) {
+    const chosen = values(value);
+    return (
+      <div className="chips">
+        {list.map((x) => (
+          <button
+            key={x}
+            aria-pressed={chosen.includes(x)}
+            onClick={() =>
+              change(set)({
+                target: {
+                  value: (chosen.includes(x)
+                    ? chosen.filter((y) => y !== x)
+                    : [...chosen, x]
+                  ).join(", "),
+                },
+              })
+            }
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    );
   }
   function finish() {
     try {
@@ -232,7 +341,23 @@ export function Jewellery({ item, shop, submit, live, ai }) {
     }
   }
   return (
-    <div className="jewel">
+    <div className="jewel" ref={root}>
+      {!item && (
+        <div className="stepsNew">
+          {["Photos & details", "Options & price", "Check stock"].map(
+            (v, i) => (
+              <button
+                key={i}
+                disabled={i > step}
+                aria-current={step === i ? "step" : undefined}
+                onClick={() => move(i)}
+              >
+                {i + 1} · {v}
+              </button>
+            ),
+          )}
+        </div>
+      )}
       <p>
         {item
           ? "Changing options resets approval."
@@ -241,228 +366,319 @@ export function Jewellery({ item, shop, submit, live, ai }) {
               ? "Live mode · Approval required."
               : "Demo mode · No charges.")}
       </p>
-      <div className="jpair">
-        <label>
-          Jewellery type
-          <select
-            value={kind}
-            onChange={(e) =>
-              load({
-                kind: e.target.value,
-                label: styles[e.target.value],
-                sizes: "",
-                colours: "",
-              })
-            }
-          >
-            {Object.keys(styles).map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Use a template
-          <select
-            value=""
-            onChange={(e) => {
-              const t = templates[Number(e.target.value)];
-              if (t) load(t);
-            }}
-          >
-            <option disabled value="">
-              Choose saved options
-            </option>
-            {templates.map((t, i) => (
-              <option key={i} value={i}>
-                {t.title}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {!item && (
+      {(item || step === 0) && (
         <>
-          <label>
-            Product photos · first image is the cover
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              onChange={(e) => setFiles([...e.target.files])}
-            />
-          </label>
-          <small>
-            {ai
-              ? "Gemini receives your cover photo and supplied details."
-              : "AI off · Your text becomes the listing copy."}
-          </small>
           <div className="jpair">
             <label>
-              Product name
-              <input
-                placeholder={kind}
-                maxLength={120}
-                value={name}
-                onChange={(e) => nameIt(e.target.value)}
-              />
-            </label>
-            <label>
-              Etsy category ID
-              <input
-                type="number"
-                placeholder="Shop default"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              />
-            </label>
-          </div>
-          <label>
-            Verified product details
-            <textarea
-              placeholder="Metal, purity, stones, weight and fixed attributes"
-              maxLength={2500}
-              value={facts}
-              onChange={(e) => describe(e.target.value)}
-            />
-          </label>
-          <div className="jpair">
-            <label>
-              Who made it?
-              <select value={maker} onChange={(e) => madeBy(e.target.value)}>
-                <option value="">Choose maker</option>
-                <option value="i_did">I did</option>
-                <option value="collective">My team</option>
-                <option value="someone_else">Someone else</option>
+              Jewellery type
+              <select
+                value={kind}
+                onChange={(e) =>
+                  load({
+                    kind: e.target.value,
+                    label: styles[e.target.value],
+                    sizes: "",
+                    colours: "",
+                  })
+                }
+              >
+                {Object.keys(styles).map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
               </select>
             </label>
             <label>
-              When made · Etsy value
+              Use a template
+              <select
+                value=""
+                onChange={(e) => {
+                  const t = templates[Number(e.target.value)];
+                  if (t) load(t);
+                }}
+              >
+                <option disabled value="">
+                  Choose saved options
+                </option>
+                {templates.map((t, i) => (
+                  <option key={i} value={i}>
+                    {t.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {!item && (
+            <>
+              <label>
+                Product photos · first image is the cover
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  onChange={(e) => {
+                    setFiles([...files, ...e.target.files]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <Photos files={files} setFiles={setFiles} />{" "}
+              <small>
+                {ai
+                  ? "Gemini receives your cover photo and supplied details."
+                  : "AI off · Your text becomes the listing copy."}
+              </small>
+              <div className="jpair">
+                <label>
+                  Product name
+                  <input
+                    placeholder={kind}
+                    maxLength={120}
+                    value={name}
+                    onChange={(e) => nameIt(e.target.value)}
+                  />
+                </label>
+                <div>
+                  {choices.length > 0 && (
+                    <label>
+                      Etsy category
+                      <select
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                      >
+                        <option value="">Shop default</option>
+                        {choices.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {loading && <small>{loading}</small>}
+                  <details>
+                    <summary>Advanced category</summary>
+                    <label>
+                      Etsy category ID
+                      <input
+                        type="number"
+                        placeholder="Shop default"
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                      />
+                    </label>
+                  </details>
+                </div>
+              </div>
+              <label>
+                Verified product details
+                <textarea
+                  placeholder="Metal, purity, stones, weight and fixed attributes"
+                  maxLength={2500}
+                  value={facts}
+                  onChange={(e) => describe(e.target.value)}
+                />
+              </label>
+              <div className="jpair">
+                <label>
+                  Who made it?
+                  <select
+                    value={maker}
+                    onChange={(e) => madeBy(e.target.value)}
+                  >
+                    <option value="">Choose maker</option>
+                    <option value="i_did">I did</option>
+                    <option value="collective">My team</option>
+                    <option value="someone_else">Someone else</option>
+                  </select>
+                </label>
+                <label>
+                  When was it made?
+                  <select
+                    value={when}
+                    onChange={(e) => madeWhen(e.target.value)}
+                  >
+                    <option value="">Choose timing</option>
+                    <option value="made_to_order">Made to order</option>
+                    <option value="2020_2026">2020–2026</option>
+                    <option value="2010_2019">2010–2019</option>
+                    <option value="2007_2009">2007–2009</option>
+                    <option value="2000_2006">2000–2006</option>
+                    <option value="1990s">1990s</option>
+                  </select>
+                </label>
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {(item || step === 1) && (
+        <>
+          <div className="jpanel">
+            <div className="row">
+              <b>Size & colour</b>
+              <button
+                onClick={() => {
+                  const [s, c] = presets[kind] || [
+                    "",
+                    "Silver tone, Gold tone",
+                  ];
+                  load({ kind, label: styles[kind], sizes: s, colours: c });
+                }}
+              >
+                Try example
+              </button>
+            </div>
+            <p>
+              No variations? Skip the choices and enter price and stock below.
+              Otherwise pick at least two values per option.
+            </p>
+            <b>{label}</b>
+            {chips(
+              kind === "Ring"
+                ? Array.from({ length: 17 }, (_, i) => String(4 + i / 2))
+                : presets[kind]
+                  ? values(presets[kind][0])
+                  : [],
+              sizes,
+              setSizes,
+            )}
+            <b>Finish or metal</b>
+            {chips(
+              [
+                "Silver tone",
+                "Gold tone",
+                "Rose tone",
+                "925 Silver",
+                "14K Gold",
+                "18K Gold",
+              ],
+              colours,
+              setColours,
+            )}
+            <small>Only choose materials and purity you can verify.</small>
+            <details>
+              <summary>Custom sizes & colours</summary>
+              <div className="jpair">
+                <label>
+                  Size label & unit
+                  <input
+                    maxLength={30}
+                    value={label}
+                    onChange={change(setLabel)}
+                  />
+                </label>
+                <label>
+                  Sizes
+                  <input
+                    value={sizes}
+                    onChange={change(setSizes)}
+                    placeholder="5, 6, 7"
+                  />
+                </label>
+              </div>
+              <label>
+                Colours
+                <input
+                  value={colours}
+                  onChange={change(setColours)}
+                  placeholder="Gold tone, Silver tone"
+                />
+              </label>
+            </details>
+            <details>
+              <summary>Extra price per size or finish</summary>
+              {axes.map((a, i) =>
+                a.values.slice(0, 30).map((v, j) => {
+                  const k = JSON.stringify([a.name, v]);
+                  return (
+                    <label className="jadd" key={i + "-" + j}>
+                      {a.name} · {v}
+                      <input
+                        type="number"
+                        step=".01"
+                        placeholder="+0"
+                        value={extras[k] ?? ""}
+                        onChange={change((value) =>
+                          extra({ ...extras, [k]: value }),
+                        )}
+                      />
+                    </label>
+                  );
+                }),
+              )}
+            </details>
+            <div className="jpair">
               <input
-                placeholder="made_to_order"
-                value={when}
-                maxLength={50}
-                onChange={(e) => madeWhen(e.target.value)}
+                placeholder="Template name"
+                aria-label="Template name"
+                value={template}
+                maxLength={60}
+                onChange={(e) => setTemplate(e.target.value)}
+              />
+              <button onClick={saveTemplate}>
+                <Save />
+                {templates.some((t) => t.title === template.trim())
+                  ? "Update template"
+                  : "Save template"}
+              </button>
+            </div>
+          </div>
+          <div className="jpair">
+            <label>
+              Base price · {shop.currency}
+              <input
+                type="number"
+                min=".01"
+                step=".01"
+                value={price}
+                onChange={change(setPrice)}
+              />
+            </label>
+            <label>
+              {axes.length || item ? "Stock per combination" : "Stock"}
+              <input
+                type="number"
+                min="1"
+                value={count}
+                placeholder="Enter stock"
+                onChange={change(setCount)}
               />
             </label>
           </div>
+          {item && (
+            <button className="wide" onClick={rebuild}>
+              <Plus />
+              Build combinations
+            </button>
+          )}
         </>
       )}
-      <div className="jpanel">
-        <div className="row">
-          <b>Size & colour</b>
-          <button
-            onClick={() => {
-              const [s, c] = presets[kind] || ["", "Silver tone, Gold tone"];
-              load({ kind, label: styles[kind], sizes: s, colours: c });
-            }}
-          >
-            Try example
-          </button>
+      {!item && step === 2 && (
+        <div className="jpanel">
+          <b>
+            {name || kind} · {files.length} photos
+          </b>
+          <p>
+            {axes.length
+              ? "Review each option. Switch off unavailable pieces."
+              : shop.currency + " " + price + " · " + count + " in stock"}
+          </p>
+          <Photos files={files} setFiles={setFiles} />
         </div>
-        <p>
-          Leave both blank for a single item. Separate choices with commas. Colour describes
-          appearance, not purity.
-        </p>
-        <div className="jpair">
-          <label>
-            Size label & unit
-            <input maxLength={30} value={label} onChange={change(setLabel)} />
-          </label>
-          <label>
-            Sizes
-            <input
-              value={sizes}
-              onChange={change(setSizes)}
-              placeholder="5, 6, 7"
-            />
-          </label>
-        </div>
-        <label>
-          Colours
-          <input
-            value={colours}
-            onChange={change(setColours)}
-            placeholder="Gold tone, Silver tone"
-          />
-        </label>
-        <details>
-          <summary>Price adjustments by option</summary>
-          {axes.map((a, i) =>
-            a.values.slice(0, 30).map((v, j) => {
-              const k = JSON.stringify([a.name, v]);
-              return (
-                <label className="jadd" key={i + "-" + j}>
-                  {a.name} · {v}
-                  <input
-                    type="number"
-                    step=".01"
-                    placeholder="+0"
-                    value={extras[k] ?? ""}
-                    onChange={change((value) =>
-                      extra({ ...extras, [k]: value }),
-                    )}
-                  />
-                </label>
-              );
-            }),
-          )}
-        </details>
-        <div className="jpair">
-          <input
-            placeholder="Template name"
-            aria-label="Template name"
-            value={template}
-            maxLength={60}
-            onChange={(e) => setTemplate(e.target.value)}
-          />
-          <button onClick={saveTemplate}>
-            <Save />
-            {templates.some((t) => t.title === template.trim())
-              ? "Update template"
-              : "Save template"}
-          </button>
-        </div>
-      </div>
-      <div className="jpair">
-        <label>
-          Base price · {shop.currency}
-          <input
-            type="number"
-            min=".01"
-            step=".01"
-            value={price}
-            onChange={change(setPrice)}
-          />
-        </label>
-        <label>
-          {axes.length || item ? "Stock per combination" : "Stock"}
-          <input
-            type="number"
-            min="1"
-            value={count}
-            placeholder="Enter stock"
-            onChange={change(setCount)}
-          />
-        </label>
-      </div>
-      {(!!axes.length || item) && (
-        <button className="wide" onClick={rebuild}>
-          <Plus />
-          Build combinations
-        </button>
       )}
-      {!!rows.length && (
+      {(item || step === 2) && !!rows.length && (
         <>
           <p>
             {rows.length} combinations ·{" "}
             {rows.reduce((n, r) => n + Number(r.stock), 0)} units. Enter 0 stock
             to disable a combination.
           </p>
-          <div className="jscroll">
+          <div className="jscroll stockGrid">
             <div>
               <b>Options</b>
               <b>Price</b>
               <b>Stock</b>
+              <b>On</b>
             </div>
             {rows.map((r, i) => (
               <div key={i}>
@@ -488,6 +704,24 @@ export function Jewellery({ item, shop, submit, live, ai }) {
                     }}
                   />
                 ))}
+                <button
+                  role="switch"
+                  aria-label={"Offer " + combos[i].join(" ")}
+                  aria-checked={+r.stock > 0}
+                  onClick={() =>
+                    setRows(
+                      rows.map((x, j) =>
+                        i !== j
+                          ? x
+                          : +x.stock > 0
+                            ? { ...x, resume: x.stock, stock: 0 }
+                            : { ...x, stock: x.resume || +count || 1 },
+                      ),
+                    )
+                  }
+                >
+                  <span />
+                </button>
               </div>
             ))}
           </div>
@@ -500,10 +734,21 @@ export function Jewellery({ item, shop, submit, live, ai }) {
           </div>
         )}
         {success && <small role="status">{success}</small>}
-        <button className="primary wide" onClick={finish}>
-          <Gem />
-          {item ? "Save options" : "Generate listing preview"}
-        </button>
+        {!item && step > 0 && (
+          <button className="wide" onClick={() => move(step - 1)}>
+            Back
+          </button>
+        )}
+        {!item && step < 2 ? (
+          <button className="primary wide" onClick={next}>
+            {step ? "Check prices & stock" : "Choose options & price"} →
+          </button>
+        ) : (
+          <button className="primary wide" onClick={finish}>
+            <Gem />
+            {item ? "Save options" : "Generate listing preview"}
+          </button>
+        )}
         {old && (
           <button className="wide" onClick={() => submit(null)}>
             <Trash2 />

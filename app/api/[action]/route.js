@@ -1,3 +1,4 @@
+import { visible, sales } from "../../../lib/sales";
 import { variants } from "../../../lib/jewellery";
 import crypto from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -158,10 +159,19 @@ export async function GET(r, { params }) {
     }
     return NextResponse.redirect(origin + "/?oauth=linked");
   }
+  const connected = !!readToken(),
+    current = shop().id;
   if (action === "photo") {
     let k = r.nextUrl.searchParams.get("key");
     if (!/^[a-zA-Z0-9_-]{43}$/.test(k)) return fail("Invalid photo");
     try {
+      const owners = db
+        .prepare(
+          "SELECT kv.v FROM kv,json_each(kv.v,'$.keys') j WHERE kv.k LIKE 'item:%' AND j.value=?",
+        )
+        .all(k);
+      if (!owners.some((x) => visible(JSON.parse(x.v), current, connected)))
+        return fail("Missing photo", 404);
       return new Response(photo(k), {
         headers: {
           "Content-Type": "image/jpeg",
@@ -177,11 +187,12 @@ export async function GET(r, { params }) {
     items: db
       .prepare("SELECT v FROM kv WHERE k LIKE 'item:%' ORDER BY rowid DESC")
       .all()
-      .map((x) => JSON.parse(x.v)),
+      .map((x) => JSON.parse(x.v))
+      .filter((x) => visible(x, current, connected)),
     live,
     shop: shop(),
     ai: !!e.GEMINI_API_KEY,
-    connected: !!readToken(),
+    connected,
     configured: config(),
     callback,
     gated: gated(),
@@ -223,7 +234,15 @@ async function upload(r) {
     keys.push(hash(bytes));
     images.push(bytes);
   }
-  let id = hash([...keys].sort().join("|"));
+  const demo = !!p.demo || f.get("sample") === "yes",
+    practice = !live && !readToken();
+  if (demo && readToken())
+    return fail("Sample imports are disabled while connected.");
+  const photoId = hash([...keys].sort().join("|"));
+  const previous = get("item:" + photoId);
+  if (previous && visible(previous, shop().id, !!readToken()))
+    return fail("These photos are already in the workspace.");
+  let id = hash(JSON.stringify([shop().id, demo, practice, live, photoId]));
   if (get("item:" + id))
     return fail("These photos are already in the workspace.");
   let row = {
@@ -238,7 +257,9 @@ async function upload(r) {
     taxonomy_id: p.taxonomy_id ?? Number(e.TAXONOMY_ID || 0),
     ai: false,
     shop: shop(),
-    sandbox: !live || !!p.demo,
+    demo,
+    practice,
+    sandbox: !live || demo,
   };
   if (e.GEMINI_API_KEY && f.get("sample") !== "yes") {
     try {
@@ -253,9 +274,9 @@ async function upload(r) {
   if (
     db
       .prepare(
-        "SELECT 1 FROM kv WHERE k LIKE 'item:%' AND lower(trim(json_extract(v,'$.description')))=lower(trim(?))",
+        "SELECT 1 FROM kv WHERE k LIKE 'item:%' AND json_extract(v,'$.shop.id')=? AND coalesce(json_extract(v,'$.demo'),0)=? AND coalesce(json_extract(v,'$.practice'),0)=? AND lower(trim(json_extract(v,'$.description')))=lower(trim(?))",
       )
-      .get(row.description)
+      .get(shop().id, +demo, +practice, row.description)
   )
     row.warning =
       "Same description as another listing. Edit the copy before approval.";
@@ -314,7 +335,28 @@ export async function POST(r, { params }) {
       );
       return cookie(json({}), "folio", "", 0);
     }
-    if (action === "verify" || action === "disconnect") {
+    if (action === "categories" && config()) {
+      const result = await fetch(
+        "https://api.etsy.com/v3/application/seller-taxonomy/nodes",
+        {
+          headers: { "x-api-key": e.ETSY_KEY + ":" + e.ETSY_SECRET },
+          signal: AbortSignal.timeout(10000),
+          redirect: "error",
+        },
+      );
+      if (!result.ok) return fail("Etsy categories unavailable.");
+      const options = [];
+      function visit(nodes, parent = "") {
+        for (const n of nodes || []) {
+          const label = parent ? parent + " / " + n.name : n.name;
+          if (/jewell?ry/i.test(label)) options.push({ id: n.id, label });
+          visit(n.children, label);
+        }
+      }
+      visit((await result.json()).results);
+      return json({ options });
+    }
+    if (action === "sales" || action === "verify" || action === "disconnect") {
       if (get("busy") > Date.now())
         return fail("Another Etsy operation is running. Try again shortly.");
       if (action === "disconnect") {
@@ -323,7 +365,10 @@ export async function POST(r, { params }) {
       }
       put("busy", Date.now() + 60000);
       try {
-        return json((await verified(readToken())).account);
+        const { access, account } = await verified(readToken());
+        return json(
+          action === "sales" ? await sales(access, account) : account,
+        );
       } finally {
         put("busy", 0);
       }
@@ -352,7 +397,8 @@ export async function POST(r, { params }) {
     let { id, rev, input, confirm } = await r.json();
     let key = "item:" + id,
       old = get(key);
-    if (!old) return fail("Listing not found.");
+    if (!old || !visible(old, shop().id, !!readToken()))
+      return fail("Listing not found.");
     if (
       action === "remove" &&
       old.rev === rev &&
@@ -368,9 +414,9 @@ export async function POST(r, { params }) {
       action === "approve" &&
       db
         .prepare(
-          "SELECT 1 FROM kv WHERE k LIKE 'item:%' AND k<>? AND lower(trim(json_extract(v,'$.description')))=lower(trim(?))",
+          "SELECT 1 FROM kv WHERE k LIKE 'item:%' AND k<>? AND json_extract(v,'$.shop.id')=? AND coalesce(json_extract(v,'$.demo'),0)=? AND coalesce(json_extract(v,'$.practice'),0)=? AND lower(trim(json_extract(v,'$.description')))=lower(trim(?))",
         )
-        .get(key, old.description)
+        .get(key, shop().id, +!!old.demo, +!!old.practice, old.description)
     )
       return fail("Duplicate description. Edit the text before approval.");
     let row = transition(old, action, rev, input);
