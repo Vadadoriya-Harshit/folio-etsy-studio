@@ -81,7 +81,7 @@ async function api(action, body, job) {
   try {
     data = text ? JSON.parse(text) : {};
   } catch {}
-  if (!r.ok) throw new Error(data.error || "Request failed");
+  if (!r.ok) throw Object.assign(new Error(data.error || "Request failed (HTTP "+r.status+")"),{status:r.status});
   if (action === "list") {
     if (data.preview) return enterPreview(data);
     if (!data.seller?.id || !data.shop) throw Error("Sign in required");

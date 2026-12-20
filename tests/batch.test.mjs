@@ -1,3 +1,4 @@
+import { uploadError } from "../lib/upload-error.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { zipSync } from "fflate";
@@ -108,4 +109,21 @@ test("Etsy draft records ID before images, sets alt text, personalization and SK
     9,
   );
   assert.ok(activated);
+});
+
+test("Upload diagnostics distinguish configuration and storage failures without leaking secrets", () => {
+  assert.match(
+    uploadError(new Error("Incomplete media configuration"))[1],
+    /Cloudinary/,
+  );
+  for (const [error, status] of [
+    [{ code: 13 }, 403],
+    [{ name: "CloudUploadError", status: 401 }, 422],
+    [{ name: "MongoNetworkError" }, 503],
+    [{}, 500],
+  ]) {
+    const [code, message] = uploadError({ ...error, message: "private-token" });
+    assert.equal(code, status);
+    assert.doesNotMatch(message, /private-token/);
+  }
 });

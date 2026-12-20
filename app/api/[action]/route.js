@@ -1,3 +1,4 @@
+import { uploadError } from "../../../lib/upload-error";
 import { bulkAction, ingest } from "../../../lib/bulk-server";
 import {
   discover,
@@ -320,6 +321,7 @@ export async function POST(r, { params }) {
   )
     return fail("Invalid origin", 403);
   const { action } = await params;
+  let stageName = "session";
   const length = Number(r.headers.get("content-length"));
   if (
     !length ||
@@ -376,8 +378,13 @@ export async function POST(r, { params }) {
       if (action === "bulk-upload") {
         if (!(await limit(db, "photos:" + owner, 1500, 3600)))
           return fail("Upload quota reached. Resume later.", 429);
+        stageName = "read multipart data";
+        const form = await r.formData();
+        stageName = "read batch";
         return json(
-          await ingest(db, { owner, shop: ctx.shop.id }, await r.formData()),
+          await ingest(db, { owner, shop: ctx.shop.id }, form, (stage) => {
+            stageName = stage;
+          }),
         );
       }
       return json(await bulkAction(db, owner, ctx, await r.json()));
@@ -571,6 +578,21 @@ export async function POST(r, { params }) {
       return json(row);
     });
   } catch (err) {
+    if (action === "bulk-upload") {
+      const [status, message] = uploadError(err);
+      const code = String(err?.code || err?.status || "")
+        .replace(/[^a-zA-Z0-9_-]/g, "")
+        .slice(0, 30);
+      console.warn(
+        "[Folio upload]",
+        stageName,
+        status,
+        err?.name,
+        code,
+        message,
+      );
+      return fail(message + " (" + stageName + ")", status);
+    }
     if (err.name === "ZodError" || err instanceof SyntaxError)
       return fail("Check the required fields and try again.");
     if (

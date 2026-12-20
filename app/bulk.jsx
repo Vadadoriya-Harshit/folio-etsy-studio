@@ -120,6 +120,111 @@ function Dialog({ title, close, children }) {
     </dialog>
   );
 }
+function LocalPhotos({ images }) {
+  const [urls, setUrls] = useState([]),
+    [index, pick] = useState(0);
+  useEffect(() => {
+    const links = images.map((f) => URL.createObjectURL(f));
+    setUrls(links);
+    return () => links.forEach((url) => URL.revokeObjectURL(url));
+  }, [images]);
+  if (!urls.length) return null;
+  return (
+    <div>
+      <img className="bhero" src={urls[index]} alt="Product preview" />
+      <div className="btools">
+        {urls.map((url, i) => (
+          <button key={url} aria-pressed={index === i} onClick={() => pick(i)}>
+            <img width="60" height="60" src={url} alt={"View " + (i + 1)} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+function LocalPreview({ products, master, currency, close }) {
+  const [index, pick] = useState(0);
+  const product = products[index];
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    let active = true;
+    setInfo(null);
+    if (product.info)
+      product.info
+        .text()
+        .then(JSON.parse)
+        .then((x) => {
+          if (active) setInfo({ product, x });
+        })
+        .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [product]);
+  const x = info?.product === product ? info.x : null;
+  const name = product.path.split("/").pop();
+  const d = {
+    ...master,
+    name,
+    title: name,
+    description: typeof x?.facts === "string" ? x.facts : master.facts,
+  };
+  const price = master.price || Number(x?.price) || "—";
+  return (
+    <Dialog title="Preview only" close={close}>
+      <p>
+        Local files only. Nothing is saved or published. Sample details from
+        product.json are for this preview only.
+      </p>
+      <div className="btools">
+        <button disabled={!index} onClick={() => pick(index - 1)}>
+          Previous
+        </button>
+        <strong>
+          {index + 1} of {products.length}
+        </strong>
+        <button
+          disabled={index === products.length - 1}
+          onClick={() => pick(index + 1)}
+        >
+          Next
+        </button>
+        <select
+          aria-label="Preview product"
+          value={index}
+          onChange={(e) => pick(+e.target.value)}
+        >
+          {products.map((p, i) => (
+            <option key={p.path} value={i}>
+              {p.path}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="bpreview">
+        <LocalPhotos key={product.path} images={product.images} />
+        <div>
+          <h2>{name}</h2>
+          <strong>
+            {currency} {price}
+          </strong>
+          {product.error && <p className="bwarning">{product.error}</p>}
+          <p style={{ whiteSpace: "pre-wrap" }}>
+            {renderDescription(d) ||
+              "Add product facts in Master settings to preview a description."}
+          </p>
+          {master.colors && <p>Colors · {master.colors}</p>}
+          {master.sizes && (
+            <p>
+              {master.sizeLabel} · {master.sizes}
+            </p>
+          )}
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
 function Fields({ d, patch, options, keys = masterKeys, disabled = false }) {
   const [toggles, set] = useState({});
   return (
@@ -409,6 +514,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     [error, fail] = useState(""),
     [busy, wait] = useState(false),
     [upload, progress] = useState(null),
+    [previewOnly, previewMode] = useState(false),
+    [localProducts, localPreview] = useState([]),
     [q, query] = useState(""),
     [filter, group] = useState("All"),
     [sort, by] = useState(["name", 1]),
@@ -633,9 +740,14 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     tell("");
     let failures = [],
       done = 0,
-      skipped = 0;
+      skipped = 0,
+      invalid = 0;
     try {
       const products = await collect(await input);
+      if (previewOnly) {
+        localPreview(products);
+        return;
+      }
       progress({ done, total: products.length });
       const existing = new Set(
         rows.filter((r) => r.keys.length).map((r) => r.path),
@@ -658,10 +770,16 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             try {
               const res = await api("bulk-upload", body);
               if (res.resumed) skipped++;
+              if (res.state === "failed") invalid++;
               break;
             } catch (e) {
-              if (n === 2) failures.push(p.path + " · " + e.message);
-              else
+              if (
+                n === 2 ||
+                (e.status && ![502, 503, 504].includes(e.status))
+              ) {
+                failures.push(p.path + " · " + e.message);
+                break;
+              } else
                 await new Promise((resolve) =>
                   setTimeout(resolve, 800 * (n + 1)),
                 );
@@ -676,10 +794,14 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         (paused.current
           ? "Paused · reselect the same folders to resume. "
           : "") +
-          done +
-          " processed · " +
+          (done - skipped - invalid - failures.length) +
+          " imported · " +
           skipped +
-          " already saved",
+          " already saved · " +
+          invalid +
+          " invalid · " +
+          failures.length +
+          " upload failures",
       );
       if (failures.length)
         fail(
@@ -894,6 +1016,14 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           ),
         )}
       </div>
+      {!!localProducts.length && (
+        <LocalPreview
+          products={localProducts}
+          master={master}
+          currency={currency}
+          close={() => localPreview([])}
+        />
+      )}
       <div className="btop">
         <div
           className="bdrop"
@@ -912,13 +1042,32 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 ? upload.total
                   ? "Importing " + upload.done + " of " + upload.total
                   : "Reading folders…"
-                : "Drop product folders or a ZIP"}
+                : previewOnly
+                  ? "Preview folders or a ZIP"
+                  : "Drop product folders or a ZIP"}
             </h3>
             <p>
               {upload
                 ? upload.path || "Preparing your images…"
                 : "One folder per product · 1–10 photos · No JSON needed"}
             </p>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                marginTop: 10,
+                textTransform: "none",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={previewOnly}
+                onChange={(e) => previewMode(e.target.checked)}
+                disabled={!!upload}
+              />
+              Preview only · no upload
+            </label>
             {upload && <progress value={upload.done} max={upload.total || 1} />}
           </div>
           <div className="btools">

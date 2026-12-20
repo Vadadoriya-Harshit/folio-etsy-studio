@@ -46,6 +46,30 @@ try {
   await page.getByLabel("Price", { exact: true }).fill("25");
   await click("Save settings");
   await page.locator(".bulkDialog").waitFor({ state: "hidden" });
+  let attempts = 0;
+  page.on("request", (r) => {
+    if (r.url().includes("bulk-upload")) attempts++;
+  });
+  const toggle = page.getByLabel("Preview only · no upload");
+  await toggle.check();
+  await page
+    .locator('.bulkApp input[accept=".zip"]')
+    .setInputFiles({
+      name: "preview.zip",
+      mimeType: "application/zip",
+      buffer: Buffer.from(
+        zipSync({
+          "Sample/main.jpg": await readFile("public/demo/00.jpg"),
+          "Sample/product.json": new TextEncoder().encode(
+            JSON.stringify({ facts: "Local test description." }),
+          ),
+        }),
+      ),
+    });
+  await page.getByText("Local test description.", { exact: true }).waitFor();
+  assert.equal(attempts, 0);
+  await page.keyboard.press("Escape");
+  await toggle.uncheck();
   const extra = {};
   for (let i = 0; i < 103; i++)
     extra["Silver band " + i + "/01.png"] = await sharp({
