@@ -19,7 +19,6 @@ export default function SignIn({
   onPreview,
 }) {
   const [mode, change] = useState("login"),
-    [email, setEmail] = useState(""),
     [step, setStep] = useState(null),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
@@ -45,7 +44,6 @@ export default function SignIn({
         setStep(
           await api("login", {
             ...fields,
-            email,
             invite: invite || undefined,
             kind: request ? kind : undefined,
           }),
@@ -218,7 +216,12 @@ export default function SignIn({
                 </p>
               </div>
             )}
-            <form key={step ? "otp" : kind} onSubmit={submit}>
+            <form
+              key={step ? "otp" : kind}
+              autoComplete="off"
+              onSubmit={submit}
+              onReset={() => fail("")}
+            >
               {step ? (
                 <label>
                   Authenticator code
@@ -237,14 +240,11 @@ export default function SignIn({
                   <label>
                     Email address
                     <input
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
                       type="email"
                       name="email"
                       required
                       maxLength={254}
-                      autoComplete="username"
-                      placeholder="you@yourshop.com"
+                      autoComplete="off"
                     />
                   </label>
                   {kind === "reset" && (
@@ -270,7 +270,7 @@ export default function SignIn({
                       minLength={12}
                       maxLength={128}
                       autoComplete={
-                        kind === "login" ? "current-password" : "new-password"
+                        kind === "login" ? "off" : "new-password"
                       }
                     />
                   </label>
@@ -293,6 +293,11 @@ export default function SignIn({
                       : "Continue"}
                 <ArrowRight />
               </button>
+              {!step && (
+                <button type="reset" className="accessLink" disabled={busy}>
+                  Clear fields
+                </button>
+              )}
             </form>
             {kind === "login" && !step ? (
               <button

@@ -18,7 +18,19 @@ try {
   await page.goto(process.env.APP_ORIGIN);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
+  const email = page.locator("input[name=email]");
+  const password = page.locator("input[name=password]");
+  await email.fill("previous@example.org");
+  await password.fill(random());
   await click("Create account");
+  assert.equal(await email.inputValue(), "");
+  assert.equal(await password.inputValue(), "");
+  await email.fill("wrong@example.org");
+  await password.fill(random());
+  await click("Clear fields");
+  assert.equal(await email.inputValue(), "");
+  assert.equal(await password.inputValue(), "");
+  console.log("Blank signup and Clear fields passed");
   await page
     .locator("input[name=email]")
     .fill(random().slice(0, 10) + "@example.org");
