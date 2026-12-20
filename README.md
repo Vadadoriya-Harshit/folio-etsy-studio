@@ -27,6 +27,8 @@ Run npm test. Use a clean disposable local MongoDB database with a folio_test_ p
 
 ## Install
 
+After pulling updates, stop the development server and run npm ci from the folder containing package-lock.json, then npm run dev. In Windows PowerShell you can use npm.cmd ci and npm.cmd run dev. Bulk imports require fflate for ZIP files and papaparse for CSV files. Both are runtime dependencies included in the lockfile.
+
 Use Node.js 24 and a dedicated MongoDB database. Copy .env.example to .env.local in the project root. Never commit that file or paste credentials into product data.
 
     npm ci
