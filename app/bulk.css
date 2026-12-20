@@ -1,0 +1,506 @@
+.bulkApp {
+  padding: 34px 0 12px;
+  --forest: #114d40;
+  --fog: #edf3ef;
+  font-size: 14px;
+}
+.bline,
+.btools,
+.bdrop,
+.bsteps,
+.bsteps span,
+.bsteps b,
+.bupload,
+.bsearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bline {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.btools {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bulkApp h1 {
+  font:
+    500 clamp(29px, 3vw, 40px)/1.2 Lora,
+    serif;
+  letter-spacing: -1.5px;
+  margin: 7px 0;
+}
+.bulkApp h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.bulkApp p {
+  line-height: 1.5;
+  font-size: 14px;
+  color: #576d65;
+  margin: 6px 0 12px;
+}
+.bulkApp small {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.bulkApp :is(input, select, textarea, button) {
+  font-size: 13px;
+  min-height: 36px;
+  width: auto;
+  padding: 9px 12px;
+  margin: 0;
+  max-width: 100%;
+  border-radius: 9px;
+  letter-spacing: normal;
+}
+.bulkApp button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.bulkApp input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  accent-color: var(--forest);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.bulkApp select {
+  max-width: min(100%, 240px);
+}
+.bsteps {
+  padding: 14px 20px;
+  border-radius: 15px;
+  background: linear-gradient(112deg, #103c35, #1c5b4b);
+  color: #c4d9d2;
+  justify-content: space-between;
+  margin: 18px 0 16px;
+  overflow: auto;
+}
+.bsteps span {
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 13px;
+  flex: 1;
+}
+.bsteps span:not(:last-child):after {
+  content: "";
+  height: 1px;
+  background: #ffffff38;
+  flex: 1;
+  margin: 0 12px;
+}
+.bsteps span:last-child {
+  flex: 0;
+}
+.bsteps b,
+.bupload {
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #ffffff45;
+  border-radius: 50%;
+  font-size: 11px;
+}
+.bsteps .bnow {
+  color: white;
+}
+.bnow b {
+  background: #dff1bc;
+  color: #144435;
+}
+.btop {
+  display: grid;
+  grid-template-columns: 2.4fr 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.bdrop,
+.bsummary,
+.bsheet {
+  background: white;
+  border-radius: 17px;
+  border: 1px solid #dfe5de;
+  min-width: 0;
+}
+.bdrop {
+  border: 1.5px dashed #8bb2a1;
+  padding: 24px;
+  gap: 18px;
+  flex-wrap: wrap;
+  background: linear-gradient(110deg, #f0f6ef, #fff);
+}
+.bdrop > div:nth-child(2) {
+  flex: 1;
+  min-width: 190px;
+  overflow-wrap: anywhere;
+}
+.bdrop p {
+  margin-bottom: 0;
+}
+.bupload {
+  background: #dfeee4;
+  color: #18533e;
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+}
+.bupload svg,
+.bempty svg {
+  width: 28px;
+  height: 28px;
+}
+.bsummary {
+  padding: 18px;
+}
+.bulkApp progress {
+  width: 100%;
+  accent-color: var(--forest);
+  height: 8px;
+  margin: 10px 0;
+}
+.bsummary button {
+  padding: 5px 0 0;
+  border: 0;
+  min-height: 24px;
+  color: var(--forest);
+}
+.bpad {
+  padding: 16px 18px 10px;
+}
+.bpad + .bpad {
+  padding-top: 4px;
+}
+.bsheet {
+  box-shadow: 0 5px 16px #0b392407;
+  overflow: hidden;
+}
+.bsearch {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding-left: 10px;
+  color: var(--muted);
+  gap: 0;
+}
+.bsearch input {
+  border: none;
+}
+.bfilters button {
+  color: #5d706a;
+  border: none;
+  background: none;
+  min-height: 31px;
+  padding: 6px 10px;
+}
+.bfilters b {
+  font-size: 11px;
+  background: #eff2ef;
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.bfilters button[aria-pressed="true"] {
+  background: #e4efe8;
+  color: #164b3d;
+}
+.bselection {
+  padding: 10px 18px;
+  background: #edf5ed;
+}
+.bscroll {
+  overflow: auto;
+  max-height: 62vh;
+}
+.bscroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 13px;
+}
+.bscroll th,
+.bscroll td {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 8px;
+  background: white;
+  text-align: left;
+  white-space: nowrap;
+}
+.bscroll th {
+  background: #f4f6f3;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  color: #50655c;
+  font-size: 12px;
+}
+.bscroll th button {
+  border: 0;
+  background: transparent;
+  padding: 3px;
+  min-height: 29px;
+  font-size: 12px;
+}
+.bscroll th svg {
+  width: 13px;
+}
+.bscroll td input:not([type="checkbox"]) {
+  border: 1px solid transparent;
+  width: 120px;
+  background: transparent;
+  padding: 7px;
+}
+.bscroll td:nth-child(5) input:not([type="checkbox"]) {
+  width: 240px;
+}
+.bscroll td:nth-child(4) input:not([type="checkbox"]) {
+  width: 155px;
+  font-weight: 600;
+}
+.bscroll td input:hover {
+  border-color: #acc4b7;
+}
+.bscroll :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  padding-left: 14px;
+  z-index: 1;
+}
+.bscroll th:first-child {
+  z-index: 3;
+}
+.bscroll tr[data-on="true"] td {
+  background: #f2f8f0;
+}
+.bscroll td small {
+  white-space: normal;
+  max-width: 200px;
+  font-size: 11px;
+}
+.bthumb {
+  position: relative;
+  padding: 0 !important;
+  border: 0;
+  min-width: 42px;
+}
+.bthumb img,
+.bulkDialog img {
+  object-fit: cover;
+  border-radius: 8px;
+}
+.bthumb img {
+  width: 45px;
+  height: 45px;
+}
+.bthumb svg:last-child {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: white;
+  border-radius: 6px;
+  padding: 2px;
+}
+.bscroll .btag {
+  border: 0;
+  font-size: 12px;
+  padding: 5px 9px;
+  min-height: 25px;
+  text-transform: capitalize;
+}
+.btag.ok,
+.bsuggest {
+  background: #e5f3e6;
+  color: #18523b;
+}
+.btag.warn,
+.bulkApp .bwarning {
+  background: #fff3da;
+  color: #865410;
+}
+.bempty {
+  text-align: center;
+  padding: 40px 18px;
+  color: #446557;
+}
+.bempty svg {
+  margin-bottom: 10px;
+}
+.bnote {
+  margin: 14px 0;
+}
+.bulkDialog {
+  width: min(840px, 96vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 24px;
+}
+.bulkDialog:has(.bpreview) {
+  width: min(1140px, 96vw);
+}
+.bulkDialog h2 {
+  font: 500 24px Lora;
+  margin: 4px 0 12px;
+  overflow-wrap: anywhere;
+}
+.bfields,
+.bpreview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 16px;
+}
+.bfields label,
+.bpreview > div {
+  display: block;
+  min-width: 0;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.bfields span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.bfields :is(input:not([type="checkbox"]), select, textarea) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+.bfull {
+  grid-column: 1/-1;
+}
+.bhero {
+  width: 100%;
+  max-height: 400px;
+  object-fit: contain !important;
+  background: #f6f7f4;
+}
+.bpreview .btools button {
+  padding: 3px;
+}
+.bbar {
+  position: sticky;
+  bottom: -24px;
+  background: white;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  justify-content: flex-end;
+  margin-top: 15px;
+}
+.bconfirm {
+  max-height: 40vh;
+  overflow: auto;
+  padding: 12px 0;
+}
+.bconfirm .bline {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.bwarning,
+.bsuggest {
+  padding: 10px;
+  border-radius: 10px;
+}
+.bpreview button[aria-pressed="true"] {
+  border: 2px solid #165644;
+}
+@media (max-width: 980px) {
+  .btop {
+    grid-template-columns: 1fr;
+  }
+  .bpreview {
+    grid-template-columns: 1fr;
+  }
+  .bsteps {
+    padding: 12px;
+  }
+  .bsteps span:not(:last-child):after {
+    margin: 0 2px;
+  }
+  .bulkApp {
+    padding-top: 20px;
+  }
+}
+@media (max-width: 660px) {
+  .bfields {
+    grid-template-columns: 1fr;
+  }
+  .bsteps span {
+    font-size: 12px;
+  }
+  .bdrop,
+  .bpad {
+    padding: 14px;
+  }
+  .bulkDialog {
+    padding: 16px;
+  }
+  .bbar {
+    bottom: -16px;
+  }
+  .bulkApp .btools {
+    gap: 5px;
+  }
+  .bulkApp button {
+    padding: 8px;
+  }
+  .bhead select {
+    max-width: 155px;
+  }
+}
+nav .modeSwitch {
+  background: transparent;
+  border: none;
+  padding: 9px;
+  color: var(--muted);
+  font-size: 13px;
+}
+nav .modeSwitch[aria-pressed="true"] {
+  background: #edf5ed;
+  color: #104638;
+}
+@media (max-width: 660px) {
+  nav .modeSwitch {
+    padding: 5px;
+    font-size: 11px;
+  }
+  nav {
+    overflow: auto;
+  }
+}
+
+.bscroll td:nth-child(3) {
+  min-width: 145px;
+  max-width: 185px;
+  white-space: normal;
+}
+.bscroll td:nth-child(3) small {
+  font-size: 11px;
+  line-height: 1.2;
+  margin-top: 4px;
+}
+@media (max-width: 660px) {
+  .bsteps {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .bsteps span {
+    font-size: 0;
+    flex: 0;
+    gap: 0;
+  }
+  .bsteps span.bnow {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .bsteps span:after {
+    display: none;
+  }
+  .bsteps span b {
+    width: 25px;
+    height: 25px;
+  }
+}

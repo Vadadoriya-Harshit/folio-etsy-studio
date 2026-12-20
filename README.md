@@ -1,6 +1,29 @@
 # Folio • Etsy listing studio
 
-Next.js studio for multiple jewellery sellers. Each seller has an independent login, an active Etsy connection, templates and a private listing workspace. Sharing a shop across studio accounts is blocked even after disconnect.
+Next.js bulk and individual listing studio for Etsy sellers. Each seller has an independent login, an active Etsy connection, templates and a private listing workspace. Sharing a shop across studio accounts is blocked even after disconnect.
+
+## Bulk studio
+
+After sign-in the studio opens on the batch sheet. Single listings keeps the earlier jewellery editor, sample data tools, analytics and JSON importer separate. The optional anonymous browser preview only demonstrates the earlier editor.
+
+1. Choose New batch and Master settings. Set the price, stock per combination, maker and production date. Choose an Etsy category, shipping profile and processing profile from your connected shop. You can prepare unconnected drafts and explicitly move them to a connected shop later. Moving clears prices and approvals. Recheck the shop currency.
+2. Save a reusable template or start from Jewelry, Apparel, Personalized gifts, Home decor, Digital products or Art and accessories. Shared settings apply to subsequent imports. Use Apply master to overwrite shared fields on selected rows. Copy settings uses the first eligible row in batch order. Keep product-specific facts out of shared settings.
+3. Select the parent folder or drag multiple folders or a ZIP onto the drop zone. For example, put main.jpg and 02.jpg in each of Launch/Ring A and Launch/Ring B. One containing folder becomes one row. Main, front, hero, cover and primary get priority, followed by natural filename order. ZIPs should have one subfolder per product. Avoid unrelated files. The browser can report empty folders only when the input provides them.
+4. Every import accepts up to 500 product folders. Each accepts 1–10 JPG, PNG or WebP images, up to 8 MiB per file, 40 megapixels per image and 31 MiB combined. A digital listing also requires one PDF in the same folder. PDFs are stored in MongoDB, even with Cloudinary enabled for photos. ZIP limits are 512 MiB compressed and expanded, with up to 5,000 file entries. Use folders or split archives for larger batches.
+5. Keep the tab open during file transfer. To resume after interruption, select the same batch and same folder paths. Already saved products are skipped. Fix missing or invalid images and select the folders again. To replace saved photos, remove the editable draft and upload again. Image checks cover resolution, contrast and repeated normalized pixels, with no guarantee of perceptual matching.
+6. With GEMINI_API_KEY configured, the worker sends resized photos and product fields to Gemini. Check rights and seller consent before enabling AI. Without a key, manual editing works. Review all AI copy and suggestions. Common unsupported specifications are screened, but the checks cannot establish truth. Confirm colors, materials, sizes and availability with the seller. Attributes are included through the description template using {attributes}. Native category-specific Etsy properties are not automatically written.
+7. Edit cells directly, search, sort or select rows. Enter and arrow keys move vertically. Ctrl with left or right moves across columns. Export selected editable rows, edit the CSV and import it back with IDs and revisions unchanged. CSV updates existing products. Changes invalidate approval. Open the thumbnail to inspect all images, choose a cover, correct fields, review warnings and inspect history. The completeness score is a checklist, not an Etsy ranking prediction.
+8. Select Ready products, approve after review, then select Approved products and confirm publishing separately. ETSY_LIVE=false simulates the final step locally. The live queue records the destination and Etsy listing ID, and rechecks the owner before writing. Two custom variation axes are supported with common price and stock per combination. For physical products, personalization supports one required text question. Digital publishing supports one instant-download PDF, without variations. Check Etsy policies and fees before enabling paid actions.
+
+### Background work and recovery
+
+Use a long-running Node service such as Render. Next instrumentation starts three AI consumers and one publishing consumer per running Node process. No new credentials are required. Sleeping services and serverless functions cannot process jobs continuously. Use one always-on replica for predictable concurrency. Monitor provider quotas, storage and memory before scaling. Processing time depends on photo sizes, seller bandwidth and provider limits.
+
+MongoDB persists batch rows, pending jobs, attempts, history, templates and revision checks. Expired AI and preflight leases can resume. Transient AI and preflight failures have bounded retries. Etsy writes are paced and HTTP 429 responses use Retry-After. An uncertain write is locked for manual reconciliation in Etsy Shop Manager. Never create a second copy to work around that lock. Confirmed queued jobs can continue after closing the tab.
+
+### Bulk checks
+
+Run npm test. Use a clean disposable local MongoDB database with a folio_test_ prefix, a fresh APP_KEY and loopback APP_ORIGIN for integration tests. Disable external credentials and live mode. Build and start the server in the same environment. Run node tests/multi.integration.mjs and node tests/bulk.browser.mjs with CHROME pointing to a local Chromium executable. Run node tests/bulk.worker.mjs against a separate disposable loopback database. It mocks both providers and checks rate limiting, approval, ID recording and ambiguous writes. These tests do not verify real seller credentials or paid listings.
 
 ## Install
 
@@ -37,7 +60,7 @@ Normal registration requires no CLI. The operator can issue a private 24-hour se
     npm run seller -- disable seller@example.com
     npm run seller -- reset seller@example.com
 
-## Try a sample
+## Single listings · try a sample
 
 With ETSY_LIVE=false and Etsy disconnected, choose Try sample batch to load three illustrated prints.
 
@@ -99,7 +122,7 @@ Photos use private MongoDB documents by default. For authenticated Cloudinary st
 
 SQLite files are left untouched and are never assigned to new sellers. Back up any existing workspace before upgrading. Reconnect Etsy and import your source folders into the correct account. Check previously published products in Shop Manager to avoid relisting them. Browser-local templates from older releases are not imported.
 
-The preview approximates the buyer layout. Etsy controls final rendering, category rules, availability and charges. Physical products only, no digital downloads, custom production partner setup or inventory synchronization. The app uses is_supply=false. Check eligibility and additional seller disclosures before publishing. Do not use the live flow if your product needs fields the editor cannot supply.
+The preview approximates the buyer layout. Etsy controls final rendering, category rules, availability and charges. The single listing editor supports physical products only. The bulk editor also supports one PDF. Neither editor manages custom production partners or ongoing inventory synchronization. The app uses is_supply=false. Check eligibility and additional seller disclosures before publishing. Do not use the live flow if your product needs fields the editor cannot supply.
 
 ## Checks
 

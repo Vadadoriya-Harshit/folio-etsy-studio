@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { zipSync } from "fflate";
+import { collect } from "../lib/folders.js";
+import { empty, review, makeListing } from "../lib/batch.js";
+import { push } from "../lib/services.js";
+const d = {
+  ...empty,
+  name: "Silver ring",
+  price: "30",
+  quantity: "3",
+  maker: "i_did",
+  made: "made_to_order",
+  sku: "R1",
+  title: "Open band silver ring",
+  description:
+    "Simple, open ring with a smooth polished band and an oval detail.",
+  tags: "open band, oval ring, gift",
+  category: "3",
+  shipping: "10",
+  processing: "20",
+};
+const options = {
+  category: [{ id: "3" }],
+  shipping: [{ id: "10" }],
+  processing: [{ id: "20" }],
+};
+const check = (patch) =>
+  review({ keys: ["one"], d: { ...d, ...patch } }, options, true).group;
+test("ZIP groups folders, chooses cover, sorts naturally and flags unsupported images", async () => {
+  const b = new Uint8Array([1, 2, 3]);
+  const rows = await collect([
+    new File(
+      [
+        zipSync({
+          "A/10.jpg": b,
+          "A/2.png": b,
+          "A/main.webp": b,
+          "B/bad.heic": b,
+          "C/details.txt": b,
+        }),
+      ],
+      "catalog.zip",
+    ),
+  ]);
+  assert.equal(rows.length, 3);
+  assert.deepEqual(
+    rows[0].images.map((f) => f.name),
+    ["main.webp", "2.png", "10.jpg"],
+  );
+  assert.match(rows[1].error, /Unsupported/);
+  assert.match(rows[2].error, /Missing/);
+});
+test("Invalid category, incomplete variation, unsupported attribute and weak copy block approval", () => {
+  assert.equal(check({}), "Ready");
+  for (const p of [
+    { category: "4" },
+    { price: "0" },
+    { colors: "red" },
+    { sizes: "6,6" },
+    { attributes: "Warranty: yes" },
+    { tags: "old" },
+    { title: "a" },
+    { type: "Digital" },
+    { description: "tiny" },
+  ])
+    assert.equal(check(p), "Needs review");
+  assert.equal(
+    makeListing({ ...d, colors: "Red, Blue", sizes: "6,7" }, {}).quantity,
+    12,
+  );
+});
+test("Etsy draft records ID before images, sets alt text, personalization and SKU before activation", async (t) => {
+  let recorded,
+    activated = false;
+  t.mock.method(globalThis, "fetch", async (url, { method, body }) => {
+    if (method === "PATCH") {
+      activated = true;
+      return Response.json({ state: "active" });
+    }
+    if (url.endsWith("/inventory")) return Response.json(JSON.parse(body));
+    if (url.endsWith("/images")) {
+      assert.equal(recorded, 9);
+      assert.equal(body.get("alt_text"), "Side view");
+      return Response.json({ listing_image_id: 12 });
+    }
+    if (url.endsWith("/personalization")) {
+      assert.equal(
+        JSON.parse(body).personalization_questions[0].question_text,
+        "Choose initials",
+      );
+      return Response.json({});
+    }
+    assert.equal(body.get("materials"), "silver");
+    return Response.json({ listing_id: 9 });
+  });
+  const r = makeListing(
+    {
+      ...d,
+      materials: "silver",
+      alt: "Side view",
+      personalization: "Choose initials",
+    },
+    { id: "1" },
+  );
+  assert.equal(
+    await push(r, [Buffer.from("test")], "mock", async (id) => (recorded = id)),
+    9,
+  );
+  assert.ok(activated);
+});

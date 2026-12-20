@@ -1,0 +1,32 @@
+// Run independently of the browser on long-lived Next.js Node servers.
+// MongoDB leases protect every job across restarts and overlapping instances.
+export async function register() {
+  if (
+    process.env.NEXT_RUNTIME !== "nodejs" ||
+    !process.env.MONGODB_URI ||
+    !process.env.APP_KEY ||
+    process.env.NEXT_PHASE === "phase-production-build" ||
+    globalThis.folioWorker
+  )
+    return;
+  const { database } = await import("./lib/store.js");
+  const { aiJob, publishJob, recover } = await import("./lib/bulk-server.js");
+  globalThis.folioWorker = true;
+  function schedule(fn, idle) {
+    async function next() {
+      let delay = idle;
+      try {
+        if (await fn(await database())) delay = 150;
+      } catch {
+        delay = 12000;
+        console.warn("Folio background job delayed");
+      }
+      setTimeout(next, delay).unref();
+    }
+    setTimeout(next, 1000).unref();
+  }
+  schedule(recover, 30000);
+  schedule(publishJob, 4000);
+  if (process.env.GEMINI_API_KEY)
+    for (let i = 0; i < 3; i++) schedule(aiJob, 2500);
+}

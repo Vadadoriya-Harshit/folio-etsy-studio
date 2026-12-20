@@ -1,4 +1,5 @@
 "use client";
+import Bulk from "./bulk";
 import SignIn from "./signin";
 import { createPreviewSession } from "../lib/preview";
 
@@ -119,6 +120,7 @@ function Logo() {
   );
 }
 export default function Page() {
+  const [single,setSingle]=useState(false);
   const [invite, setInvite] = useState(""),
     [startup, setStartup] = useState(null),
     [data, set] = useState(null),
@@ -496,16 +498,8 @@ export default function Page() {
         <nav>
           <Logo />
           <span className="divider" />
-          <button
-            className="navpage"
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          >
-            <LayoutDashboard />
-            Dashboard
-          </button>
-          <button className="navpage" onClick={() => choose("All")}>
-            Listings
-          </button>
+          {!data.preview&&<><button className="modeSwitch" aria-pressed={!single} onClick={()=>setSingle(false)}>Bulk studio</button>
+          <button className="modeSwitch" aria-pressed={single} onClick={()=>setSingle(true)}>Single listings</button></>}
           <div className="grow" />
           <button className="navAccount" onClick={() => show("settings")}>
             <Store />
@@ -571,6 +565,8 @@ export default function Page() {
         </nav>
       </header>
       <main>
+        {!data.preview&&<div hidden={single}><Bulk key={data.seller.id+":"+data.shop.id} api={api} data={data} account={account} options={profiles} settingsOpen={()=>show("settings")}/></div>}
+        <div hidden={!single&&!data.preview}>
         <div className="row heading" inert={!!busy}>
           <div>
             <h1>Jewellery studio</h1>
@@ -647,6 +643,7 @@ export default function Page() {
             if (f.length) run(() => importFiles(f), "Reading folders…");
           }}
         />
+        </div>
         {toast && !busy && !err && (
           <div className="toast" role="status">
             <CircleCheck />
@@ -682,7 +679,7 @@ export default function Page() {
             />
           </div>
         )}
-        <fieldset disabled={!!busy}>
+        <fieldset hidden={!single&&!data.preview} disabled={!!busy}>
           <Dashboard
             api={api}
             data={data}

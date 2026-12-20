@@ -1,3 +1,4 @@
+import { bulkAction, ingest } from "../../../lib/bulk-server";
 import {
   discover,
   choices,
@@ -176,9 +177,22 @@ export async function GET(r, { params }) {
       items = records(db, owner, ctx);
     if (action === "photo") {
       const k = r.nextUrl.searchParams.get("key");
-      if (!/^[a-zA-Z0-9_-]{43}$/.test(k || "") || !(await items.canSee(k)))
+      if (
+        !/^[a-zA-Z0-9_-]{43}$/.test(k || "") ||
+        (!(await items.canSee(k)) &&
+          !(await db
+            .collection("bulk")
+            .findOne(
+              { owner, shop: ctx.shop.id, keys: k },
+              { projection: { _id: 1 } },
+            )))
+      )
         return fail("Missing photo", 404);
-      return new Response(await readPhoto(db, owner, k), {
+      const raw = await readPhoto(db, owner, k);
+      const image = r.nextUrl.searchParams.has("thumb")
+        ? await sharp(raw).resize(112, 112).jpeg({ quality: 78 }).toBuffer()
+        : raw;
+      return new Response(image, {
         headers: {
           "Content-Type": "image/jpeg",
           "Cache-Control": "private, no-store",
@@ -307,7 +321,15 @@ export async function POST(r, { params }) {
     return fail("Invalid origin", 403);
   const { action } = await params;
   const length = Number(r.headers.get("content-length"));
-  if (!length || length > (action === "upload" ? 32 * 1024 * 1024 : 64000))
+  if (
+    !length ||
+    length >
+      (["upload", "bulk-upload"].includes(action)
+        ? 32 * 1024 * 1024
+        : action === "bulk"
+          ? 4 * 1024 * 1024
+          : 64000)
+  )
     return fail("Request too large or missing length.", 413);
   try {
     const db = await database();
@@ -346,6 +368,19 @@ export async function POST(r, { params }) {
     if (action === "logout") {
       await db.collection("sessions").deleteOne({ _id: user.session, owner });
       return cookie(json({}), "folio", "", 0);
+    }
+    if (action === "bulk" || action === "bulk-upload") {
+      if (!(await limit(db, "bulk:" + owner, 850, 60)))
+        return fail("Slow down and resume in a minute.", 429);
+      const ctx = await currentWorkspace();
+      if (action === "bulk-upload") {
+        if (!(await limit(db, "photos:" + owner, 1500, 3600)))
+          return fail("Upload quota reached. Resume later.", 429);
+        return json(
+          await ingest(db, { owner, shop: ctx.shop.id }, await r.formData()),
+        );
+      }
+      return json(await bulkAction(db, owner, ctx, await r.json()));
     }
     if (!(await limit(db, "actions:" + owner, 200, 60)))
       return fail("Too many actions. Try again in a minute.", 429);
@@ -476,6 +511,27 @@ export async function POST(r, { params }) {
         !ctx.shop.processing
       )
         return fail("Check live mode, shop defaults and category.");
+      const matches = await db.collection("bulk").find(
+        {
+          owner,
+          shop: ctx.shop.id,
+          state: { $in: ["publishing", "published", "check"] },
+        },
+        { projection: { fingerprint: 1 } },
+      );
+      for await (const match of matches)
+        if (
+          hash(
+            JSON.stringify([
+              ctx.shop.id,
+              false,
+              false,
+              true,
+              match.fingerprint,
+            ]),
+          ) === row.id
+        )
+          return fail("Duplicate product in bulk studio.");
       const stage = stageFor(r, db, owner);
       await stage("Verifying Etsy shop and owner");
       const { account, access } = await verify(db, owner, ctx);

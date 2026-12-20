@@ -1,0 +1,1474 @@
+"use client";
+import { useEffect, useRef, useState, useMemo } from "react";
+import {
+  ArrowUpDown,
+  ArrowRight,
+  Check,
+  FileArchive,
+  FolderUp,
+  Images,
+  Layers,
+  SlidersHorizontal,
+  Sparkles,
+  Search,
+  X,
+  Eye,
+  Download,
+  Upload,
+  Copy,
+  Trash2,
+  Store,
+  RefreshCw,
+  ChevronRight,
+} from "lucide-react";
+import Papa from "papaparse";
+import {
+  defaults,
+  empty,
+  columns,
+  presets,
+  review,
+  editable,
+  renderDescription,
+  split,
+  settings,
+} from "../lib/batch";
+import { collect, dropped } from "../lib/folders";
+import "./bulk.css";
+const labels = {
+  type: "Product type",
+  category: "Etsy category",
+  shipping: "Shipping profile",
+  processing: "Processing time",
+  template: "Description template",
+  facts: "Confirmed product facts",
+  maker: "Who made it?",
+  made: "When made?",
+  sku: "SKU",
+  alt: "Alt text · one line per photo",
+  tags: "Tags · comma separated",
+  colors: "Colors",
+  sizes: "Sizes",
+  sizeLabel: "Variation label",
+  personalization: "Personalization",
+  attributes: "Attributes",
+  quantity: "Stock per option",
+};
+const grid = [
+  "name",
+  "title",
+  "category",
+  "price",
+  "quantity",
+  "sku",
+  "colors",
+  "sizes",
+];
+const masterKeys = Object.keys(defaults);
+const hints = {
+  colors: "Gold, Silver",
+  sizes: "6, 7, 8",
+  attributes: "Style: Minimalist",
+  personalization: "Enter your engraving",
+  template: "{description}",
+  category: "Category ID",
+  facts: "Only details you can verify",
+  materials: "e.g. Sterling silver",
+  price: "0.00",
+};
+const choices = {
+  type: [
+    ["Physical", "Physical"],
+    ["Digital", "Digital PDF"],
+  ],
+  maker: [
+    ["i_did", "I did"],
+    ["collective", "My shop"],
+    ["someone_else", "Someone else"],
+  ],
+  made: [
+    ["made_to_order", "Made to order"],
+    ["2020_2026", "2020–2026"],
+    ["2010_2019", "2010–2019"],
+  ],
+};
+const working = (r) =>
+  ["waiting", "writing", "queued", "checking", "publishing"].includes(r.state);
+const photo = (k) => "/api/photo?key=" + k;
+const batchName = () =>
+  new Date().toISOString().slice(0, 16).replace("T", " ") +
+  " · " +
+  crypto.randomUUID().slice(0, 4);
+const label = (k) => labels[k] || k[0].toUpperCase() + k.slice(1);
+const summary = (r) => (r.state === "draft" ? r.result.group : r.state);
+function Dialog({ title, close, children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog ref={ref} className="bulkDialog" onCancel={close}>
+      <div className="bline">
+        <h2>{title}</h2>
+        <button aria-label="Close" onClick={close}>
+          <X />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+function Fields({ d, patch, options, keys = masterKeys, disabled = false }) {
+  const [toggles, set] = useState({});
+  return (
+    <div className="bfields">
+      {keys.map((k) => {
+        const toggle = ["colors", "sizes", "personalization"].includes(k);
+        const list =
+          choices[k] ||
+          (["shipping", "processing"].includes(k) && options?.[k]?.length
+            ? options[k].map((o) => [o.id, o.label])
+            : null);
+        const multi = [
+          "attributes",
+          "description",
+          "template",
+          "facts",
+          "alt",
+        ].includes(k);
+        const props = {
+          disabled,
+          value: d[k],
+          onChange: (e) => patch({ [k]: e.target.value }),
+          placeholder: hints[k] || "",
+          maxLength:
+            { template: 2000, description: 9000, alt: 5500, facts: 2000 }[k] ||
+            500,
+        };
+        return (
+          <label key={k} className={multi ? "bfull" : ""}>
+            <span>
+              {toggle && (
+                <input
+                  type="checkbox"
+                  disabled={disabled}
+                  checked={!!d[k] || !!toggles[k]}
+                  onChange={(e) => {
+                    set({ ...toggles, [k]: e.target.checked });
+                    if (!e.target.checked) patch({ [k]: "" });
+                  }}
+                />
+              )}
+              {label(k)}
+            </span>
+            {(!toggle || toggles[k] || d[k]) &&
+              (list ? (
+                <select {...props}>
+                  <option value="">Select…</option>
+                  {list.map(([id, n]) => (
+                    <option value={id} key={id}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              ) : multi ? (
+                <textarea {...props} rows={k === "description" ? 6 : 2} />
+              ) : (
+                <input
+                  {...props}
+                  list={k === "category" ? "categories" : undefined}
+                />
+              ))}
+            {k === "category" && (
+              <small>
+                {options?.category?.find((o) => o.id === d.category)?.label}
+              </small>
+            )}
+            {k === "template" && (
+              <small>
+                Use{" "}
+                {
+                  "{description}, {title}, {name}, {facts}, {materials}, {attributes}"
+                }
+              </small>
+            )}
+            {k === "attributes" && (
+              <small>
+                Style, Pattern, Shape, Occasion, Color or Finish · one per line.
+                Add {"{attributes}"} to the template.
+              </small>
+            )}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+function Editor({ r, options, close, save, approve }) {
+  const [d, set] = useState(r.d),
+    [keys, order] = useState(r.keys),
+    [i, pick] = useState(0);
+  const changed =
+    JSON.stringify(d) !== JSON.stringify(r.d) || keys.join() !== r.keys.join();
+  const result = review({ ...r, d }, options, r.live);
+  const canEdit = editable(r) && !!keys.length;
+  const suggestions = r.suggestions || {};
+  const matches = options?.category
+    ?.filter(
+      (x) =>
+        suggestions.category &&
+        x.label
+          .toLowerCase()
+          .includes(suggestions.category.toLowerCase().split("/").pop().trim()),
+    )
+    .slice(0, 4);
+  return (
+    <Dialog title="Listing preview" close={close}>
+      <div className="bpreview">
+        <div>
+          {keys.length > 0 && (
+            <>
+              <img
+                className="bhero"
+                src={photo(keys[i])}
+                alt={d.alt.split("\n")[i] || d.name}
+              />
+              <div className="btools">
+                {keys.map((k, j) => (
+                  <button
+                    key={k}
+                    aria-pressed={j === i}
+                    onClick={() => pick(j)}
+                  >
+                    <img
+                      width="46"
+                      height="46"
+                      alt={"Image " + (j + 1)}
+                      src={photo(k)}
+                    />
+                  </button>
+                ))}
+              </div>
+              {canEdit && i > 0 && (
+                <button
+                  onClick={() => {
+                    const a = d.alt.split("\n"),
+                      move = (v) => [v[i], ...v.filter((_, j) => i !== j)];
+                    set({
+                      ...d,
+                      alt: move(keys.map((_, n) => a[n] || "")).join("\n"),
+                    });
+                    order(move(keys));
+                    pick(0);
+                  }}
+                >
+                  Make cover
+                </button>
+              )}
+            </>
+          )}
+          <h2>{d.title}</h2>
+          <strong>
+            {r.currency} {d.price || "—"} · {d.quantity} per option
+          </strong>
+          <p>
+            {options?.category?.find((o) => o.id === d.category)?.label ||
+              d.category}{" "}
+            · {d.sku}
+          </p>
+          {d.sizes && (
+            <p>
+              {d.sizeLabel} · {d.sizes}
+            </p>
+          )}
+          {d.colors && <p>Colors · {d.colors}</p>}
+          <p style={{ whiteSpace: "pre-wrap" }}>{renderDescription(d)}</p>
+          {d.personalization && <p>Personalization · {d.personalization}</p>}
+          <p>Materials · {d.materials || "Not provided"}</p>
+          <p>{d.tags}</p>
+          {r.file && <p>File · {r.file}</p>}
+          <h3>Completeness · {result.score}%</h3>
+          {[...result.reasons, ...r.warnings].map((s, i) => (
+            <p className="bwarning" key={i}>
+              {s}
+            </p>
+          ))}
+          {r.suggestions && (
+            <div className="bsuggest">
+              <b>AI suggestions · confirm before use</b>
+              {Object.entries(suggestions).map(([k, v]) =>
+                v ? (
+                  <p key={k}>
+                    {label(k)} · {v}
+                    {canEdit && ["materials", "attributes"].includes(k) && (
+                      <button
+                        onClick={() =>
+                          set({
+                            ...d,
+                            [k]: v,
+                            ...(k === "attributes" &&
+                            !d.template.includes("{attributes}")
+                              ? { template: d.template + "\n{attributes}" }
+                              : {}),
+                          })
+                        }
+                      >
+                        Use confirmed {k}
+                      </button>
+                    )}
+                  </p>
+                ) : null,
+              )}
+              {matches?.map((o) => (
+                <button
+                  disabled={!canEdit}
+                  key={o.id}
+                  onClick={() => set({ ...d, category: o.id })}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <details>
+            <summary>
+              Publishing history {r.etsyId && " · #" + r.etsyId}
+            </summary>
+            {r.history.map((h, i) => (
+              <p key={i}>
+                {new Date(h.at).toLocaleString()} · {h.state} · {h.message}
+              </p>
+            ))}
+          </details>
+        </div>
+        <div>
+          <Fields
+            disabled={!canEdit}
+            options={options}
+            keys={[
+              "name",
+              "title",
+              "description",
+              "tags",
+              "alt",
+              "sku",
+              ...masterKeys,
+            ]}
+            d={d}
+            patch={(patch) => set({ ...d, ...patch })}
+          />
+        </div>
+      </div>
+      <div className="btools bbar">
+        <button onClick={close}>{changed ? "Discard changes" : "Close"}</button>
+        {canEdit && (
+          <button
+            className="primary"
+            disabled={!changed}
+            onClick={() => save(d, keys)}
+          >
+            Save corrections
+          </button>
+        )}
+        {r.state === "draft" && !changed && result.group === "Ready" && (
+          <button className="primary" onClick={approve}>
+            Review approval
+          </button>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+const groupNames = [
+  "All",
+  "Ready",
+  "Needs review",
+  "Failed",
+  "Approved",
+  "Published",
+];
+export default function Bulk({ api, data, account, options, settingsOpen }) {
+  const [rows, setRows] = useState([]),
+    [selected, select] = useState([]),
+    [batch, setBatch] = useState(""),
+    [batches, setBatches] = useState([]),
+    [unlinked, missing] = useState([]),
+    [master, setMaster] = useState({
+      ...empty,
+      category: String(data.shop.category || ""),
+      shipping: String(data.shop.shipping || ""),
+      processing: String(data.shop.processing || ""),
+    }),
+    [templates, library] = useState([]),
+    [form, fill] = useState(master),
+    [title, name] = useState(""),
+    [modal, show] = useState(""),
+    [message, tell] = useState(""),
+    [error, fail] = useState(""),
+    [busy, wait] = useState(false),
+    [upload, progress] = useState(null),
+    [q, query] = useState(""),
+    [filter, group] = useState("All"),
+    [sort, by] = useState(["name", 1]),
+    [loading, load] = useState(true),
+    [targets, target] = useState([]),
+    [field, column] = useState("price"),
+    [value, enter] = useState("");
+  const folder = useRef(),
+    zip = useRef(),
+    csv = useRef(),
+    sequence = useRef(0),
+    pending = useRef(new Map()),
+    saving = useRef(null),
+    paused = useRef(false),
+    last = useRef(null),
+    saved = useRef(new Map());
+  const call = (body) => api("bulk", body);
+  useEffect(() => {
+    setMaster((m) => ({
+      ...m,
+      shipping: m.shipping || String(data.shop.shipping || ""),
+      processing: m.processing || String(data.shop.processing || ""),
+      category: m.category || String(data.shop.category || ""),
+    }));
+  }, [data.shop.shipping, data.shop.processing, data.shop.category]);
+  const active = rows.filter(working).length;
+  const chosen = rows.filter((r) => selected.includes(r._id));
+  const currency = data.shop.currency;
+  const checked = useMemo(
+    () =>
+      rows.map((r) => ({
+        ...r,
+        currency,
+        live: data.live,
+        result: review(r, options, data.live),
+      })),
+    [rows, options, data.live, currency],
+  );
+  const counts = Object.fromEntries(groupNames.map((n) => [n, 0]));
+  const visible = checked
+    .filter((r) => {
+      const names = [
+        "All",
+        ...(!working(r) &&
+        !["approved", "published", "simulated"].includes(r.state)
+          ? [r.result.group]
+          : []),
+        ...(r.state === "approved"
+          ? ["Approved"]
+          : r.state === "published"
+            ? ["Published"]
+            : []),
+      ];
+      names.forEach((n) => counts[n]++);
+      return (
+        names.includes(filter) &&
+        [r.path, r.d.name, r.d.sku, r.d.title, r.d.tags, r.state]
+          .join(" ")
+          .toLowerCase()
+          .includes(q.toLowerCase())
+      );
+    })
+    .sort(
+      (a, b) =>
+        String(a.d[sort[0]] ?? summary(a)).localeCompare(
+          String(b.d[sort[0]] ?? summary(b)),
+          "en",
+          { numeric: true },
+        ) * sort[1],
+    );
+  async function refresh(which = batch, initial = false) {
+    const n = ++sequence.current;
+    const v = await call({ op: "list", batch: which, initial });
+    if (n !== sequence.current) return;
+    const current = v.batch || which || batchName();
+    setBatch(current);
+    missing(v.unlinked || []);
+    setBatches([...new Set([current, ...v.batches])]);
+    setRows(v.rows.map((r) => pending.current.get(r._id) || r));
+    if (v.prefs) {
+      setMaster(v.prefs.master);
+      library(v.prefs.templates);
+    }
+  }
+  useEffect(() => {
+    refresh("", true)
+      .catch((e) => fail(e.message))
+      .finally(() => load(false));
+    return () => clearTimeout(last.current);
+  }, []);
+  useEffect(() => {
+    if ((!active && !upload) || busy || !batch) return;
+    const timer = setInterval(
+      () => refresh().catch((e) => fail(e.message)),
+      2400,
+    );
+    return () => clearInterval(timer);
+  }, [active, batch, busy, !!upload]);
+  async function flush() {
+    clearTimeout(last.current);
+    if (saving.current) await saving.current;
+    if (!pending.current.size) return;
+    const tasks = Array.from(pending.current.values());
+    saving.current = call({
+      op: "edit",
+      changes: tasks.map((r) => ({ id: r._id, rev: r.rev, d: r.d })),
+    })
+      .then((res) => {
+        const success = new Set(res.updated);
+        for (const r of tasks) {
+          if (!success.has(r._id)) continue;
+          const next = pending.current.get(r._id);
+          saved.current.set(r._id, { before: r.rev, after: r.rev + 1 });
+          if (next === r) pending.current.delete(r._id);
+          else if (next)
+            pending.current.set(r._id, { ...next, rev: r.rev + 1 });
+        }
+        ++sequence.current;
+        setRows((prev) =>
+          prev.map((r) =>
+            success.has(r._id)
+              ? { ...r, rev: r.rev + 1, state: "draft", message: "" }
+              : r,
+          ),
+        );
+        if (res.errors.length)
+          throw Error(res.errors[0] + " Reload to restore the server version.");
+        tell("All changes saved");
+      })
+      .finally(() => {
+        saving.current = null;
+      });
+    await saving.current;
+  }
+  function inline(r, k, v) {
+    const next = { ...r, d: { ...r.d, [k]: v }, state: "draft" };
+    pending.current.set(r._id, next);
+    setRows((prev) => prev.map((a) => (a._id === r._id ? next : a)));
+    tell("Saving…");
+    clearTimeout(last.current);
+    last.current = setTimeout(() => flush().catch((e) => fail(e.message)), 700);
+  }
+  async function run(fn) {
+    if (busy) return;
+    wait(true);
+    fail("");
+    tell("");
+    try {
+      await flush();
+      await fn();
+    } catch (e) {
+      fail(e.message);
+    } finally {
+      wait(false);
+    }
+  }
+  function ask(op, list = chosen) {
+    target(
+      checked
+        .filter((r) => list.some((x) => x._id === r._id))
+        .filter((r) =>
+          op === "approve"
+            ? r.state === "draft" && r.result.group === "Ready"
+            : op === "publish"
+              ? r.state === "approved"
+              : editable(r) && (op === "delete" || r.keys.length),
+        ),
+    );
+    show(op);
+  }
+  async function change(op, list, extra = {}) {
+    const results = [];
+    for (let i = 0; i < list.length; i += 40) {
+      const res = await call({
+        op,
+        confirm: true,
+        destination: account?.id,
+        member: account?.member,
+        currency,
+        shopName: account?.name,
+        changes: list.slice(i, i + 40).map((r) => ({
+          id: r._id,
+          rev:
+            saved.current.get(r._id)?.before === r.rev
+              ? saved.current.get(r._id).after
+              : r.rev,
+          ...(op === "edit" ? { d: r.d, order: r.keys } : {}),
+          ...extra,
+        })),
+      });
+      results.push(...res.errors);
+    }
+    show("");
+    select([]);
+    await refresh();
+    if (results.length)
+      fail(results.length + " skipped · " + results.slice(0, 3).join(" · "));
+    else
+      tell(
+        list.length +
+          " product(s) · " +
+          {
+            edit: "changes saved",
+            delete: "removed",
+            approve: "approved",
+            rewrite: "queued for AI",
+            publish: data.live ? "queued for Etsy" : "simulated locally",
+          }[op],
+      );
+  }
+  async function savePrefs(d, templates) {
+    await call({ op: "prefs", master: d, templates });
+    setMaster(d);
+    library(templates);
+    tell("Settings saved");
+  }
+  async function receive(input) {
+    if (upload || busy || loading) return;
+    progress({ done: 0, total: 0 });
+    paused.current = false;
+    fail("");
+    tell("");
+    let failures = [],
+      done = 0,
+      skipped = 0;
+    try {
+      const products = await collect(await input);
+      progress({ done, total: products.length });
+      const existing = new Set(
+        rows.filter((r) => r.keys.length).map((r) => r.path),
+      );
+      const queue = products.filter((p) => !existing.has(p.path));
+      skipped = done = products.length - queue.length;
+      async function worker() {
+        while (queue.length && !paused.current) {
+          const p = queue.shift();
+          const body = new FormData();
+          body.append("settings", JSON.stringify(master));
+          body.append("path", p.path);
+          body.append("batch", batch);
+          if (p.error) body.append("error", p.error);
+          else {
+            p.images.forEach((f) => body.append("images", f));
+            if (p.pdf) body.append("pdf", p.pdf);
+          }
+          for (let n = 0; n < 3; n++) {
+            try {
+              const res = await api("bulk-upload", body);
+              if (res.resumed) skipped++;
+              break;
+            } catch (e) {
+              if (n === 2) failures.push(p.path + " · " + e.message);
+              else
+                await new Promise((resolve) =>
+                  setTimeout(resolve, 800 * (n + 1)),
+                );
+            }
+          }
+          progress({ done: ++done, total: products.length, path: p.path });
+        }
+      }
+      await Promise.all(Array.from({ length: 3 }, worker));
+      await refresh();
+      tell(
+        (paused.current
+          ? "Paused · reselect the same folders to resume. "
+          : "") +
+          done +
+          " processed · " +
+          skipped +
+          " already saved",
+      );
+      if (failures.length)
+        fail(
+          failures.length +
+            " uploads failed. Reselect to resume. " +
+            failures.slice(0, 2).join("; "),
+        );
+    } catch (e) {
+      fail(e.message);
+    } finally {
+      progress(null);
+    }
+  }
+  function exportCSV() {
+    const source = chosen.length ? chosen : rows;
+    const contents = Papa.unparse(
+      source.map((r) => ({
+        id: r._id,
+        rev: r.rev,
+        ...r.d,
+        status: r.state,
+        etsyId: r.etsyId || "",
+      })),
+      { escapeFormulae: true },
+    );
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob(["\ufeff", contents], { type: "text/csv" }),
+    );
+    a.download = "folio-listings.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 500);
+  }
+  async function importCSV(file) {
+    if (file.size > 8 * 1024 * 1024) throw Error("CSV exceeds 8 MB.");
+    const parsed = Papa.parse(await file.text(), {
+      header: true,
+      skipEmptyLines: true,
+    });
+    if (parsed.errors.length || !parsed.data.length || parsed.data.length > 500)
+      throw Error("Choose a valid Folio CSV with up to 500 products.");
+    const seen = new Set();
+    const edits = parsed.data.map((x) => {
+      const row = rows.find(
+        (r) => r._id === x.id && String(r.rev) === x.rev && editable(r),
+      );
+      if (!row || seen.has(x.id))
+        throw Error("Check CSV IDs and revisions. Export unlocked rows again.");
+      seen.add(x.id);
+      const d = { ...row.d };
+      for (const k of columns)
+        if (typeof x[k] === "string")
+          d[k] = x[k].replace(/^'(?=[=+@\-\t\r])/, "");
+      if (!settings.safeParse(d).success)
+        throw Error("Check field lengths in the CSV.");
+      return { ...row, d };
+    });
+    target(edits);
+    show("csv");
+  }
+  useEffect(() => {
+    const leaving = (e) => {
+      if (upload || pending.current.size) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", leaving);
+    return () => window.removeEventListener("beforeunload", leaving);
+  }, [!!upload]);
+  const current = checked.find((r) => r._id === modal);
+  const disabled = busy || loading;
+  const statuses = {
+    approve: "Approve listings",
+    publish: data.live ? "Publish on Etsy" : "Simulate publishing",
+    delete: "Remove products",
+    rewrite: "Rewrite with AI",
+    csv: "Import CSV changes",
+    edit: "Update selected rows",
+    copy: "Copy shared settings",
+    apply: "Apply master settings",
+  };
+  const step =
+    upload || !rows.length
+      ? 0
+      : active && rows.some((r) => ["waiting", "writing"].includes(r.state))
+        ? 1
+        : counts.Approved ||
+            rows.some((r) =>
+              ["published", "simulated", "queued", "publishing"].includes(
+                r.state,
+              ),
+            )
+          ? 4
+          : counts.Ready
+            ? 3
+            : 2;
+  const rowsEditable = chosen.some(editable);
+  function sortBy(k) {
+    by([k, sort[0] === k ? -sort[1] : 1]);
+  }
+  return (
+    <div className="bulkApp">
+      <datalist id="categories">
+        {options?.category?.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </datalist>
+      <div className="bline bhead">
+        <div>
+          <small>
+            <i />{" "}
+            {data.connected
+              ? data.shop.name + " · #" + data.shop.id
+              : "Private workspace"}{" "}
+            · {data.seller.email}
+          </small>
+          <h1>Bulk listing studio</h1>
+        </div>
+        <div className="btools">
+          <select
+            aria-label="Batch"
+            disabled={disabled || !!upload}
+            value={batch}
+            onChange={(e) =>
+              run(async () => {
+                select([]);
+                group("All");
+                query("");
+                await refresh(e.target.value);
+              })
+            }
+          >
+            {batches.map((b) => (
+              <option key={b}>{b}</option>
+            ))}
+          </select>
+          <button
+            disabled={disabled || !!upload}
+            onClick={() => {
+              name("");
+              show("new");
+            }}
+          >
+            + New batch
+          </button>
+          <button
+            className="primary"
+            disabled={disabled}
+            onClick={() => {
+              fill(master);
+              name("");
+              show("master");
+            }}
+          >
+            <SlidersHorizontal /> Master settings
+          </button>
+        </div>
+      </div>
+      {unlinked.length > 0 && (
+        <button
+          onClick={() => {
+            name(unlinked[0]);
+            show("move");
+          }}
+        >
+          Bring in unconnected drafts ({unlinked.length} batches)
+        </button>
+      )}
+      {modal === "move" && (
+        <Dialog title="Move drafts to this shop" close={() => show("")}>
+          <p>
+            Move completed drafts to {data.shop.name} · #{data.shop.id}. Prices
+            and approvals will be cleared so you can confirm {currency} amounts.
+            Finish running jobs first.
+          </p>
+          <select value={title} onChange={(e) => name(e.target.value)}>
+            {unlinked.map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+          <button
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await call({
+                  op: "adopt",
+                  confirm: true,
+                  destination: data.shop.id,
+                  batch: title,
+                });
+                await refresh(title);
+                select([]);
+                show("");
+              })
+            }
+          >
+            Confirm move
+          </button>
+          {error && <p role="alert">{error}</p>}
+        </Dialog>
+      )}
+      <div className="bsteps">
+        {["Upload", "Auto generate", "Bulk edit", "Review", "Publish"].map(
+          (s, i) => (
+            <span key={s} className={i === step ? "bnow" : ""}>
+              <b>{i < step ? <Check /> : "0" + (i + 1)}</b>
+              {s}
+            </span>
+          ),
+        )}
+      </div>
+      <div className="btop">
+        <div
+          className="bdrop"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (!upload && !disabled) receive(dropped(e.dataTransfer));
+          }}
+        >
+          <div className="bupload">
+            <FolderUp />
+          </div>
+          <div>
+            <h3>
+              {upload
+                ? upload.total
+                  ? "Importing " + upload.done + " of " + upload.total
+                  : "Reading folders…"
+                : "Drop product folders or a ZIP"}
+            </h3>
+            <p>
+              {upload
+                ? upload.path || "Preparing your images…"
+                : "One folder per product · 1–10 photos · No JSON needed"}
+            </p>
+            {upload && <progress value={upload.done} max={upload.total || 1} />}
+          </div>
+          <div className="btools">
+            {upload ? (
+              <button onClick={() => (paused.current = true)}>Pause</button>
+            ) : (
+              <>
+                <button
+                  disabled={disabled}
+                  className="primary"
+                  onClick={() => folder.current.click()}
+                >
+                  Choose folder
+                </button>
+                <button disabled={disabled} onClick={() => zip.current.click()}>
+                  <FileArchive /> ZIP
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="bsummary">
+          <div className="bline">
+            <b>
+              {active ? active + " jobs active" : rows.length + " products"}
+            </b>
+            <small>
+              {data.ai ? "Gemini enabled" : "AI off · manual copy"} · {currency}
+            </small>
+          </div>
+          <progress max={rows.length || 1} value={rows.length - active} />
+          <small>
+            {counts.Ready} ready · {counts.Approved} approved ·{" "}
+            {rows.filter((r) => r.state === "published").length} published
+          </small>
+          {!data.connected && (
+            <small>Connect a shop to load Etsy categories and shipping.</small>
+          )}
+          <button onClick={settingsOpen}>
+            <Store />
+            {data.connected ? "Shop settings" : "Connect Etsy"}
+            <ChevronRight />
+          </button>
+        </div>
+      </div>
+      <input
+        hidden
+        type="file"
+        ref={folder}
+        webkitdirectory=""
+        multiple
+        onChange={(e) => {
+          receive([...e.target.files]);
+          e.target.value = "";
+        }}
+      />
+      <input
+        hidden
+        type="file"
+        ref={zip}
+        multiple
+        accept=".zip"
+        onChange={(e) => {
+          receive([...e.target.files]);
+          e.target.value = "";
+        }}
+      />
+      <input
+        hidden
+        type="file"
+        ref={csv}
+        accept=".csv"
+        onChange={(e) => {
+          const f = e.target.files[0];
+          if (f) run(() => importCSV(f));
+          e.target.value = "";
+        }}
+      />
+      {error && (
+        <div className="error" role="alert">
+          {error}
+          <button onClick={() => fail("")}>
+            <X />
+          </button>
+        </div>
+      )}
+      <div className="bsheet">
+        <div className="bline bpad">
+          <div className="btools">
+            <h3>Listing sheet</h3>
+            <small role="status">
+              {busy ? "Working…" : message || "Auto-save on"}
+            </small>
+          </div>
+          <div className="btools">
+            <label className="bsearch">
+              <Search />
+              <input
+                placeholder="Search products or SKU"
+                value={q}
+                onChange={(e) => query(e.target.value)}
+              />
+            </label>
+            <button
+              title="Refresh"
+              aria-label="Refresh batch"
+              onClick={() => run(() => refresh())}
+            >
+              <RefreshCw />
+            </button>
+            <button onClick={() => csv.current.click()} disabled={disabled}>
+              <Upload /> Import CSV
+            </button>
+            <button disabled={!rows.length || disabled} onClick={exportCSV}>
+              <Download /> Export
+            </button>
+          </div>
+        </div>
+        <div className="bline bpad">
+          <div className="btools bfilters">
+            {groupNames.map((k) => (
+              <button
+                key={k}
+                aria-pressed={filter === k}
+                onClick={() => group(k)}
+              >
+                {k} <b>{counts[k]}</b>
+              </button>
+            ))}
+          </div>
+          <small>
+            {selected.length} selected · {visible.length} shown
+          </small>
+        </div>
+        {!!selected.length && (
+          <div className="btools bselection">
+            <button onClick={() => select([])}>
+              <X />
+              Clear
+            </button>
+            <button
+              disabled={!rowsEditable}
+              onClick={() => {
+                enter("");
+                ask("edit");
+              }}
+            >
+              Bulk edit
+            </button>
+            <button onClick={() => ask("apply")}>Apply master</button>
+            <button disabled={chosen.length < 2} onClick={() => ask("copy")}>
+              <Copy /> Copy settings
+            </button>
+            <button disabled={!data.ai} onClick={() => ask("rewrite")}>
+              <Sparkles /> Rewrite
+            </button>
+            <button onClick={() => ask("delete")} aria-label="Remove selected">
+              <Trash2 />
+            </button>
+            <button className="primary" onClick={() => ask("approve")}>
+              <Check /> Approve
+            </button>
+            <button className="primary" onClick={() => ask("publish")}>
+              {data.live ? "Publish" : "Simulate"}
+              <ArrowRight />
+            </button>
+          </div>
+        )}
+        <div className="bscroll">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  <input
+                    aria-label="Select all visible"
+                    type="checkbox"
+                    checked={
+                      !!visible.length &&
+                      visible.every((r) => selected.includes(r._id))
+                    }
+                    onChange={(e) =>
+                      select(e.target.checked ? visible.map((r) => r._id) : [])
+                    }
+                  />
+                </th>
+                <th>Preview</th>
+                {["status", ...grid].map((k) => (
+                  <th key={k}>
+                    <button onClick={() => sortBy(k)}>
+                      {label(k)}
+                      <ArrowUpDown />
+                    </button>
+                  </th>
+                ))}
+                <th>Description</th>
+                <th>SEO</th>
+                <th>Etsy ID</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((r, i) => (
+                <tr key={r._id} data-on={selected.includes(r._id)}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={"Select " + r.d.name}
+                      checked={selected.includes(r._id)}
+                      onChange={(e) =>
+                        select(
+                          e.target.checked
+                            ? [...selected, r._id]
+                            : selected.filter((id) => id !== r._id),
+                        )
+                      }
+                    />
+                  </td>
+                  <td>
+                    <button
+                      className="bthumb"
+                      aria-label={"Preview " + r.d.name}
+                      onClick={() => show(r._id)}
+                    >
+                      {r.keys.length ? (
+                        <img
+                          loading="lazy"
+                          src={photo(r.keys[0]) + "&thumb=1"}
+                          alt=""
+                        />
+                      ) : (
+                        <Images />
+                      )}
+                      <Eye />
+                    </button>
+                  </td>
+                  <td>
+                    <button
+                      className={
+                        "btag " + (r.result.group === "Ready" ? "ok" : "warn")
+                      }
+                      onClick={() => show(r._id)}
+                    >
+                      {summary(r)}
+                    </button>
+                    <small>
+                      {working(r)
+                        ? r.message
+                        : r.result.reasons[0] || r.message || r.warnings[0]}
+                    </small>
+                  </td>
+                  {grid.map((k, j) => (
+                    <td key={k}>
+                      <input
+                        data-cell={i + "-" + j}
+                        aria-label={label(k) + " " + (i + 1)}
+                        list={k === "category" ? "categories" : undefined}
+                        disabled={!editable(r) || !r.keys.length || busy}
+                        value={r.d[k]}
+                        placeholder={k === "category" ? "Category ID" : "—"}
+                        title={r.d[k]}
+                        maxLength={500}
+                        onChange={(e) => inline(r, k, e.target.value)}
+                        onKeyDown={(e) => {
+                          const dir = {
+                            Enter: [1, 0],
+                            ArrowDown: [1, 0],
+                            ArrowUp: [-1, 0],
+                            ArrowLeft: [0, -1],
+                            ArrowRight: [0, 1],
+                          }[e.key];
+                          if (!dir || (dir[1] && !e.ctrlKey)) return;
+                          e.preventDefault();
+                          document
+                            .querySelector(
+                              '[data-cell="' +
+                                (i + dir[0]) +
+                                "-" +
+                                (j + dir[1]) +
+                                '"]',
+                            )
+                            ?.focus();
+                        }}
+                      />
+                    </td>
+                  ))}
+                  <td>
+                    {renderDescription(r.d).length >= 50 ? "Written" : "Weak"}
+                  </td>
+                  <td>
+                    {split(r.d.tags).length} tags · {r.result.score}%
+                  </td>
+                  <td>{r.etsyId || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!visible.length && (
+          <div className="bempty">
+            <Layers />
+            <h3>
+              {loading
+                ? "Opening batch…"
+                : rows.length
+                  ? "No matching products"
+                  : "Your first batch starts here"}
+            </h3>
+            <p>
+              {rows.length
+                ? "Change the search or filter."
+                : "Set a price and common details once. Then choose the parent folder containing all your products."}
+            </p>
+          </div>
+        )}
+      </div>
+      <small className="bnote">
+        Use ↑ ↓ or Enter to move between rows. Ctrl + ← → moves across columns.
+        Select the thumbnail to preview. Re-select the same folders to resume an
+        interrupted import.
+      </small>
+      {modal === "new" && (
+        <Dialog title="New batch" close={() => show("")}>
+          <input
+            placeholder="Batch name"
+            maxLength={90}
+            value={title}
+            onChange={(e) => name(e.target.value)}
+          />
+          <button
+            className="primary"
+            disabled={!title.trim() || batches.includes(title.trim())}
+            onClick={() =>
+              run(async () => {
+                select([]);
+                group("All");
+                query("");
+                await refresh(title.trim());
+                show("");
+              })
+            }
+          >
+            Create batch
+          </button>
+        </Dialog>
+      )}
+      {modal === "master" && (
+        <Dialog title="Master settings" close={() => show("")}>
+          <div className="btools">
+            <select
+              aria-label="Template library"
+              value=""
+              onChange={(e) => {
+                const v = e.target.value;
+                if (!v) return;
+                fill(
+                  v.startsWith("custom:")
+                    ? templates[+v.slice(7)].d
+                    : {
+                        ...empty,
+                        shipping: master.shipping,
+                        processing: master.processing,
+                        ...presets[v],
+                      },
+                );
+              }}
+            >
+              <option value="">Template library</option>
+              {Object.keys(presets).map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+              {templates.map((t, i) => (
+                <option key={i} value={"custom:" + i}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+            <input
+              placeholder="Save as template…"
+              value={title}
+              maxLength={90}
+              onChange={(e) => name(e.target.value)}
+            />
+            <button
+              disabled={!title.trim() || busy}
+              onClick={() =>
+                run(async () => {
+                  await savePrefs(master, [
+                    ...templates.filter((t) => t.label !== title.trim()),
+                    { label: title.trim(), d: form },
+                  ]);
+                  name("");
+                })
+              }
+            >
+              Save template
+            </button>
+          </div>
+          <p>
+            Applies to future uploads. Use Apply master on selected rows to
+            update existing products. Only enter confirmed details. Stock
+            applies to each combination. Select any template and enter actual
+            values before uploading.
+          </p>
+          <Fields
+            d={form}
+            patch={(p) => fill({ ...form, ...p })}
+            options={options}
+          />
+          <div className="bbar btools">
+            <small>{error || message}</small>
+            <button
+              disabled={busy}
+              className="primary"
+              onClick={() =>
+                run(async () => {
+                  await savePrefs(form, templates);
+                  show("");
+                })
+              }
+            >
+              Save settings
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {current && (
+        <Editor
+          key={current._id + ":" + (working(current) ? "job" : "ready")}
+          r={current}
+          options={options}
+          close={() => show("")}
+          approve={() => ask("approve", [current])}
+          save={(d, keys) =>
+            run(() => change("edit", [{ ...current, d, keys }]))
+          }
+        />
+      )}
+      {statuses[modal] && (
+        <Dialog title={statuses[modal]} close={() => show("")}>
+          <p>
+            {targets.length} eligible out of{" "}
+            {modal === "csv"
+              ? targets.length
+              : selected.length || targets.length}{" "}
+            · {data.shop.name} · {currency}
+          </p>
+          {modal === "edit" && (
+            <div className="btools">
+              <select value={field} onChange={(e) => column(e.target.value)}>
+                {columns.map((k) => (
+                  <option key={k} value={k}>
+                    {label(k)}
+                  </option>
+                ))}
+              </select>
+              <Fields
+                d={{ ...empty, [field]: value }}
+                keys={[field]}
+                options={options}
+                patch={(p) => enter(p[field])}
+              />
+            </div>
+          )}
+          {modal === "copy" && (
+            <p>
+              Copy shared settings from {targets[0]?.d.name} to the remaining
+              products. Individual copy, images and SKUs stay unchanged.
+            </p>
+          )}
+          {modal === "apply" && (
+            <p>
+              Replace common settings with the current master, including price,
+              variations and stock.
+            </p>
+          )}
+          {modal === "rewrite" && (
+            <p>
+              Replace titles, descriptions, alt text and tags. Review all AI
+              suggestions for accuracy.
+            </p>
+          )}
+          {modal === "approve" && (
+            <p>
+              I have reviewed these details, including AI-generated copy,
+              photos, prices and stock. Approval alone will not publish.
+            </p>
+          )}
+          {modal === "publish" && (
+            <p>
+              {data.live
+                ? "This activates listings on Etsy. Etsy fees apply. Verify shop #" +
+                  account?.id +
+                  " and all prices before confirming."
+                : "This is a local simulation. No listings will be sent to Etsy."}
+            </p>
+          )}
+          {modal === "delete" && (
+            <p>Remove the selected drafts and their photos permanently?</p>
+          )}
+          <div className="bconfirm">
+            {targets.map((r) => (
+              <div className="bline" key={r._id}>
+                <span>
+                  {r.d.title} · {r.d.sku}
+                </span>
+                <b>
+                  {currency} {r.d.price}
+                </b>
+              </div>
+            ))}
+          </div>
+          {error && <p role="alert">{error}</p>}
+          <div className="btools bbar">
+            <button onClick={() => show("")}>Cancel</button>
+            <button
+              className="primary"
+              disabled={
+                !targets.length ||
+                busy ||
+                (modal === "copy" && targets.length < 2) ||
+                (data.live &&
+                  ["publish", "approve"].includes(modal) &&
+                  !account)
+              }
+              onClick={() =>
+                run(async () => {
+                  if (modal === "csv") return change("edit", targets);
+                  if (["apply", "copy", "edit"].includes(modal)) {
+                    const source = modal === "apply" ? master : targets[0].d;
+                    const patch =
+                      modal === "edit"
+                        ? { [field]: value }
+                        : Object.fromEntries(
+                            masterKeys.map((k) => [k, source[k]]),
+                          );
+                    return change(
+                      "edit",
+                      targets
+                        .slice(modal === "copy" ? 1 : 0)
+                        .map((r) => ({ ...r, d: { ...r.d, ...patch } })),
+                    );
+                  }
+                  return change(modal, targets);
+                })
+              }
+            >
+              {busy ? "Saving…" : "Confirm · " + statuses[modal]}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}
