@@ -72,8 +72,8 @@ export function connectionGuide(data, account, checking, issue, connect) {
       tone: "soft",
       badge: "API keys missing",
       cardStatus: "Not configured",
-      next: "Add ETSY_KEY and ETSY_SECRET in server environment variables to enable Etsy shop sign-in.",
-      cta: "View setup guide",
+      next: "Open shop setup to register your callback and connect your Etsy app.",
+      cta: "Set up Etsy",
       action: "settings",
     };
   if (!data.callback?.startsWith("https://"))

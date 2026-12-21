@@ -1,4 +1,5 @@
 "use client";
+import EtsySetup from "./etsy-setup";
 import Bulk from "./bulk";
 import SignIn from "./signin";
 import { createPreviewSession } from "../lib/preview";
@@ -274,12 +275,14 @@ export default function Page() {
             "Another Etsy operation is running. Connect again when it finishes.",
             true,
           );
-        else if (oauth === "failed")
-          notice(
-            "Etsy login failed. Check that this account owns a shop and reconnect.",
-            true,
+        else if ((oauth === "failed" || oauth === "mismatch") && d?.seller) {
+          setIssue(
+            oauth === "mismatch"
+              ? "That Etsy account owns a different shop. Your saved connection was kept."
+              : "Etsy setup did not finish. Check your credentials, callback and shop ownership, then try again.",
           );
-        else if (d?.connected) verify();
+          show("settings");
+        } else if (d?.connected) verify();
       })
       .catch((ex) => notice(ex.message, true));
   }, []);
@@ -1302,6 +1305,11 @@ export default function Page() {
               </div>
             </div>
 
+            {issue && <p className="error">{issue}</p>}
+            {!data.preview && (
+              <EtsySetup key={data.seller.id} data={data} api={api} />
+            )}
+
             {account && profiles && (
               <Defaults
                 key={account.checked}
@@ -1318,16 +1326,9 @@ export default function Page() {
               />
             )}
 
-            {issue && <p className="error">{issue}</p>}
-
             <details
               className="setupDetails"
-              open={
-                data.preview ||
-                !account ||
-                !data.shop.shipping ||
-                !data.shop.processing
-              }
+              open={!!data.preview}
             >
               <summary>Connection setup & diagnostics</summary>
               <div className={"nextStep " + guide.tone}>
@@ -1355,7 +1356,7 @@ export default function Page() {
                     : {}),
                   "Etsy API": data.configured || data.config?.etsy
                     ? "Configured"
-                    : "Missing ETSY_KEY / ETSY_SECRET",
+                    : "Ready for setup",
                   Currency: data.shop.currency,
                   "Shipping profile": data.shop.shipping
                     ? "#" + data.shop.shipping
@@ -1447,6 +1448,7 @@ export default function Page() {
         <Modal title="Disconnect Etsy?" {...modalProps}>
           <p>
             Remove the saved login for shop #{data.shop.id} from this studio.
+            {data.savedApp && " The saved app credentials will also be deleted."}{" "}
             Published products stay on Etsy.
           </p>
           <button

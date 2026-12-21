@@ -2180,3 +2180,21 @@ dialog:has(.accountModal) {
     padding: 12px;
   }
 }
+
+.etsySetup, .etsySaved {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #f5f9f6;
+}
+.etsySetup p, .etsySetup .copyBox { margin: 0; }
+.etsySetup strong:not(:first-child) { margin-top: 6px; }
+.etsySetup label { display: grid; gap: 5px; font-size: 13px; }
+.etsySetup input { width: 100%; min-width: 0; background: white; }
+.etsySetup code { overflow-wrap: anywhere; user-select: all; }
+.etsySetup a, .etsySaved span { color: var(--green); font-weight: 650; }
+.etsySaved span { display: flex; align-items: center; gap: 6px; }
+.etsySaved { grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); align-items: center; font-size: 13px; }

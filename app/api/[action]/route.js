@@ -1,3 +1,9 @@
+import {
+  input as etsyInput,
+  beginSetup,
+  finishSetup,
+  savedApp,
+} from "../../../lib/etsy-app";
 import { uploadError } from "../../../lib/upload-error";
 import { bulkAction, ingest } from "../../../lib/bulk-server";
 import {
@@ -159,15 +165,22 @@ export async function GET(r, { params }) {
       if (!auth || !p.get("code")) return redirect("failed");
       try {
         return await exclusive(db, owner, async () => {
-          const t = await token({
-            grant_type: "authorization_code",
-            redirect_uri: callback,
-            code: p.get("code"),
-            code_verifier: auth.verifier,
-          });
-          const account = await discover(t.access);
+          const ctx = await workspace(db, owner);
+          const { app, verifier, custom } = finishSetup(auth, ctx);
+          const t = await token(
+            {
+              grant_type: "authorization_code",
+              redirect_uri: callback,
+              code: p.get("code"),
+              code_verifier: verifier,
+            },
+            app,
+          );
+          const account = await discover(t.access, app);
+          if (ctx.connected && ctx.shop.id !== account.id)
+            return redirect("mismatch");
           if (!(await signin(db, r))) return redirect("failed");
-          await link(db, owner, account, t);
+          await link(db, owner, account, t, custom ? app : undefined);
           return redirect("linked");
         });
       } catch {
@@ -212,7 +225,8 @@ export async function GET(r, { params }) {
       shop: ctx.shop,
       ai: !!e.GEMINI_API_KEY,
       connected: ctx.connected,
-      configured: configured(),
+      configured: !!ctx.custom || configured(),
+      savedApp: !!ctx.custom,
       callback,
       gated: true,
       config: configSummary(status),
@@ -368,6 +382,7 @@ export async function POST(r, { params }) {
     const { owner } = user;
     if (action === "session") return json({ ok: true });
     if (action === "logout") {
+      await db.collection("oauth").deleteMany({ owner, session: user.session });
       await db.collection("sessions").deleteOne({ _id: user.session, owner });
       return cookie(json({}), "folio", "", 0);
     }
@@ -391,27 +406,54 @@ export async function POST(r, { params }) {
     }
     if (!(await limit(db, "actions:" + owner, 200, 60)))
       return fail("Too many actions. Try again in a minute.", 429);
-    if (action === "categories" && configured())
-      return json({ options: await categories() });
-    if (action === "connect" && configured()) {
+    if (action === "categories") {
+      const ctx = await currentWorkspace();
+      if (!ctx.custom && !configured()) return fail("Set up Etsy first.");
+      return json({ options: await categories(savedApp(owner, ctx)) });
+    }
+    if (action === "connect") {
       if (!origin.startsWith("https://")) return fail("Etsy requires HTTPS.");
-      const nonce = random(),
-        state = random(),
-        verifier = random();
-      await db.collection("oauth").insertOne({
-        _id: hash(nonce),
-        owner,
-        session: user.session,
-        state,
-        verifier,
-        expires: later(600),
+      if (length > 2048 || !(await limit(db, "connect:" + owner, 10, 600)))
+        return fail("Check the form or try again in a few minutes.", 429);
+      const body = await r.json();
+      const parsed = etsyInput.safeParse(body);
+      const reuse =
+        body && body.constructor === Object && !Object.keys(body).length;
+      if (!reuse && (!parsed.success || parsed.data.key === parsed.data.secret))
+        return fail("Check your Etsy keystring and shared secret.");
+      const credentials = reuse ? undefined : parsed.data;
+      return await exclusive(db, owner, async () => {
+        const ctx = await currentWorkspace();
+        if (!credentials && !ctx.custom && !configured())
+          return fail("Enter your Etsy app credentials first.");
+        const nonce = random(),
+          state = random(),
+          verifier = random();
+        const auth = {
+          _id: hash(nonce),
+          owner,
+          session: user.session,
+          state,
+          expires: later(600),
+        };
+        beginSetup(auth, ctx, credentials, verifier);
+        await db
+          .collection("oauth")
+          .deleteMany({ owner, session: user.session });
+        await db.collection("oauth").insertOne(auth);
+        return cookie(
+          json({
+            url: authorize(
+              state,
+              verifier,
+              credentials || savedApp(owner, ctx),
+            ),
+          }),
+          "oauth",
+          nonce,
+          600,
+        );
       });
-      return cookie(
-        json({ url: authorize(state, verifier) }),
-        "oauth",
-        nonce,
-        600,
-      );
     }
     async function currentWorkspace() {
       const ctx = await workspace(db, owner);
@@ -422,10 +464,10 @@ export async function POST(r, { params }) {
       return ctx;
     }
     if (action === "sales") {
-      const { account, access } = await exclusive(db, owner, async () =>
+      const { account, access, client } = await exclusive(db, owner, async () =>
         verify(db, owner, await currentWorkspace()),
       );
-      return json(await sales(access, account));
+      return json(await sales(access, account, client));
     }
     const body = action === "upload" ? null : await r.json();
     return await exclusive(db, owner, async () => {
@@ -458,13 +500,14 @@ export async function POST(r, { params }) {
         return json({ ok: true });
       }
       if (action === "disconnect") {
+        await db.collection("oauth").deleteMany({ owner });
         await db.collection("accounts").deleteOne({ _id: owner });
         await audit(db, owner, action);
         return json({});
       }
       if (["verify", "defaults"].includes(action)) {
-        const { account, access } = await verify(db, owner, ctx);
-        const options = await choices(access, account.id);
+        const { account, access, client } = await verify(db, owner, ctx);
+        const options = await choices(access, account.id, client);
         if (action === "defaults") {
           const values = validateDefaults(body, options, account.id);
           if (
@@ -541,7 +584,7 @@ export async function POST(r, { params }) {
           return fail("Duplicate product in bulk studio.");
       const stage = stageFor(r, db, owner);
       await stage("Verifying Etsy shop and owner");
-      const { account, access } = await verify(db, owner, ctx);
+      const { account, access, client } = await verify(db, owner, ctx);
       if (
         !account.active ||
         JSON.stringify(ctx.shop) !== JSON.stringify(row.shop) ||
@@ -566,6 +609,7 @@ export async function POST(r, { params }) {
             await items.change(row, row.rev);
           },
           stage,
+          client,
         );
         row.status = "published";
       } catch {

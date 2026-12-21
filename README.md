@@ -101,9 +101,15 @@ Set GEMINI_API_KEY and an available multimodal GEMINI_MODEL. Restart npm start a
 
 ## Connect your Etsy shop
 
+### Private shop connection
+
+The wizard is for the owner of a registered shop on a trusted HTTPS installation. Restrict access to your deployment. Never enter shop credentials into a studio operated by someone you do not trust. Keep request bodies, authorization headers and callback query strings out of logging and monitoring systems. The OAuth client ID is public. Never paste the shared secret in that field.
+
+Folio uses APP_KEY to encrypt pending credentials and the PKCE verifier for a single ten-minute OAuth attempt. Abandoned records expire via MongoDB TTL. After shop verification, the encrypted account contains the app credentials and OAuth tokens. Existing sessions verify the linked shop and refresh expiring access tokens on use. Revoked access requires reconnecting. Disconnect deletes the current account record and pending attempts. It does not remove server environment variables or revoke the grant at Etsy.
+
 For a multi-seller rollout, obtain [Etsy Commercial Access](https://developers.etsy.com/documentation/) before connecting other sellers. Register your app at https://www.etsy.com/developers . Review https://developers.etsy.com/documentation/essentials/authentication/ and https://developers.etsy.com/documentation/tutorials/listings/ .
 
-1. Keep ETSY_LIVE=false during setup. Set ETSY_KEY (keystring) and ETSY_SECRET. Gemini settings are optional. Remove legacy shop and profile variables from your private environment. They are no longer used.
+1. Keep ETSY_LIVE=false during setup. Leave ETSY_KEY and ETSY_SECRET blank to use the signed-in setup wizard. Existing server credentials still work as a fallback. Gemini settings are optional. Remove legacy shop and profile variables from your private environment. They are no longer used.
 2. Set APP_ORIGIN without a trailing slash. Register the exact APP_ORIGIN followed by /api/callback in Etsy. For HTTPS use a trusted local TLS reverse proxy to 127.0.0.1:3000 that preserves Host and Origin. For example use Caddy with a locally trusted certificate and the following Caddyfile, APP_ORIGIN=https://localhost and callback https://localhost/api/callback. Keep access private.
 
        https://localhost {
@@ -112,7 +118,7 @@ For a multi-seller rollout, obtain [Etsy Commercial Access](https://developers.e
            reverse_proxy 127.0.0.1:3000
        }
 
-3. Restart, open the configured origin, then sign in with the studio credentials and click Connect Etsy. Sign in on Etsy and allow access. Existing users should reconnect once for shop permissions. The app uses OAuth PKCE and listings_r / listings_w / transactions_r / shops_r. Confirm the automatically detected owner, shop and currency. Select shipping, processing, a return policy where required, and an optional default jewellery category. Click Save as default. Choices are saved in the seller workspace. Manage account → Refresh reloads Etsy options. If a profile is missing, create it in Etsy Shop Manager. Saving changes resets approval for affected editable drafts in this currency and preserves explicit categories. Published listings are untouched. Reconnect if you rotate the Etsy secret or change shops.
+3. Restart, open the configured origin, then sign in with the studio credentials and click Connect Etsy. Copy the HTTPS callback into the Etsy app once. Enter its keystring and shared secret in their separate fields and select Continue to Etsy. Sign in on Etsy and allow access. Existing users should reconnect once for shop permissions. The app uses OAuth PKCE and listings_r / listings_w / transactions_r / shops_r. Confirm the automatically detected owner, shop and currency. Select shipping, processing, a return policy where required, and an optional default jewellery category. Click Save as default. Choices are saved in the seller workspace. Manage account → Refresh reloads Etsy options. If a profile is missing, create it in Etsy Shop Manager. Saving changes resets approval for affected editable drafts in this currency and preserves explicit categories. Published listings are untouched. Use new credentials to rotate a secret for the same shop. Disconnect before switching shops.
 4. When ready for paid listings, set ETSY_LIVE=true and restart. Import a new product with demo false. Review the shop, currency, shipping, processing, facts, category and price before approval and again before confirming. A live confirmation creates an Etsy draft, uploads the images, then requests activation. Standard Etsy listing fees apply. Check https://www.etsy.com/legal/fees/ for current charges.
 5. If Check Etsy or Publishing persists after interruption, inspect Etsy Shop Manager, including drafts, before doing anything else. The app deliberately locks uncertain records. Finish or reconcile the draft directly on Etsy. Never blindly retry or delete the database to bypass this lock.
 

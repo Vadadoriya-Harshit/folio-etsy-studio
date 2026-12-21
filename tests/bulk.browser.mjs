@@ -120,6 +120,7 @@ try {
   await click("Bulk edit");
   await page.locator("dialog .bfields input").fill("45");
   await click("Confirm · Update selected rows");
+  await page.getByText("105 product(s) · changes saved", { exact: true }).waitFor();
   await page.locator(".bulkDialog").waitFor({ state: "hidden" });
   assert.equal(
     await page.getByLabel("Price 105", { exact: true }).inputValue(),
