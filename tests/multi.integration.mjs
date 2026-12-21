@@ -73,7 +73,9 @@ async function create() {
   assert.equal(data.seller.email, email);
   await api("login", creds, 401);
   const check = client();
-  await check("login", { email, password: "wrong-wrong-wrong" }, 401);
+  const rejected = await check("login", { email, password: "wrong-wrong-wrong" }, 401);
+  assert.match(rejected.error, /studio password/);
+  assert.doesNotMatch(rejected.error, /choose Sign in|recovery key/i);
   assert.deepEqual(await check("login", { email, password }), {});
   await check("otp", { code }, 401);
   await check("otp", { code: otp.generate({ timestamp: Date.now() + 30000 }) });
@@ -102,14 +104,14 @@ try {
     { code: new TOTP({ secret: Secret.fromBase32(second.secret) }).generate() },
     401,
   );
-  await competing("login", creds, 401);
+  assert.match((await competing("login", creds, 401)).error, /choose Sign in/);
   const reset = {
     email,
     kind: "reset",
     password: random(),
     recoveryKey: enrol.recoveryKey,
   };
-  await recovery("login", { ...reset, recoveryKey: undefined }, 401);
+  assert.match((await recovery("login", { ...reset, recoveryKey: undefined }, 401)).error, /recovery key/);
   const replacement = await recovery("login", reset);
   assert.ok(
     replacement.recoveryKey && replacement.recoveryKey !== enrol.recoveryKey,

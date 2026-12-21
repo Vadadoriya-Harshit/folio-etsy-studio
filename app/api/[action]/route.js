@@ -39,7 +39,7 @@ import {
   exclusive,
   audit,
 } from "../../../lib/store";
-import { session, begin, finish } from "../../../lib/auth";
+import { session, begin, finish, LoginThrottled, LoginBusy } from "../../../lib/auth";
 import {
   workspace,
   link,
@@ -350,12 +350,20 @@ export async function POST(r, { params }) {
   try {
     const db = await database();
     if (action === "login") {
-      const result = await begin(db, await r.json());
-      if (!result)
+      const input = await r.json();
+      const result = await begin(db, input);
+      if (!result) {
+        if (input.kind === "signup")
+          return fail("Couldn’t create an account. If you already registered, choose Sign in.", 401);
+        if (input.kind === "reset")
+          return fail("Check your Folio email and most recent recovery key.", 401);
+        if (input.invite)
+          return fail("This invitation is invalid or expired. Request a new one.", 401);
         return fail(
-          "Check your sign-in details or recovery key. If you already have an account, choose Sign in.",
+          "Couldn’t sign in. Check your Folio email and studio password, or use Forgot password.",
           401,
         );
+      }
       const { challenge, ...details } = result;
       return cookie(json(details), "challenge", challenge, 300);
     }
@@ -637,6 +645,10 @@ export async function POST(r, { params }) {
       );
       return fail(message + " (" + stageName + ")", status);
     }
+    if (err instanceof LoginThrottled)
+      return fail("Too many attempts. Wait 10 minutes before trying again.", 429);
+    if (err instanceof LoginBusy)
+      return fail("Sign-in is busy. Try again in a few seconds.", 503);
     if (err.name === "ZodError" || err instanceof SyntaxError)
       return fail("Check the required fields and try again.");
     if (
