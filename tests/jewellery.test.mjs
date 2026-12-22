@@ -54,7 +54,7 @@ test("Publish requires matching Etsy inventory before activation", async (t) => 
   let ok = false,
     steps = [];
   t.mock.method(globalThis, "fetch", async (url, opts) => {
-    steps.push(opts.method);
+    if (opts.method) steps.push(opts.method); // writes only; property lookup is a read
     if (opts.method === "PUT") {
       assert.ok(url.endsWith("/listings/42/inventory"));
       return Response.json(ok ? JSON.parse(opts.body) : { products: [] });

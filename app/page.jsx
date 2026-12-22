@@ -1,6 +1,8 @@
 "use client";
 import EtsySetup from "./etsy-setup";
 import Bulk from "./bulk";
+import Orders from "./orders";
+import CategorySelect from "./category-select";
 import SignIn from "./signin";
 import { createPreviewSession } from "../lib/preview";
 
@@ -568,6 +570,7 @@ export default function Page() {
         </nav>
       </header>
       <main>
+        {!data.preview && data.shop.id && <Orders key={data.shop.id} api={api} />}
         {!data.preview&&<div hidden={single}><Bulk key={data.seller.id+":"+data.shop.id} api={api} data={data} account={account} options={profiles} settingsOpen={()=>show("settings")}/></div>}
         <div hidden={!single&&!data.preview}>
         <div className="row heading" inert={!!busy}>
@@ -948,7 +951,16 @@ export default function Page() {
                         <div className="actions">
                           {["price", "quantity", "taxonomy_id"].map((k) => (
                             <label key={k}>
-                              {k === "taxonomy_id" ? "Category ID" : k}
+                              {k === "taxonomy_id" ? "Etsy category" : k}
+                              {k === "taxonomy_id" && profiles?.category?.length ? (
+                                <CategorySelect
+                                  required
+                                  name={k}
+                                  list={profiles.category}
+                                  value={row[k]}
+                                  defaultValue={String(row[k] || "")}
+                                />
+                              ) : (
                               <input
                                 required
                                 type="number"
@@ -964,6 +976,7 @@ export default function Page() {
                                 name={k}
                                 defaultValue={row[k]}
                               />
+                              )}
                             </label>
                           ))}
                         </div>

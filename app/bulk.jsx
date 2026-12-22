@@ -34,7 +34,11 @@ import {
   settings,
 } from "../lib/batch";
 import { collect, dropped } from "../lib/folders";
+import { bands, metals, stones, lowest } from "../lib/pricing.js";
+import CategorySelect from "./category-select";
+import { analyse, ringSizes, metalColors } from "../lib/analyse.js";
 import "./bulk.css";
+import "./theme.css";
 const labels = {
   type: "Product type",
   category: "Etsy category",
@@ -252,6 +256,85 @@ function Fields({ d, patch, options, keys = masterKeys, disabled = false }) {
             { template: 2000, description: 9000, alt: 5500, facts: 2000 }[k] ||
             500,
         };
+        if (k === "chart") {
+          const list = d.chart && d.chart !== "auto" ? d.chart.split(",") : [];
+          const band = Object.keys(bands).find((b) => bands[b][1] === d.chart);
+          const put = (chart) =>
+            patch({
+              chart,
+              ...(lowest(chart) ? { price: lowest(chart), sizes: "", colors: "" } : {}),
+            });
+          return (
+            <div key={k} className="bfull">
+              <label>
+                <span>Price preset (Metal × Stone)</span>
+                <select
+                  disabled={disabled}
+                  value={band || (list.length ? "custom" : d.chart || "")}
+                  onChange={(e) => put(bands[e.target.value]?.[1] || e.target.value)}
+                >
+                  <option value="">Off · single price</option>
+                  <option value="auto">Auto from folder name</option>
+                  {Object.entries(bands).map(([id, [name]]) => (
+                    <option key={id} value={id}>{name}</option>
+                  ))}
+                  {list.length > 0 && !band && <option value="custom">Edited rates</option>}
+                </select>
+              </label>
+              {list.length > 0 && (
+                <div className="bchart">
+                  {list.map((v, i) => (
+                    <label key={i}>
+                      <small>{metals[Math.floor(i / 3)]} · {stones[i % 3]}</small>
+                      <input
+                        type="number"
+                        min="1"
+                        disabled={disabled}
+                        value={v}
+                        onChange={(e) => put(list.map((x, j) => (j === i ? e.target.value : x)).join(","))}
+                      />
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        }
+        if (k === "sizes" || k === "colors") {
+          const all = k === "sizes" ? ringSizes : metalColors;
+          const on = d[k].split(",").map((x) => x.trim()).filter(Boolean);
+          const put = (list) => patch({ [k]: list.join(", ") });
+          return (
+            <details key={k} className="bfull">
+              <summary>
+                {k === "sizes" ? "Ring sizes (US)" : "Metal colours"} · {on.length} on
+              </summary>
+              {d.chart ? (
+                <p>Off while a price preset is used: Metal and Stone take both Etsy option slots.</p>
+              ) : (
+                <div className="bswitches">
+                  <button type="button" disabled={disabled} onClick={() => put(on.length ? [] : all)}>
+                    {on.length ? "Turn all off" : "Turn all on"}
+                  </button>
+                  {[...all, ...on.filter((x) => !all.includes(x))].map((v) => (
+                    <label key={v}>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        disabled={disabled}
+                        checked={on.includes(v)}
+                        onChange={(e) =>
+                          put(e.target.checked ? [...on, v] : on.filter((x) => x !== v))
+                        }
+                      />
+                      {v}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </details>
+          );
+        }
         return (
           <label key={k} className={multi ? "bfull" : ""}>
             <span>
@@ -269,7 +352,9 @@ function Fields({ d, patch, options, keys = masterKeys, disabled = false }) {
               {label(k)}
             </span>
             {(!toggle || toggles[k] || d[k]) &&
-              (list ? (
+              (k === "category" && options?.category?.length ? (
+                <CategorySelect {...props} list={options.category} />
+              ) : list ? (
                 <select {...props}>
                   <option value="">Select…</option>
                   {list.map(([id, n]) => (
@@ -533,6 +618,19 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     last = useRef(null),
     saved = useRef(new Map());
   const call = (body) => api("bulk", body);
+  const search = useRef();
+  useEffect(() => {
+    const keys = (e) => {
+      if (e.target.closest("input, textarea, select, dialog")) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        search.current?.focus();
+      }
+      if (e.key === "Escape") select([]);
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, []);
   useEffect(() => {
     setMaster((m) => ({
       ...m,
@@ -679,7 +777,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         .filter((r) =>
           op === "approve"
             ? r.state === "draft" && r.result.group === "Ready"
-            : op === "publish"
+            : op === "publish" || op === "draft"
               ? r.state === "approved"
               : editable(r) && (op === "delete" || r.keys.length),
         ),
@@ -758,7 +856,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         while (queue.length && !paused.current) {
           const p = queue.shift();
           const body = new FormData();
-          body.append("settings", JSON.stringify(master));
+          body.append("settings", JSON.stringify(analyse(master, p.path, options?.category)));
           body.append("path", p.path);
           body.append("batch", batch);
           if (p.error) body.append("error", p.error);
@@ -878,6 +976,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     approve: "Approve listings",
     publish: data.live ? "Publish on Etsy" : "Simulate publishing",
     delete: "Remove products",
+    draft: "Save as Etsy draft",
     rewrite: "Rewrite with AI",
     csv: "Import CSV changes",
     edit: "Update selected rows",
@@ -949,6 +1048,20 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             }}
           >
             + New batch
+          </button>
+          <button
+            disabled={disabled || !!upload || !rows.length}
+            onClick={() => {
+              if (!window.confirm("Delete all unpublished products in this batch? You can then upload the folder again.")) return;
+              run(async () => {
+                const v = await call({ op: "drop", batch, confirm: true });
+                select([]);
+                await refresh();
+                tell(v.removed + " deleted · upload the folder again");
+              });
+            }}
+          >
+            <Trash2 /> Delete upload
           </button>
           <button
             className="primary"
@@ -1166,7 +1279,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             <label className="bsearch">
               <Search />
               <input
-                placeholder="Search products or SKU"
+                ref={search}
+                placeholder="Search products or SKU ( / )"
                 value={q}
                 onChange={(e) => query(e.target.value)}
               />
@@ -1198,6 +1312,18 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               </button>
             ))}
           </div>
+          <button
+            disabled={!visible.some((r) => r.result.group === "Ready" && r.state === "draft")}
+            onClick={() =>
+              select(
+                visible
+                  .filter((r) => r.result.group === "Ready" && r.state === "draft")
+                  .map((r) => r._id),
+              )
+            }
+          >
+            Select ready drafts
+          </button>
           <small>
             {selected.length} selected · {visible.length} shown
           </small>
@@ -1221,6 +1347,19 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             <button disabled={chosen.length < 2} onClick={() => ask("copy")}>
               <Copy /> Copy settings
             </button>
+            <button
+              disabled={disabled || selected.length > 25}
+              title="Up to 25 products at a time"
+              onClick={() =>
+                run(async () => {
+                  const v = await call({ op: "market", ids: selected });
+                  await refresh();
+                  tell("Market tags added to " + v.done + " · review before approving");
+                })
+              }
+            >
+              <Search /> Market tags
+            </button>
             <button disabled={!data.ai} onClick={() => ask("rewrite")}>
               <Sparkles /> Rewrite
             </button>
@@ -1230,6 +1369,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             <button className="primary" onClick={() => ask("approve")}>
               <Check /> Approve
             </button>
+            {data.live && (
+              <button onClick={() => ask("draft")}>Save as Etsy draft</button>
+            )}
             <button className="primary" onClick={() => ask("publish")}>
               {data.live ? "Publish" : "Simulate"}
               <ArrowRight />
@@ -1319,6 +1461,16 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                   </td>
                   {grid.map((k, j) => (
                     <td key={k}>
+                      {k === "category" && options?.category?.length ? (
+                        <CategorySelect
+                          data-cell={i + "-" + j}
+                          aria-label={label(k) + " " + (i + 1)}
+                          list={options.category}
+                          value={r.d[k]}
+                          disabled={!editable(r) || !r.keys.length || busy}
+                          onChange={(e) => inline(r, k, e.target.value)}
+                        />
+                      ) : (
                       <input
                         data-cell={i + "-" + j}
                         aria-label={label(k) + " " + (i + 1)}
@@ -1350,6 +1502,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                             ?.focus();
                         }}
                       />
+                      )}
                     </td>
                   ))}
                   <td>
@@ -1563,6 +1716,12 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 : "This is a local simulation. No listings will be sent to Etsy."}
             </p>
           )}
+          {modal === "draft" && (
+            <p>
+              This creates drafts in Etsy shop #{account?.id}. They are not live and no
+              listing fee is charged now. Check and publish them in Shop Manager.
+            </p>
+          )}
           {modal === "delete" && (
             <p>Remove the selected drafts and their photos permanently?</p>
           )}
@@ -1588,7 +1747,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 busy ||
                 (modal === "copy" && targets.length < 2) ||
                 (data.live &&
-                  ["publish", "approve"].includes(modal) &&
+                  ["publish", "approve", "draft"].includes(modal) &&
                   !account)
               }
               onClick={() =>
@@ -1609,6 +1768,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                         .map((r) => ({ ...r, d: { ...r.d, ...patch } })),
                     );
                   }
+                  if (modal === "draft")
+                    return change("publish", targets, { draft: true });
                   return change(modal, targets);
                 })
               }

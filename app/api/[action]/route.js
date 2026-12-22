@@ -13,6 +13,7 @@ import {
   validateDefaults,
 } from "../../../lib/shop";
 import { sales } from "../../../lib/sales";
+import { orders } from "../../../lib/orders";
 import { z } from "zod";
 import { variants, styles } from "../../../lib/jewellery";
 
@@ -470,6 +471,12 @@ export async function POST(r, { params }) {
           "Etsy shop changed. Reload the studio and review the destination.",
         );
       return ctx;
+    }
+    if (action === "orders") {
+      const { account, access, client } = await exclusive(db, owner, async () =>
+        verify(db, owner, await currentWorkspace()),
+      );
+      return json(await orders(access, account, client, await r.json()));
     }
     if (action === "sales") {
       const { account, access, client } = await exclusive(db, owner, async () =>

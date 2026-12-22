@@ -1,0 +1,19 @@
+/* Modern layer: theme switching, sticky bars, touch targets */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+button { border-radius: 999px; }
+button:active:not(:disabled) { transform: scale(.97); }
+button:disabled { cursor: not-allowed; }
+.bscroll { max-height: 70vh; overflow: auto; }
+.bscroll thead th { position: sticky; top: 0; z-index: 2; background: light-dark(#fff, #151a18); }
+.bselection { position: sticky; top: 8px; z-index: 5; padding: 10px; border-radius: 16px; background: light-dark(#e8f1ea, #1d2b25); }
+.themeToggle { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 20; box-shadow: 0 4px 16px #0003; }
+@media (max-width: 700px) { button, input, select { min-height: 44px; } .bfilters { flex-wrap: nowrap; overflow-x: auto; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.bchart { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.bchart input { width: 100%; }
+.orders { margin: 16px 0; } .orders summary { font-weight: 700; cursor: pointer; padding: 10px 0; } .orders article { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 10px; } .orders .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.bswitches { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
+.bswitches label { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+.bswitches input { width: auto; min-height: 0; }
