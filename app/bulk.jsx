@@ -618,7 +618,10 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     last = useRef(null),
     saved = useRef(new Map());
   const call = (body) => api("bulk", body);
+  const [pledge, setPledge] = useState([false, false, false]);
   const search = useRef();
+  // the safety checklist starts unticked every time a send window opens
+  useEffect(() => setPledge([false, false, false]), [modal]);
   useEffect(() => {
     const keys = (e) => {
       if (e.target.closest("input, textarea, select, dialog")) return;
@@ -1020,9 +1023,12 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               : "Private workspace"}{" "}
             · {data.seller.email}
           </small>
-          <h1>Bulk listing studio</h1>
+          <h1>Your products</h1>
         </div>
         <div className="btools">
+          <details className="bmore">
+            <summary>More</summary>
+            <div className="bmenu">
           <select
             aria-label="Batch"
             disabled={disabled || !!upload}
@@ -1063,6 +1069,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           >
             <Trash2 /> Delete upload
           </button>
+            </div>
+          </details>
           <button
             className="primary"
             disabled={disabled}
@@ -1072,7 +1080,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               show("master");
             }}
           >
-            <SlidersHorizontal /> Master settings
+            <SlidersHorizontal /> Default settings
           </button>
         </div>
       </div>
@@ -1120,7 +1128,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         </Dialog>
       )}
       <div className="bsteps">
-        {["Upload", "Auto generate", "Bulk edit", "Review", "Publish"].map(
+        {["Add photos", "Write text", "Edit", "Check", "Send to Etsy"].map(
           (s, i) => (
             <span key={s} className={i === step ? "bnow" : ""}>
               <b>{i < step ? <Check /> : "0" + (i + 1)}</b>
@@ -1157,30 +1165,13 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                   : "Reading folders…"
                 : previewOnly
                   ? "Preview folders or a ZIP"
-                  : "Drop product folders or a ZIP"}
+                  : "Drop your product folders here"}
             </h3>
             <p>
               {upload
                 ? upload.path || "Preparing your images…"
-                : "One folder per product · 1–10 photos · No JSON needed"}
+                : "One folder per product · 1 to 10 photos · put the weight in the folder name, like Ring 6-7gm"}
             </p>
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                marginTop: 10,
-                textTransform: "none",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={previewOnly}
-                onChange={(e) => previewMode(e.target.checked)}
-                disabled={!!upload}
-              />
-              Preview only · no upload
-            </label>
             {upload && <progress value={upload.done} max={upload.total || 1} />}
           </div>
           <div className="btools">
@@ -1270,7 +1261,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       <div className="bsheet">
         <div className="bline bpad">
           <div className="btools">
-            <h3>Listing sheet</h3>
+            <h3>Products</h3>
             <small role="status">
               {busy ? "Working…" : message || "Auto-save on"}
             </small>
@@ -1285,6 +1276,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 onChange={(e) => query(e.target.value)}
               />
             </label>
+            <details className="bmore">
+              <summary>More</summary>
+              <div className="bmenu">
             <button
               title="Refresh"
               aria-label="Refresh batch"
@@ -1298,6 +1292,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             <button disabled={!rows.length || disabled} onClick={exportCSV}>
               <Download /> Export
             </button>
+              </div>
+            </details>
           </div>
         </div>
         <div className="bline bpad">
@@ -1334,6 +1330,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               <X />
               Clear
             </button>
+            <details className="bmore">
+              <summary>More</summary>
+              <div className="bmenu">
             <button
               disabled={!rowsEditable}
               onClick={() => {
@@ -1343,9 +1342,23 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             >
               Bulk edit
             </button>
-            <button onClick={() => ask("apply")}>Apply master</button>
+            <button onClick={() => ask("apply")}>Apply default settings</button>
             <button disabled={chosen.length < 2} onClick={() => ask("copy")}>
               <Copy /> Copy settings
+            </button>
+            <button
+              disabled={disabled}
+              onClick={() => {
+                if (!window.confirm("I confirm these photos are my own, and if AI tools were used I will say so in the description."))
+                  return;
+                run(async () => {
+                  await call({ op: "photoOk", ids: selected });
+                  await refresh();
+                  tell("Photos confirmed for " + selected.length);
+                });
+              }}
+            >
+              Photos are mine
             </button>
             <button
               disabled={disabled || selected.length > 25}
@@ -1366,16 +1379,25 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             <button onClick={() => ask("delete")} aria-label="Remove selected">
               <Trash2 />
             </button>
+              </div>
+            </details>
             <button className="primary" onClick={() => ask("approve")}>
               <Check /> Approve
             </button>
-            {data.live && (
-              <button onClick={() => ask("draft")}>Save as Etsy draft</button>
+            {data.live ? (
+              <>
+                <button className="primary" onClick={() => ask("draft")}>
+                  Save as Etsy draft
+                </button>
+                <button onClick={() => ask("publish")}>
+                  Send live <ArrowRight />
+                </button>
+              </>
+            ) : (
+              <button className="primary" onClick={() => ask("publish")}>
+                Test run (not sent) <ArrowRight />
+              </button>
             )}
-            <button className="primary" onClick={() => ask("publish")}>
-              {data.live ? "Publish" : "Simulate"}
-              <ArrowRight />
-            </button>
           </div>
         )}
         <div className="bscroll">
@@ -1722,6 +1744,25 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               listing fee is charged now. Check and publish them in Shop Manager.
             </p>
           )}
+          {data.live && ["draft", "publish"].includes(modal) && (
+            <div className="pledge">
+              <b>Before you send, please confirm:</b>
+              {[
+                "The photos are my own, or I have the right to use them.",
+                "I made these items, or the people who make them are added as production partners in my Etsy shop.",
+                "I read every title and description. If AI helped with the text or the pictures, I have said so where Etsy asks.",
+              ].map((t, i) => (
+                <label key={i}>
+                  <input
+                    type="checkbox"
+                    checked={pledge[i]}
+                    onChange={(e) => setPledge(pledge.map((v, j) => (j === i ? e.target.checked : v)))}
+                  />
+                  {t}
+                </label>
+              ))}
+            </div>
+          )}
           {modal === "delete" && (
             <p>Remove the selected drafts and their photos permanently?</p>
           )}
@@ -1748,7 +1789,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 (modal === "copy" && targets.length < 2) ||
                 (data.live &&
                   ["publish", "approve", "draft"].includes(modal) &&
-                  !account)
+                  !account) ||
+                (data.live && ["draft", "publish"].includes(modal) && !pledge.every(Boolean))
               }
               onClick={() =>
                 run(async () => {

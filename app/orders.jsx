@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const text = (o, withAddress) =>
   [
@@ -11,7 +11,7 @@ const text = (o, withAddress) =>
 // quote cells and stop spreadsheet formulas
 const cell = (v) => '"' + String(v).replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""') + '"';
 
-export default function Orders({ api }) {
+export default function Orders({ api, visible }) {
   const [list, setList] = useState(null),
     [status, tell] = useState(""),
     [busy, wait] = useState(false),
@@ -31,7 +31,7 @@ export default function Orders({ api }) {
     run(async () => {
       const v = await api("orders", { op: "list" });
       setList(v.orders);
-      tell(v.orders.length + " orders to ship" + (v.more ? " (latest 100)" : ""));
+      tell(v.orders.length === 1 ? "1 order to ship" : v.orders.length + " orders to ship" + (v.more ? " (latest 100)" : ""));
     });
   const ship = (o) => {
     const f = { carrier: "usps", tracking: "", ...form[o.id] };
@@ -53,9 +53,13 @@ export default function Orders({ api }) {
     a.click();
     URL.revokeObjectURL(a.href);
   };
+  useEffect(() => {
+    if (visible && !list && !busy) load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
   return (
-    <details className="orders" onToggle={(e) => e.target.open && !list && !busy && load()}>
-      <summary>Orders &amp; shipping</summary>
+    <section className="orders">
+      <h1>Orders to ship</h1>
       <div className="actions">
         <button onClick={load} disabled={busy}>Refresh</button>
         <button onClick={download} disabled={!list?.length}>Download CSV</button>
@@ -82,6 +86,6 @@ export default function Orders({ api }) {
           </div>
         </article>
       ))}
-    </details>
+    </section>
   );
 }

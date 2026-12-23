@@ -17,3 +17,31 @@ button:disabled { cursor: not-allowed; }
 .bswitches { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
 .bswitches label { display: flex; flex-direction: row; align-items: center; gap: 6px; }
 .bswitches input { width: auto; min-height: 0; }
+
+.bmore { position: relative; }
+.bmore > summary { list-style: none; cursor: pointer; padding: 8px 14px; border: 1px solid var(--line, #c9d3cd); border-radius: 999px; font-weight: 600; }
+.bmore > summary::-webkit-details-marker { display: none; }
+.bmore .bmenu { position: absolute; z-index: 30; right: 0; top: calc(100% + 6px); display: grid; gap: 6px; min-width: 220px; padding: 10px; border-radius: 14px; background: light-dark(#fff, #1a201d); border: 1px solid light-dark(#c9d3cd, #33403a); box-shadow: 0 8px 28px #0003; }
+.bmore .bmenu button, .bmore .bmenu select { width: 100%; justify-content: flex-start; text-align: left; }
+.navlink { background: none; border: 0; text-decoration: underline; cursor: pointer; font: inherit; color: inherit; opacity: .8; }
+.pledge { display: grid; gap: 10px; margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: light-dark(#fff4e0, #3a2e14); border-left: 4px solid #e08a00; }
+.pledge label { display: flex; gap: 10px; align-items: flex-start; text-transform: none; }
+.pledge input { width: auto; min-height: 0; margin-top: 4px; }
+.helpPage { max-width: 760px; margin: 24px auto; }
+.helpSteps { display: grid; gap: 12px; padding-left: 22px; }
+.helpSteps li { padding-left: 4px; }
+.helpSteps b { display: block; }
+.helpRules li { margin: 6px 0; }
+.helpNote { opacity: .75; font-size: .9em; }
+.orders h1 { margin: 12px 0; }
+
+.bselection .bmore .bmenu, .bhead .bmore .bmenu { left: 0; right: auto; }
+.bsheet .bmore .bmenu { right: 0; left: auto; }
+.orders, .helpPage { padding: 24px 28px; }
+.orders > .actions { margin-bottom: 8px; }
+@media (max-width: 700px) {
+  .orders, .helpPage { padding: 16px; }
+  .bmore .bmenu { min-width: 190px; max-width: calc(100vw - 48px); }
+}
+
+.bsheet .bselection .bmore .bmenu { left: 0; right: auto; }

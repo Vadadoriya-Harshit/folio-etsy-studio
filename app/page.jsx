@@ -2,6 +2,7 @@
 import EtsySetup from "./etsy-setup";
 import Bulk from "./bulk";
 import Orders from "./orders";
+import Help from "./help";
 import CategorySelect from "./category-select";
 import SignIn from "./signin";
 import { createPreviewSession } from "../lib/preview";
@@ -123,7 +124,9 @@ function Logo() {
   );
 }
 export default function Page() {
-  const [single,setSingle]=useState(false);
+  const [view,setView]=useState("products");
+  const single=view==="single";
+  const setSingle=(b)=>setView(b?"single":"products");
   const [invite, setInvite] = useState(""),
     [startup, setStartup] = useState(null),
     [data, set] = useState(null),
@@ -503,9 +506,12 @@ export default function Page() {
         <nav>
           <Logo />
           <span className="divider" />
-          {!data.preview&&<><button className="modeSwitch" aria-pressed={!single} onClick={()=>setSingle(false)}>Bulk studio</button>
-          <button className="modeSwitch" aria-pressed={single} onClick={()=>setSingle(true)}>Single listings</button></>}
+          {!data.preview&&<>
+            <button className="modeSwitch" aria-pressed={view==="products"} onClick={()=>setView("products")}>Products</button>
+            {data.shop.id&&<button className="modeSwitch" aria-pressed={view==="orders"} onClick={()=>setView("orders")}>Orders</button>}
+            <button className="modeSwitch" aria-pressed={view==="help"} onClick={()=>setView("help")}>Help</button></>}
           <div className="grow" />
+          {!data.preview&&<button className="navlink" onClick={()=>setView(single?"products":"single")}>{single?"Back to Products":"One product at a time"}</button>}
           <button className="navAccount" onClick={() => show("settings")}>
             <Store />
             <span>
@@ -520,15 +526,15 @@ export default function Page() {
                 ? "Demo preview mode in this browser tab"
                 : data.live
                   ? "Live Etsy publishing enabled"
-                  : "Safe demo mode — publishing creates local simulations only"
+                  : "Test mode: nothing is sent to Etsy"
             }
           >
             <i />
             {data.preview
               ? "Demo preview"
               : data.live
-                ? "Live mode"
-                : "Publishing off"}
+                ? "Live"
+                : "Test mode"}
           </span>
           <button
             className="icon"
@@ -536,13 +542,6 @@ export default function Page() {
             onClick={() => show("settings")}
           >
             <Settings2 />
-          </button>
-          <button
-            className="icon"
-            aria-label="Session activity"
-            onClick={() => show("activity")}
-          >
-            <Activity />
           </button>
           {data.preview ? (
             <button
@@ -570,8 +569,9 @@ export default function Page() {
         </nav>
       </header>
       <main>
-        {!data.preview && data.shop.id && <Orders key={data.shop.id} api={api} />}
-        {!data.preview&&<div hidden={single}><Bulk key={data.seller.id+":"+data.shop.id} api={api} data={data} account={account} options={profiles} settingsOpen={()=>show("settings")}/></div>}
+        {!data.preview && data.shop.id && <div hidden={view!=="orders"}><Orders key={data.shop.id} api={api} visible={view==="orders"} /></div>}
+        {!data.preview && <div hidden={view!=="help"}><Help /></div>}
+        {!data.preview&&<div hidden={view!=="products"}><Bulk key={data.seller.id+":"+data.shop.id} api={api} data={data} account={account} options={profiles} settingsOpen={()=>show("settings")}/></div>}
         <div hidden={!single&&!data.preview}>
         <div className="row heading" inert={!!busy}>
           <div>

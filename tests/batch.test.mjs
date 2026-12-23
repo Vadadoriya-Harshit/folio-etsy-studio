@@ -13,6 +13,7 @@ const d = {
   maker: "i_did",
   made: "made_to_order",
   sku: "R1",
+  facts: "Sterling silver, approx. weight: 3 g",
   title: "Open band silver ring",
   description:
     "Simple, open ring with a smooth polished band and an oval detail.",
