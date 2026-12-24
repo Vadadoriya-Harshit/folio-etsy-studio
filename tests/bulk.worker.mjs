@@ -10,6 +10,7 @@ assert.ok(!process.env.CLOUDINARY_CLOUD_NAME);
 Object.assign(process.env, {
   ETSY_LIVE: "true",
   GEMINI_API_KEY: "mock",
+  GEMINI_GAP_MS: "0",
   ETSY_KEY: "mock",
   ETSY_SECRET: "mock",
 });

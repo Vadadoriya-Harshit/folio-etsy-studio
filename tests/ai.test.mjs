@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
 process.env.GEMINI_API_KEY = "mock";
+process.env.GEMINI_GAP_MS = "0";
 process.env.GEMINI_MODEL = "m1,m2";
 const { generate } = await import("../lib/services.js");
 const { empty } = await import("../lib/batch.js");
@@ -33,4 +34,16 @@ test("a wrong key stops straight away", async () => {
   globalThis.fetch = async () => (n++, new Response("no", { status: 403 }));
   await assert.rejects(generate(row, [photo], true), /HTTP 403/);
   assert.ok(n <= 2);
+});
+
+test("a short 429 is waited out, a daily 429 is handed to the scheduler", async () => {
+  let n = 0;
+  globalThis.fetch = async () => {
+    n++;
+    if (n <= 2) return new Response(JSON.stringify({ error: { details: [{ retryDelay: "1s" }] } }), { status: 429 });
+    return reply(good);
+  };
+  assert.equal((await generate(row, [photo], true)).tags.split(", ").length, 13);
+  globalThis.fetch = async () => new Response('{"error":{"message":"Quota exceeded ... PerDay"}}', { status: 429 });
+  await assert.rejects(generate(row, [photo], true), (e) => e.daily === true && e.retryAfter === 3600);
 });
