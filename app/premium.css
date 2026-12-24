@@ -129,3 +129,13 @@ button:focus-visible, select:focus-visible, input:focus, textarea:focus { outlin
 .bulkApp .efixall button { width: 100%; }
 .echeck { border-color: var(--warn); gap: 6px; } .echeck ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--warn); display: grid; gap: 4px; }
 .csets { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; } .bulkApp .csets select { min-height: 28px; padding: 3px 8px; font-size: 12px; }
+.epanel h5 { margin: 0; font: 700 13px "Figtree Variable", sans-serif; color: var(--muted); }
+.ephotos { display: flex; gap: 8px; flex-wrap: wrap; }
+.bulkApp .ephotos button { padding: 0; width: 84px; height: 84px; border-radius: 8px; overflow: hidden; position: relative; background: var(--soft); }
+.ephotos img { width: 100%; height: 100%; object-fit: cover; }
+.ephotos small { position: absolute; left: 4px; bottom: 4px; background: #1f1a30c0; color: #fff; border-radius: 4px; padding: 1px 6px; font-size: 11px; }
+.epanel .bfields { grid-template-columns: 1fr; gap: 12px; }
+.eside .epanel .bfields label span { font-weight: 700; font-size: 13px; }
+.egrid { grid-template-columns: minmax(0, 1fr) 340px; }
+.escoreBox > small { color: var(--muted); }
+.epanel textarea { min-height: 84px; } .epanel .bfields textarea[rows], .epanel .bfields textarea { resize: vertical; }

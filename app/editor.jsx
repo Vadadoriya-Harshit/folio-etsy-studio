@@ -101,7 +101,7 @@ function Tags({ r, can, inline }) {
   );
 }
 
-export default function Editor({ rows, selected, select, inline, editable, busy, show, working, summary, options, ask, ai }) {
+export default function Editor({ rows, selected, select, inline, editable, busy, show, working, summary, options, ask, ai, Fields }) {
   const [cur, setCur] = useState(null);
   const stack = useRef([]);
   const [, bump] = useState(0);
@@ -212,6 +212,18 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
         <div className="egrid">
           <div className="emain">
             <div className="epanel">
+              <h5>Photos</h5>
+              <div className="ephotos">
+                {r.keys.map((k, i) => (
+                  <button key={k} aria-label={"Open photo " + (i + 1)} onClick={() => show(r._id)}>
+                    <img loading="lazy" src={photo(k)} alt="" />
+                    {i === 0 && <small>Cover</small>}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="epanel">
+              <h5>Title and tags</h5>
               <label className="efield">
                 <span>Title <small className={title.length >= 70 && title.length <= 140 ? "good" : ""}>{title.length} / 140</small></span>
                 <textarea rows={2} maxLength={140} disabled={!can} value={title} onChange={(e) => put(r, "title", e.target.value)} />
@@ -222,14 +234,19 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
               </div>
             </div>
             <div className="epanel">
+              <h5>Description</h5>
               <label className="efield">
-                <span>Description <small>{text.length} characters</small></span>
+                <span>Your text <small>{text.length} characters in total</small></span>
                 <textarea rows={6} disabled={!can} value={r.d.description || ""} placeholder="Write or use Rewrite with AI" onChange={(e) => put(r, "description", e.target.value)} />
               </label>
               <details className="edetails">
                 <summary>What buyers will see</summary>
                 <p>{text}</p>
               </details>
+            </div>
+            <div className="epanel">
+              <h5>Product details</h5>
+              <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["facts", "materials", "attributes", "personalization", "alt", "template"]} />
             </div>
           </div>
           <div className="eside">
@@ -247,19 +264,26 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             )}
             <div className="epanel escoreBox">
               <Score n={s.score} level={s.level} />
-              <b>Search score</b>
+              <b>Listing checklist score</b>
               {s.tips.length ? (
                 <ul>{s.tips.slice(0, 5).map((t) => <li key={t}>{t}</li>)}</ul>
               ) : (
                 <p className="good">Nothing to fix</p>
               )}
+              <small>Our own checklist. It does not predict Etsy ranking.</small>
             </div>
             <div className="epanel">
+              <h5>Price and stock</h5>
+              <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["chart"]} />
               <div className="erow2">
                 {field("price", "Price", { inputMode: "decimal" })}
                 {field("quantity", "Stock", { inputMode: "numeric" })}
               </div>
               {field("sku", "SKU")}
+            </div>
+            <div className="epanel">
+              <h5>Listing setup</h5>
+              {field("name", "Product name")}
               {wantCat && can && (
                 <button className="clink" onClick={() => put(r, "category", wantCat.id)}>
                   <Sparkles /> Use suggested: {wantCat.label}
@@ -273,8 +297,11 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                   <input disabled={!can} value={r.d.category || ""} placeholder="Category ID" onChange={(e) => put(r, "category", e.target.value)} />
                 )}
               </label>
-              {field("colors", "Colours", { placeholder: "Gold, Silver" })}
-              {field("sizes", "Sizes", { placeholder: "6, 7, 8" })}
+              <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["type", "maker", "made", "shipping", "processing"]} />
+            </div>
+            <div className="epanel">
+              <h5>Options buyers choose</h5>
+              <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["sizes", "colors", "sizeLabel"]} />
             </div>
           </div>
         </div>

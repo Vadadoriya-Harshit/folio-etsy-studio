@@ -1426,6 +1426,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             options={options}
             ask={ask}
             ai={data.ai}
+            Fields={Fields}
           />
         )}
         <div className="bscroll" hidden={layout === "editor"}>
