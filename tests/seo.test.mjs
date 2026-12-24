@@ -33,3 +33,18 @@ test("score rises when tags and photos are fixed", () => {
   assert.ok(good.score >= 85, "good " + good.score);
   assert.ok(poor.tips.length > good.tips.length);
 });
+import { autofix, batchChecks } from "../lib/seo.js";
+test("autofix trims the title, drops bad tags and fills 13", () => {
+  const p = autofix({ ...d, title: "Oval ring ".repeat(20), tags: "pandora ring, oval ring" });
+  assert.ok(p.title.length <= 140);
+  const tags = p.tags.split(", ");
+  assert.equal(tags.length, 13);
+  assert.ok(!tags.includes("pandora ring"));
+});
+test("batch checks catch duplicates and a missing price", () => {
+  const a = { _id: "1", d: { ...d, name: "A", title: "Same Title", tags: fillTags(d), price: "10" } };
+  const b = { _id: "2", d: { ...d, name: "B", title: "same title", tags: fillTags(d), price: "" } };
+  const out = batchChecks(b, [a, b]);
+  assert.equal(out.length, 3);
+  assert.ok(out.some((x) => /Price/.test(x)));
+});

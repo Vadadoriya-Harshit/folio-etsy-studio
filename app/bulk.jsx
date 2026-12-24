@@ -756,7 +756,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     await saving.current;
   }
   function inline(r, k, v) {
-    const next = { ...r, d: { ...r.d, [k]: v }, state: "draft" };
+    const next = { ...r, d: { ...r.d, ...(typeof k === "object" ? k : { [k]: v }) }, state: "draft" };
     pending.current.set(r._id, next);
     setRows((prev) => prev.map((a) => (a._id === r._id ? next : a)));
     tell("Saving…");

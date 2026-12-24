@@ -125,3 +125,6 @@ button:focus-visible, select:focus-visible, input:focus, textarea:focus { outlin
 .bulkApp .elist .eitem input[type="checkbox"] { flex: none; }
 .bulkApp .ehead h4 { margin: 0; }
 .bulkApp .efield select { width: 100%; }
+.efixall { padding: 10px 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--pearl); z-index: 1; }
+.bulkApp .efixall button { width: 100%; }
+.echeck { border-color: var(--warn); gap: 6px; } .echeck ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--warn); display: grid; gap: 4px; }

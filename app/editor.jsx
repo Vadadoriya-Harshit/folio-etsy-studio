@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Eye, Images, Sparkles, X, Check, ArrowRight } from "lucide-react";
 import { split, renderDescription } from "../lib/batch.js";
-import { seo, fillTags, suggestTags } from "../lib/seo.js";
+import { seo, fillTags, suggestTags, autofix, batchChecks } from "../lib/seo.js";
 import { scan } from "../lib/safety.js";
 import CategorySelect from "./category-select";
 
@@ -74,8 +74,22 @@ function Tags({ r, can, inline }) {
 
 export default function Editor({ rows, selected, select, inline, editable, busy, show, working, summary, options, ask, ai }) {
   const [cur, setCur] = useState(null);
+  const at = Math.max(0, rows.findIndex((x) => x._id === cur));
+  const r = rows[at];
+  // J and K move between products without the mouse
+  useEffect(() => {
+    const go = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+      const n = e.key === "j" ? at + 1 : e.key === "k" ? at - 1 : null;
+      if (n !== null && rows[n]) setCur(rows[n]._id);
+    };
+    window.addEventListener("keydown", go);
+    return () => window.removeEventListener("keydown", go);
+  }, [at, rows]);
   if (!rows.length) return null;
-  const r = rows.find((x) => x._id === cur) || rows[0];
+  const checks = batchChecks(r, rows);
+  const fixable = (x) => editable(x) && !!x.keys.length && Object.keys(autofix(x.d)).length > 0;
+  const weak = rows.filter((x) => fixable(x) && seo({ ...x.d, description: renderDescription(x.d) }, x.keys.length).score < 80);
   const text = renderDescription(r.d);
   const s = seo({ ...r.d, description: text }, r.keys.length);
   const can = editable(r) && !busy && !!r.keys.length;
@@ -89,6 +103,11 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
   return (
     <div className="editor">
       <div className="elist" role="group" aria-label="Products">
+        <div className="efixall">
+          <button disabled={busy || !weak.length} onClick={() => weak.forEach((x) => inline(x, autofix(x.d)))}>
+            <Sparkles /> Fix tags and titles ({weak.length})
+          </button>
+        </div>
         {rows.map((x) => {
           const sc = seo({ ...x.d, description: renderDescription(x.d) }, x.keys.length);
           return (
@@ -126,8 +145,9 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
           <div className="eacts">
             <button onClick={() => show(r._id)}><Eye /> Photos</button>
             <button disabled={!ai || !can} onClick={() => ask("rewrite", [r])}><Sparkles /> Rewrite with AI</button>
-            <button className="primary" disabled={!can || r.state !== "draft" || r.result.group !== "Ready"} onClick={() => ask("approve", [r])}>
-              <Check /> Approve
+            <button disabled={!fixable(r) || busy} onClick={() => inline(r, autofix(r.d))}><Sparkles /> Auto-fix</button>
+            <button className="primary" disabled={!can || r.state !== "draft" || r.result.group !== "Ready"} onClick={() => { ask("approve", [r]); if (rows[at + 1]) setCur(rows[at + 1]._id); }}>
+              <Check /> Approve and next
             </button>
           </div>
         </div>
@@ -155,6 +175,12 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             </div>
           </div>
           <div className="eside">
+            {!!checks.length && (
+              <div className="epanel echeck" role="alert">
+                <b>Check before sending</b>
+                <ul>{checks.map((c) => <li key={c}>{c}</li>)}</ul>
+              </div>
+            )}
             <div className="epanel escoreBox">
               <Score n={s.score} level={s.level} />
               <b>Search score</b>
