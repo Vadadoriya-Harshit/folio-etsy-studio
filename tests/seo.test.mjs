@@ -48,3 +48,8 @@ test("batch checks catch duplicates and a missing price", () => {
   assert.equal(out.length, 3);
   assert.ok(out.some((x) => /Price/.test(x)));
 });
+import { fees } from "../lib/fees.js";
+test("fee estimate for a 100 dollar item", () => {
+  assert.deepEqual(fees("100"), { fees: 9.95, keep: 90.05 });
+  assert.equal(fees(""), null);
+});

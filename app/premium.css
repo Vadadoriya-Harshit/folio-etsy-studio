@@ -139,3 +139,4 @@ button:focus-visible, select:focus-visible, input:focus, textarea:focus { outlin
 .egrid { grid-template-columns: minmax(0, 1fr) 340px; }
 .escoreBox > small { color: var(--muted); }
 .epanel textarea { min-height: 84px; } .epanel .bfields textarea[rows], .epanel .bfields textarea { resize: vertical; }
+.efees { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); } .efees p { margin: 0; font-size: 13.5px; } .efees small { color: var(--muted); }

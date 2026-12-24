@@ -4,6 +4,7 @@ import { Eye, Images, Sparkles, X, Check, ArrowRight } from "lucide-react";
 import { split, renderDescription } from "../lib/batch.js";
 import { seo, fillTags, suggestTags, autofix, batchChecks } from "../lib/seo.js";
 import { scan } from "../lib/safety.js";
+import { fees } from "../lib/fees.js";
 import CategorySelect from "./category-select";
 
 const photo = (k) => "/api/photo?key=" + k + "&thumb=1";
@@ -104,6 +105,7 @@ function Tags({ r, can, inline }) {
 export default function Editor({ rows, selected, select, inline, editable, busy, show, working, summary, options, ask, ai, Fields }) {
   const [cur, setCur] = useState(null);
   const stack = useRef([]);
+  const [cost, setCost] = useState({});
   const [, bump] = useState(0);
   // every edit remembers the old values so Undo can put them back
   const put = (row, k, v) => {
@@ -280,6 +282,22 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 {field("quantity", "Stock", { inputMode: "numeric" })}
               </div>
               {field("sku", "SKU")}
+              {(() => {
+                const f = fees(r.d.price), c = Number(cost[r._id]) || 0;
+                return f && (
+                  <div className="efees">
+                    <label className="efield">
+                      <span>My cost (optional)</span>
+                      <input inputMode="decimal" value={cost[r._id] || ""} onChange={(e) => setCost({ ...cost, [r._id]: e.target.value })} />
+                    </label>
+                    <p>
+                      Etsy fees about <b>${f.fees.toFixed(2)}</b>, you keep about <b>${(f.keep - c).toFixed(2)}</b>
+                      {c ? " after your cost" : ""}.
+                    </p>
+                    <small>Estimate with US rates (6.5% + 3% + $0.25 + $0.20 listing). Shipping, ads, tax and other countries change it.</small>
+                  </div>
+                );
+              })()}
             </div>
             <div className="epanel">
               <h5>Listing setup</h5>
