@@ -813,6 +813,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       const res = await call({
         op,
         confirm: true,
+        ...extra,
         destination: account?.id,
         member: account?.member,
         currency,
@@ -824,7 +825,6 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               ? saved.current.get(r._id).after
               : r.rev,
           ...(op === "edit" ? { d: r.d, order: r.keys } : {}),
-          ...extra,
         })),
       });
       results.push(...res.errors);
