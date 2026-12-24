@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import sharp from "sharp";
+process.env.GEMINI_API_KEY = "mock";
+process.env.GEMINI_MODEL = "m1,m2";
+const { generate } = await import("../lib/services.js");
+const { empty } = await import("../lib/batch.js");
+const photo = await sharp({ create: { width: 8, height: 8, channels: 3, background: "#888" } }).jpeg().toBuffer();
+const row = { d: { ...empty, name: "Oval Ring 6-7gm", facts: "Silver and moissanite ring, 6-7 g", materials: "silver, moissanite" } };
+const reply = (o) => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] });
+const good = { title: "Oval Silver Ring With Moissanite, Dainty Promise Ring for Her, Gift Idea", description: "An oval ring with a clear centre stone and a slim band. Sits low on the finger for daily wear.", tags: ["oval ring", "Moissanite Ring!", "promise ring", "gift for her"], category: "Rings" };
+test("rejected and failed answers are retried until one is safe", async () => {
+  const bodies = [];
+  const answers = [
+    () => new Response("busy", { status: 503 }),
+    () => new Response("busy", { status: 503 }),
+    () => reply({ ...good, description: "A stunning ring by Tiffany with a clear centre stone and slim band." }),
+    () => reply(good),
+  ];
+  globalThis.fetch = async (u, init) => {
+    bodies.push(init.body);
+    return answers.shift()();
+  };
+  const out = await generate(row, [photo], true);
+  const tags = out.tags.split(", ");
+  assert.equal(tags.length, 13);
+  assert.ok(tags.includes("moissanite ring"), "punctuation removed");
+  assert.ok(tags.every((t) => t.length <= 20));
+  assert.ok(bodies.at(-1).includes("rejected"), "reason was sent back to Gemini");
+});
+test("a wrong key stops straight away", async () => {
+  let n = 0;
+  globalThis.fetch = async () => (n++, new Response("no", { status: 403 }));
+  await assert.rejects(generate(row, [photo], true), /HTTP 403/);
+  assert.ok(n <= 2);
+});

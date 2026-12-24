@@ -36,7 +36,7 @@ import {
 import { collect, dropped } from "../lib/folders";
 import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
-import Cards from "./cards";
+import ListEditor from "./editor";
 import { seo } from "../lib/seo.js";
 import { analyse, ringSizes, metalColors } from "../lib/analyse.js";
 import "./bulk.css";
@@ -622,7 +622,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     saved = useRef(new Map());
   const call = (body) => api("bulk", body);
   const [pledge, setPledge] = useState([false, false, false]);
-  const [layout, setLayout] = useState("cards");
+  const [layout, setLayout] = useState("editor");
   const search = useRef();
   // the safety checklist starts unticked every time a send window opens
   useEffect(() => setPledge([false, false, false]), [modal]);
@@ -1272,8 +1272,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           </div>
           <div className="btools">
             <div className="bview" role="group" aria-label="Layout">
-              <button aria-pressed={layout === "cards"} onClick={() => setLayout("cards")}>
-                Cards
+              <button aria-pressed={layout === "editor"} onClick={() => setLayout("editor")}>
+                Editor
               </button>
               <button aria-pressed={layout === "table"} onClick={() => setLayout("table")}>
                 Table
@@ -1412,8 +1412,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             )}
           </div>
         )}
-        {layout === "cards" && (
-          <Cards
+        {layout === "editor" && (
+          <ListEditor
             rows={visible}
             selected={selected}
             select={select}
@@ -1423,9 +1423,12 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             show={show}
             working={working}
             summary={summary}
+            options={options}
+            ask={ask}
+            ai={data.ai}
           />
         )}
-        <div className="bscroll" hidden={layout === "cards"}>
+        <div className="bscroll" hidden={layout === "editor"}>
           <table>
             <thead>
               <tr>

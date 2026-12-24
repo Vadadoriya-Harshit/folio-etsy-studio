@@ -53,53 +53,58 @@ button:focus-visible, select:focus-visible, input:focus, textarea:focus { outlin
 .bulkApp .bview button[aria-pressed="true"] { background: var(--paper); color: var(--green); box-shadow: 0 1px 3px #1f1a3022; }
 .bfilters button[aria-pressed="true"] { background: var(--green); color: light-dark(#fff, #170f2c); border-color: var(--green); }
 
-/* listing cards */
-.cards { display: grid; gap: 16px; padding: 4px 18px 22px; }
-.card {
-  display: grid; grid-template-columns: 168px minmax(0, 1fr) 210px; gap: 20px;
-  padding: 18px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
-}
-.card[data-on="true"] { border-color: var(--green); box-shadow: 0 0 0 3px light-dark(#5b3fa822, #bfa9f533); }
-.cphoto { position: relative; display: grid; align-content: start; gap: 8px; }
-.cphoto > button { padding: 0; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 14px; position: relative; background: var(--soft); }
-.cphoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cphoto > button svg:last-child { position: absolute; right: 8px; bottom: 8px; background: #1f1a30b0; color: #fff; border-radius: 50%; padding: 5px; width: 26px; height: 26px; }
-.ccheck { position: absolute; z-index: 2; left: 8px; top: 8px; background: var(--paper); border-radius: 8px; padding: 5px; display: flex; }
-.cbody { display: grid; gap: 12px; align-content: start; min-width: 0; }
-.cbody header { display: flex; align-items: center; gap: 10px; background: none; border: 0; flex-wrap: wrap; }
-.cbody h4 { margin: 0; font: 600 22px/1.2 "Cormorant Garamond Variable", serif; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.cprice { font-weight: 700; color: var(--gold); }
-.cstate { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: capitalize; }
-.cstate.ok { background: light-dark(#e3f4ec, #16322a); color: var(--good); }
-.cstate.warn { background: light-dark(#fbf0d9, #3a2c10); color: var(--warn); }
-.cfield { display: grid; gap: 6px; }
-.cfield > span { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; }
-.cfield textarea { width: 100%; resize: vertical; font-size: 15px; line-height: 1.4; padding: 10px 12px; }
-.card small.good, .cseo p.good { color: var(--good); }
-.ctags ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; }
-.ctags li { display: inline-flex; align-items: center; gap: 4px; background: var(--soft); color: var(--green); border-radius: 20px; padding: 5px 6px 5px 12px; font-size: 13px; font-weight: 600; }
-.ctags li.bad { background: light-dark(#fde8ee, #3a1522); color: var(--bad); }
-.ctags li button { border: 0; background: none; padding: 2px; min-height: 0; color: inherit; border-radius: 50%; }
-.ctags li button svg { width: 14px; height: 14px; }
-.ctags li.tagadd { padding: 0; background: none; }
-.ctags li.tagadd input { width: 110px; min-height: 30px; border-style: dashed; border-radius: 20px; padding: 4px 12px; font-size: 13px; }
-.cfoot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
-.bulkApp .clink { border: 0; background: none; color: var(--green); padding: 4px 6px; min-height: 0; text-decoration: underline; text-underline-offset: 3px; }
-.cdesc summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--muted); }
-.cdesc p { white-space: pre-wrap; margin: 8px 0 0; line-height: 1.6; color: var(--ink); max-height: 220px; overflow: auto; }
-.bulkApp .cdesc p { color: var(--ink); font-size: 13.5px; }
-.cnote { color: var(--muted); }
-.cseo { background: var(--pearl); border-radius: 14px; padding: 16px; display: grid; align-content: start; gap: 8px; justify-items: start; }
-.cseo > p { margin: 0; font-size: 13px; font-weight: 700; }
-.cseo ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--muted); display: grid; gap: 6px; }
+/* listing editor: product list on the left, edit panel on the right */
+.editor { display: grid; grid-template-columns: 300px minmax(0, 1fr); border-top: 1px solid var(--line); min-height: 560px; }
+.elist { border-right: 1px solid var(--line); max-height: 78vh; overflow: auto; position: sticky; top: 0; align-self: start; background: var(--pearl); }
+.eitem { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; border-bottom: 1px solid var(--line); }
+.eitem[data-cur="true"] { background: var(--paper); box-shadow: inset 3px 0 0 var(--green); }
+.bulkApp .eitem > button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 0; border: 0; background: none; text-align: left; justify-content: flex-start; border-radius: 0; }
+.eitem img, .eph { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex: none; background: var(--soft); display: grid; place-items: center; }
+.etxt { display: grid; min-width: 0; flex: 1; }
+.etxt b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.etxt small { display: flex; align-items: center; gap: 6px; text-transform: capitalize; }
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.dot.ok { background: var(--good); } .dot.warn { background: var(--warn); }
+.escore { font-size: 12px; font-weight: 700; min-width: 30px; text-align: center; padding: 3px 0; border-radius: 6px; background: var(--soft); }
+.escore.strong { color: var(--good); } .escore.good { color: var(--gold); } .escore.weak { color: var(--bad); }
+.epane { min-width: 0; background: var(--pearl); }
+.ehead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 20px; background: var(--paper); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 3; }
+.ehead h4 { margin: 0; font: 600 24px/1.2 "Cormorant Garamond Variable", serif; }
+.estate { } .estate.ok { color: var(--good); } .estate.warn { color: var(--warn); }
+.eacts { display: flex; gap: 8px; flex-wrap: wrap; }
+.egrid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; padding: 16px 20px 22px; align-items: start; }
+.emain, .eside { display: grid; gap: 16px; }
+.epanel { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 14px; }
+.efield { display: grid; gap: 6px; min-width: 0; }
+.efield > span { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; }
+.efield textarea, .efield input, .efield select { width: 100%; font-size: 14px; line-height: 1.45; padding: 9px 11px; border-radius: 8px; }
+.efield textarea { resize: vertical; }
+.erow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.edetails summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--muted); }
+.edetails p { white-space: pre-wrap; margin: 8px 0 0; line-height: 1.6; max-height: 240px; overflow: auto; font-size: 13.5px; }
+.bulkApp .edetails p { color: var(--ink); }
+.escoreBox { gap: 8px; } .escoreBox ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--muted); display: grid; gap: 6px; }
+.escoreBox .good, .editor small.good { color: var(--good); }
 .cscore { display: flex; align-items: baseline; gap: 6px; }
 .cscore b { font: 600 52px/1 "Cormorant Garamond Variable", serif; }
 .cscore small { font-weight: 700; }
 .cscore.strong b, .cscore.strong small { color: var(--good); }
 .cscore.good b, .cscore.good small { color: var(--gold); }
 .cscore.weak b, .cscore.weak small { color: var(--bad); }
-@media (max-width: 1100px) { .card { grid-template-columns: 140px minmax(0, 1fr); } .cseo { grid-column: 1 / -1; grid-template-columns: auto 1fr; align-items: center; } .cseo ul { grid-column: 1 / -1; } }
-@media (max-width: 640px) { .card { grid-template-columns: 1fr; padding: 14px; } .cphoto > button { aspect-ratio: 4 / 3; } .cards { padding: 4px 10px 18px; } }
+.ctags ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; }
+.ctags li { display: inline-flex; align-items: center; gap: 4px; background: var(--soft); color: var(--green); border-radius: 6px; padding: 5px 6px 5px 10px; font-size: 13px; font-weight: 600; }
+.ctags li.bad { background: light-dark(#fde8ee, #3a1522); color: var(--bad); }
+.ctags li button { border: 0; background: none; padding: 2px; min-height: 0; color: inherit; border-radius: 50%; }
+.ctags li button svg { width: 14px; height: 14px; }
+.ctags li.tagadd { padding: 0; background: none; }
+.cfoot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.bulkApp .clink { border: 0; background: none; color: var(--green); padding: 4px 6px; min-height: 0; text-decoration: underline; text-underline-offset: 3px; }
+.bulkApp .ctags li.tagadd { flex: none; display: block; }
+.bulkApp .ctags li.tagadd input { width: 120px !important; max-width: 120px; min-height: 30px; height: 30px; padding: 0 10px; border-style: dashed; border-radius: 6px; font-size: 13px; }
+.bulkApp .ctags li button { min-height: 0; padding: 2px; background: none; border: 0; }
+.bulkApp .cscore { background: none; padding: 0; }
+@media (max-width: 1100px) { .egrid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .editor { grid-template-columns: 1fr; } .elist { position: static; max-height: 240px; border-right: 0; border-bottom: 1px solid var(--line); } .egrid { padding: 12px; } .ehead { position: static; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* specificity fixes */
@@ -113,7 +118,10 @@ button:focus-visible, select:focus-visible, input:focus, textarea:focus { outlin
 .bulkApp .bsummary progress, .bulkApp progress { accent-color: var(--green); }
 .bulkApp .bsummary progress::-webkit-progress-value { background: var(--green); }
 .bulkApp .bsummary progress::-moz-progress-bar { background: var(--green); }
-.bulkApp .ctags li.tagadd { flex: none; display: block; }
-.bulkApp .ctags li.tagadd input { width: 120px !important; max-width: 120px; }
 .bulkApp .bdrop { background: linear-gradient(120deg, var(--soft), var(--paper)); }
 .bulkApp .bdrop > div:first-child { background: var(--soft); color: var(--green); }
+.bulkApp .efield :is(input, textarea, select) { width: 100%; min-width: 0; font-size: 14px; padding: 9px 11px; border-radius: 8px; }
+.bulkApp .erow2 .efield { min-width: 0; }
+.bulkApp .elist .eitem input[type="checkbox"] { flex: none; }
+.bulkApp .ehead h4 { margin: 0; }
+.bulkApp .efield select { width: 100%; }
