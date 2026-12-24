@@ -58,8 +58,7 @@ test("Invalid category, incomplete variation, unsupported attribute and weak cop
   for (const p of [
     { category: "4" },
     { price: "0" },
-    { colors: "red" },
-    { sizes: "6,6" },
+    { colors: "red, " + "x".repeat(60) },
     { attributes: "Warranty: yes" },
     { tags: "old" },
     { title: "a" },
@@ -127,4 +126,14 @@ test("Upload diagnostics distinguish configuration and storage failures without 
     assert.equal(code, status);
     assert.doesNotMatch(message, /private-token/);
   }
+});
+import { makeListing as ml } from "../lib/batch.js";
+test("one-value options are not turned into variations and labels stay unique", async () => {
+  const { fields: f } = await import("../lib/model.js");
+  assert.equal(check({ colors: "red" }), "Ready");
+  assert.equal(check({ sizes: "6,6" }), "Ready");
+  const base = { ...d, sizes: "7", colors: "Silver, silver, Gold", sizeLabel: "Color" };
+  const l = ml(base, {});
+  f.parse(l);
+  assert.ok(JSON.stringify(l).includes("Gold"));
 });
