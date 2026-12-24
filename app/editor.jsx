@@ -140,6 +140,9 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
     return () => window.removeEventListener("keydown", go);
   }, [at, rows]);
   if (!rows.length) return null;
+  const wantCat = r.suggestions?.category && !r.d.category
+    ? options?.category?.find((x) => x.label.toLowerCase().includes(r.suggestions.category.toLowerCase().split("/").pop().trim()))
+    : null;
   const need = r.state === "draft" ? r.result.reasons : [];
   const checks = batchChecks(r, rows);
   const fixable = (x) => editable(x) && !!x.keys.length && Object.keys(autofix(x.d)).length > 0;
@@ -257,6 +260,11 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 {field("quantity", "Stock", { inputMode: "numeric" })}
               </div>
               {field("sku", "SKU")}
+              {wantCat && can && (
+                <button className="clink" onClick={() => put(r, "category", wantCat.id)}>
+                  <Sparkles /> Use suggested: {wantCat.label}
+                </button>
+              )}
               <label className="efield">
                 <span>Category</span>
                 {options?.category?.length ? (
