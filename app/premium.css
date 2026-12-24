@@ -140,3 +140,19 @@ button:focus-visible, select:focus-visible, input:focus, textarea:focus { outlin
 .escoreBox > small { color: var(--muted); }
 .epanel textarea { min-height: 84px; } .epanel .bfields textarea[rows], .epanel .bfields textarea { resize: vertical; }
 .efees { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); } .efees p { margin: 0; font-size: 13.5px; } .efees small { color: var(--muted); }
+
+html { scroll-behavior: smooth; }
+.editor { height: min(calc(100vh - 24px), 1100px); min-height: 520px; overflow: hidden; }
+.elist { max-height: none; height: 100%; position: static; }
+.epane { height: 100%; overflow: auto; scroll-padding-top: 130px; }
+.etabs { display: flex; gap: 2px; padding: 0 20px; background: var(--paper); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 3; }
+.bulkApp .etabs button { border: 0; border-radius: 0; background: none; padding: 11px 16px; color: var(--muted); font-weight: 700; border-bottom: 2px solid transparent; position: relative; }
+.bulkApp .etabs button[aria-selected="true"] { color: var(--green); border-bottom-color: var(--green); }
+.etabdot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); display: inline-block; margin-left: 6px; }
+.ehead { position: static; }
+.egrid.one { grid-template-columns: minmax(0, 760px); }
+.egrid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.egrid.three > .epanel { align-self: start; }
+.eticky { position: sticky; top: 56px; }
+@media (max-width: 1100px) { .egrid.three { grid-template-columns: 1fr; } .eticky { position: static; } }
+@media (max-width: 760px) { .editor { height: auto; overflow: visible; } .epane { overflow: visible; height: auto; } .elist { height: auto; max-height: 240px; } .etabs { overflow-x: auto; padding: 0 8px; } }

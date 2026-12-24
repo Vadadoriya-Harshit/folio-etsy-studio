@@ -106,6 +106,8 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
   const [cur, setCur] = useState(null);
   const stack = useRef([]);
   const [cost, setCost] = useState({});
+  const [tab, setTab] = useState("listing");
+  const top = useRef(null);
   const [, bump] = useState(0);
   // every edit remembers the old values so Undo can put them back
   const put = (row, k, v) => {
@@ -160,7 +162,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
     </label>
   );
   return (
-    <div className="editor">
+    <div className="editor" ref={top}>
       <div className="elist" role="group" aria-label="Products">
         <div className="efixall">
           <button disabled={busy || !weak.length} onClick={() => weak.forEach((x) => put(x, autofix(x.d)))}>
@@ -177,7 +179,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 checked={selected.includes(x._id)}
                 onChange={(e) => select(e.target.checked ? [...selected, x._id] : selected.filter((id) => id !== x._id))}
               />
-              <button onClick={() => setCur(x._id)} aria-current={x._id === r._id}>
+              <button onClick={() => { setCur(x._id); top.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }} aria-current={x._id === r._id}>
                 {x.keys.length ? <img loading="lazy" src={photo(x.keys[0])} alt="" /> : <span className="eph"><Images /></span>}
                 <span className="etxt">
                   <b>{x.d.name}</b>
@@ -211,8 +213,14 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             </button>
           </div>
         </div>
-        <div className="egrid">
-          <div className="emain">
+        <div className="etabs" role="tablist">
+          {[["listing", "Listing"], ["details", "Details"], ["setup", "Price and setup"]].map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}{id === "listing" && need.length ? <i className="etabdot" /> : null}</button>
+          ))}
+        </div>
+        {tab === "listing" && (
+          <div className="egrid">
+            <div className="emain">
             <div className="epanel">
               <h5>Photos</h5>
               <div className="ephotos">
@@ -246,12 +254,8 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 <p>{text}</p>
               </details>
             </div>
-            <div className="epanel">
-              <h5>Product details</h5>
-              <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["facts", "materials", "attributes", "personalization", "alt", "template"]} />
             </div>
-          </div>
-          <div className="eside">
+            <div className="eside eticky">
             {!!need.length && (
               <div className="epanel echeck" role="alert">
                 <b>Fix these to approve</b>
@@ -274,6 +278,21 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
               )}
               <small>Our own checklist. It does not predict Etsy ranking.</small>
             </div>
+            </div>
+          </div>
+        )}
+        {tab === "details" && (
+          <div className="egrid one">
+            <div className="emain">
+            <div className="epanel">
+              <h5>Product details</h5>
+              <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["facts", "materials", "attributes", "personalization", "alt", "template"]} />
+            </div>
+            </div>
+          </div>
+        )}
+        {tab === "setup" && (
+          <div className="egrid three">
             <div className="epanel">
               <h5>Price and stock</h5>
               <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["chart"]} />
@@ -322,7 +341,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
               <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["sizes", "colors", "sizeLabel"]} />
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
