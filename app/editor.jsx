@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Eye, Images, Sparkles, X, Check, ArrowRight } from "lucide-react";
 import { split, renderDescription } from "../lib/batch.js";
 import { seo, fillTags, suggestTags, autofix, batchChecks } from "../lib/seo.js";
@@ -22,6 +22,17 @@ function Tags({ r, can, inline }) {
   const tags = split(r.d.tags);
   const bad = new Set(scan({ tags: tags.join(",") }).flatMap((x) => tags.filter((t) => x.toLowerCase().includes(t.toLowerCase()))));
   const put = (list) => inline(r, "tags", list.join(", "));
+  const [sets, setSets] = useState([]);
+  useEffect(() => {
+    try { setSets(JSON.parse(localStorage.getItem("folio.tagsets") || "[]")); } catch {}
+  }, []);
+  const save = () => {
+    const name = window.prompt("Name for this tag set", tags[0] || "My tags");
+    if (!name) return;
+    const next = [...sets.filter((x) => x.name !== name.trim()), { name: name.trim().slice(0, 30), tags }].slice(-12);
+    setSets(next);
+    try { localStorage.setItem("folio.tagsets", JSON.stringify(next)); } catch {}
+  };
   const add = () => {
     const t = draft.trim().replace(/,/g, " ");
     if (!t || tags.some((x) => x.toLowerCase() === t.toLowerCase()) || tags.length >= 13) return;
@@ -62,11 +73,29 @@ function Tags({ r, can, inline }) {
       </ul>
       <div className="cfoot">
         <small className={tags.length === 13 ? "good" : ""}>{tags.length} of 13 tags</small>
-        {can && tags.length < 13 && (
-          <button className="clink" onClick={() => inline(r, "tags", fillTags(r.d))}>
-            <Sparkles /> Fill all 13 tags
-          </button>
-        )}
+        <span className="csets">
+          {can && !!sets.length && (
+            <select
+              aria-label="Add a saved tag set"
+              value=""
+              onChange={(e) => {
+                const set = sets[Number(e.target.value)];
+                if (set) put([...new Set([...tags, ...set.tags])].slice(0, 13));
+              }}
+            >
+              <option value="">Saved sets</option>
+              {sets.map((x, i) => <option key={x.name} value={i}>{x.name}</option>)}
+            </select>
+          )}
+          {!!tags.length && (
+            <button className="clink" onClick={save}>Save as set</button>
+          )}
+          {can && tags.length < 13 && (
+            <button className="clink" onClick={() => inline(r, "tags", fillTags(r.d))}>
+              <Sparkles /> Fill all 13 tags
+            </button>
+          )}
+        </span>
       </div>
     </div>
   );
@@ -74,6 +103,30 @@ function Tags({ r, can, inline }) {
 
 export default function Editor({ rows, selected, select, inline, editable, busy, show, working, summary, options, ask, ai }) {
   const [cur, setCur] = useState(null);
+  const stack = useRef([]);
+  const [, bump] = useState(0);
+  // every edit remembers the old values so Undo can put them back
+  const put = (row, k, v) => {
+    const patch = typeof k === "object" ? k : { [k]: v };
+    const prev = {};
+    for (const key of Object.keys(patch)) prev[key] = row.d[key];
+    const top = stack.current.at(-1), now = Date.now();
+    const same = top && top.id === row._id && Object.keys(prev).join() === Object.keys(top.prev).join() && now - top.at < 1500;
+    if (same) top.at = now;
+    else stack.current.push({ id: row._id, prev, at: now });
+    if (stack.current.length > 60) stack.current.shift();
+    bump((n) => n + 1);
+    inline(row, patch);
+  };
+  const undo = () => {
+    const last = stack.current.pop();
+    bump((n) => n + 1);
+    const row = last && rows.find((x) => x._id === last.id);
+    if (row) {
+      setCur(row._id);
+      inline(row, last.prev);
+    }
+  };
   const at = Math.max(0, rows.findIndex((x) => x._id === cur));
   const r = rows[at];
   // J and K move between products without the mouse
@@ -97,14 +150,14 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
   const field = (k, label, props = {}) => (
     <label className="efield">
       <span>{label}</span>
-      <input disabled={!can} value={r.d[k] || ""} onChange={(e) => inline(r, k, e.target.value)} {...props} />
+      <input disabled={!can} value={r.d[k] || ""} onChange={(e) => put(r, k, e.target.value)} {...props} />
     </label>
   );
   return (
     <div className="editor">
       <div className="elist" role="group" aria-label="Products">
         <div className="efixall">
-          <button disabled={busy || !weak.length} onClick={() => weak.forEach((x) => inline(x, autofix(x.d)))}>
+          <button disabled={busy || !weak.length} onClick={() => weak.forEach((x) => put(x, autofix(x.d)))}>
             <Sparkles /> Fix tags and titles ({weak.length})
           </button>
         </div>
@@ -145,7 +198,8 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
           <div className="eacts">
             <button onClick={() => show(r._id)}><Eye /> Photos</button>
             <button disabled={!ai || !can} onClick={() => ask("rewrite", [r])}><Sparkles /> Rewrite with AI</button>
-            <button disabled={!fixable(r) || busy} onClick={() => inline(r, autofix(r.d))}><Sparkles /> Auto-fix</button>
+            <button disabled={!stack.current.length || busy} onClick={undo}>Undo</button>
+            <button disabled={!fixable(r) || busy} onClick={() => put(r, autofix(r.d))}><Sparkles /> Auto-fix</button>
             <button className="primary" disabled={!can || r.state !== "draft" || r.result.group !== "Ready"} onClick={() => { ask("approve", [r]); if (rows[at + 1]) setCur(rows[at + 1]._id); }}>
               <Check /> Approve and next
             </button>
@@ -156,17 +210,17 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             <div className="epanel">
               <label className="efield">
                 <span>Title <small className={title.length >= 70 && title.length <= 140 ? "good" : ""}>{title.length} / 140</small></span>
-                <textarea rows={2} maxLength={140} disabled={!can} value={title} onChange={(e) => inline(r, "title", e.target.value)} />
+                <textarea rows={2} maxLength={140} disabled={!can} value={title} onChange={(e) => put(r, "title", e.target.value)} />
               </label>
               <div className="efield">
                 <span>Tags</span>
-                <Tags r={r} can={can} inline={inline} />
+                <Tags r={r} can={can} inline={put} />
               </div>
             </div>
             <div className="epanel">
               <label className="efield">
                 <span>Description <small>{text.length} characters</small></span>
-                <textarea rows={6} disabled={!can} value={r.d.description || ""} placeholder="Write or use Rewrite with AI" onChange={(e) => inline(r, "description", e.target.value)} />
+                <textarea rows={6} disabled={!can} value={r.d.description || ""} placeholder="Write or use Rewrite with AI" onChange={(e) => put(r, "description", e.target.value)} />
               </label>
               <details className="edetails">
                 <summary>What buyers will see</summary>
@@ -199,9 +253,9 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
               <label className="efield">
                 <span>Category</span>
                 {options?.category?.length ? (
-                  <CategorySelect list={options.category} value={r.d.category} disabled={!can} onChange={(e) => inline(r, "category", e.target.value)} />
+                  <CategorySelect list={options.category} value={r.d.category} disabled={!can} onChange={(e) => put(r, "category", e.target.value)} />
                 ) : (
-                  <input disabled={!can} value={r.d.category || ""} placeholder="Category ID" onChange={(e) => inline(r, "category", e.target.value)} />
+                  <input disabled={!can} value={r.d.category || ""} placeholder="Category ID" onChange={(e) => put(r, "category", e.target.value)} />
                 )}
               </label>
               {field("colors", "Colours", { placeholder: "Gold, Silver" })}
