@@ -1,7 +1,8 @@
-import "@fontsource-variable/dm-sans";
-import "@fontsource/lora/500.css";
+import "@fontsource-variable/figtree";
+import "@fontsource-variable/cormorant-garamond";
 import "./style.css";
 import "./theme.css";
+import "./premium.css";
 import ThemeToggle from "./theme-toggle";
 export const metadata = {
   title: "Folio — Listing studio",

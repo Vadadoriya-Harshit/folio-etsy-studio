@@ -36,9 +36,12 @@ import {
 import { collect, dropped } from "../lib/folders";
 import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
+import Cards from "./cards";
+import { seo } from "../lib/seo.js";
 import { analyse, ringSizes, metalColors } from "../lib/analyse.js";
 import "./bulk.css";
 import "./theme.css";
+import "./premium.css";
 const labels = {
   type: "Product type",
   category: "Etsy category",
@@ -619,6 +622,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     saved = useRef(new Map());
   const call = (body) => api("bulk", body);
   const [pledge, setPledge] = useState([false, false, false]);
+  const [layout, setLayout] = useState("cards");
   const search = useRef();
   // the safety checklist starts unticked every time a send window opens
   useEffect(() => setPledge([false, false, false]), [modal]);
@@ -1267,6 +1271,14 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             </small>
           </div>
           <div className="btools">
+            <div className="bview" role="group" aria-label="Layout">
+              <button aria-pressed={layout === "cards"} onClick={() => setLayout("cards")}>
+                Cards
+              </button>
+              <button aria-pressed={layout === "table"} onClick={() => setLayout("table")}>
+                Table
+              </button>
+            </div>
             <label className="bsearch">
               <Search />
               <input
@@ -1400,7 +1412,20 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             )}
           </div>
         )}
-        <div className="bscroll">
+        {layout === "cards" && (
+          <Cards
+            rows={visible}
+            selected={selected}
+            select={select}
+            inline={inline}
+            editable={editable}
+            busy={busy}
+            show={show}
+            working={working}
+            summary={summary}
+          />
+        )}
+        <div className="bscroll" hidden={layout === "cards"}>
           <table>
             <thead>
               <tr>
@@ -1531,7 +1556,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                     {renderDescription(r.d).length >= 50 ? "Written" : "Weak"}
                   </td>
                   <td>
-                    {split(r.d.tags).length} tags · {r.result.score}%
+                    {split(r.d.tags).length} tags · {seo({ ...r.d, description: renderDescription(r.d) }, r.keys.length).score}/100
                   </td>
                   <td>{r.etsyId || "—"}</td>
                 </tr>

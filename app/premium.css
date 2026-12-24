@@ -1,0 +1,119 @@
+/* Premium layer: amethyst + pearl + a little gold. Loaded last. */
+:root {
+  --ink: light-dark(#1f1a30, #ece8f7);
+  --green: light-dark(#4f3596, #bfa9f5);
+  --line: light-dark(#e4dff0, #2e2842);
+  --muted: light-dark(#6b6483, #9a93b5);
+  --gold: light-dark(#a47a24, #dcbc6e);
+  --paper: light-dark(#ffffff, #1b1627);
+  --pearl: light-dark(#f5f3fa, #120f1b);
+  --soft: light-dark(#efeaf8, #241d36);
+  --good: light-dark(#1d7a57, #7fd6b0);
+  --warn: light-dark(#8f5d0c, #e3b868);
+  --bad: light-dark(#b03556, #ff9db5);
+}
+body {
+  background: var(--pearl);
+  font: 15px/1.5 "Figtree Variable", system-ui, sans-serif;
+}
+h1, h2, h3, .logo, .bulkApp h1 {
+  font-family: "Cormorant Garamond Variable", Georgia, serif;
+}
+.logo { font-weight: 600; font-size: 31px; letter-spacing: -0.5px; color: var(--ink); }
+.logo svg { background: linear-gradient(135deg, #5b3fa8, #3b2678); color: #f3dc9b; border-radius: 12px; }
+header { background: var(--paper); border-bottom: 1px solid var(--line); }
+.mode { background: var(--soft); color: var(--green); }
+
+button, select, input, textarea { border-color: var(--line); background: var(--paper); border-radius: 10px; }
+button:hover { background: var(--soft); border-color: var(--green); }
+button:focus-visible, select:focus-visible, input:focus, textarea:focus { outline: 2px solid var(--green); outline-offset: 2px; }
+.primary, .bulkApp .primary { background: var(--green); color: light-dark(#fff, #170f2c); border-color: var(--green); }
+.primary:hover, .bulkApp .primary:hover { background: light-dark(#3d2778, #d6c8fa); border-color: transparent; }
+
+.bulkApp { --forest: var(--green); --fog: var(--soft); }
+.bulkApp h1 { font-weight: 600; font-size: clamp(34px, 3.6vw, 48px); letter-spacing: -0.8px; line-height: 1.1; }
+.bulkApp p { color: var(--muted); }
+.bulkApp :is(input, select, textarea, button) { border-color: var(--line); }
+
+/* step bar: calm pearl strip, the current step is the amethyst jewel */
+.bsteps { background: var(--paper); border: 1px solid var(--line); color: var(--muted); box-shadow: none; }
+.bsteps span:not(:last-child):after { background: var(--line); }
+.bsteps b { border-color: var(--line); color: var(--muted); }
+.bsteps .bnow { color: var(--ink); }
+.bnow b { background: var(--green); border-color: var(--green); color: light-dark(#fff, #170f2c); }
+
+.bdrop, .bsummary, .bsheet { background: var(--paper); border-color: var(--line); }
+.bdrop { border: 1.5px dashed light-dark(#a995dc, #5a4a8c); background: linear-gradient(120deg, var(--soft), var(--paper)); }
+.btag.ok, .bsuggest { background: light-dark(#e3f4ec, #16322a); color: var(--good); }
+.btag.warn, .bulkApp .bwarning { background: light-dark(#fbf0d9, #3a2c10); color: var(--warn); }
+.bulkApp progress { accent-color: var(--green); }
+
+.bview { display: inline-flex; padding: 3px; background: var(--soft); border-radius: 11px; gap: 2px; }
+.bulkApp .bview button { border: 0; background: none; min-height: 30px; padding: 5px 13px; border-radius: 8px; color: var(--muted); }
+.bulkApp .bview button[aria-pressed="true"] { background: var(--paper); color: var(--green); box-shadow: 0 1px 3px #1f1a3022; }
+.bfilters button[aria-pressed="true"] { background: var(--green); color: light-dark(#fff, #170f2c); border-color: var(--green); }
+
+/* listing cards */
+.cards { display: grid; gap: 16px; padding: 4px 18px 22px; }
+.card {
+  display: grid; grid-template-columns: 168px minmax(0, 1fr) 210px; gap: 20px;
+  padding: 18px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+}
+.card[data-on="true"] { border-color: var(--green); box-shadow: 0 0 0 3px light-dark(#5b3fa822, #bfa9f533); }
+.cphoto { position: relative; display: grid; align-content: start; gap: 8px; }
+.cphoto > button { padding: 0; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 14px; position: relative; background: var(--soft); }
+.cphoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cphoto > button svg:last-child { position: absolute; right: 8px; bottom: 8px; background: #1f1a30b0; color: #fff; border-radius: 50%; padding: 5px; width: 26px; height: 26px; }
+.ccheck { position: absolute; z-index: 2; left: 8px; top: 8px; background: var(--paper); border-radius: 8px; padding: 5px; display: flex; }
+.cbody { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.cbody header { display: flex; align-items: center; gap: 10px; background: none; border: 0; flex-wrap: wrap; }
+.cbody h4 { margin: 0; font: 600 22px/1.2 "Cormorant Garamond Variable", serif; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cprice { font-weight: 700; color: var(--gold); }
+.cstate { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: capitalize; }
+.cstate.ok { background: light-dark(#e3f4ec, #16322a); color: var(--good); }
+.cstate.warn { background: light-dark(#fbf0d9, #3a2c10); color: var(--warn); }
+.cfield { display: grid; gap: 6px; }
+.cfield > span { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; }
+.cfield textarea { width: 100%; resize: vertical; font-size: 15px; line-height: 1.4; padding: 10px 12px; }
+.card small.good, .cseo p.good { color: var(--good); }
+.ctags ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; }
+.ctags li { display: inline-flex; align-items: center; gap: 4px; background: var(--soft); color: var(--green); border-radius: 20px; padding: 5px 6px 5px 12px; font-size: 13px; font-weight: 600; }
+.ctags li.bad { background: light-dark(#fde8ee, #3a1522); color: var(--bad); }
+.ctags li button { border: 0; background: none; padding: 2px; min-height: 0; color: inherit; border-radius: 50%; }
+.ctags li button svg { width: 14px; height: 14px; }
+.ctags li.tagadd { padding: 0; background: none; }
+.ctags li.tagadd input { width: 110px; min-height: 30px; border-style: dashed; border-radius: 20px; padding: 4px 12px; font-size: 13px; }
+.cfoot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.bulkApp .clink { border: 0; background: none; color: var(--green); padding: 4px 6px; min-height: 0; text-decoration: underline; text-underline-offset: 3px; }
+.cdesc summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--muted); }
+.cdesc p { white-space: pre-wrap; margin: 8px 0 0; line-height: 1.6; color: var(--ink); max-height: 220px; overflow: auto; }
+.bulkApp .cdesc p { color: var(--ink); font-size: 13.5px; }
+.cnote { color: var(--muted); }
+.cseo { background: var(--pearl); border-radius: 14px; padding: 16px; display: grid; align-content: start; gap: 8px; justify-items: start; }
+.cseo > p { margin: 0; font-size: 13px; font-weight: 700; }
+.cseo ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--muted); display: grid; gap: 6px; }
+.cscore { display: flex; align-items: baseline; gap: 6px; }
+.cscore b { font: 600 52px/1 "Cormorant Garamond Variable", serif; }
+.cscore small { font-weight: 700; }
+.cscore.strong b, .cscore.strong small { color: var(--good); }
+.cscore.good b, .cscore.good small { color: var(--gold); }
+.cscore.weak b, .cscore.weak small { color: var(--bad); }
+@media (max-width: 1100px) { .card { grid-template-columns: 140px minmax(0, 1fr); } .cseo { grid-column: 1 / -1; grid-template-columns: auto 1fr; align-items: center; } .cseo ul { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .card { grid-template-columns: 1fr; padding: 14px; } .cphoto > button { aspect-ratio: 4 / 3; } .cards { padding: 4px 10px 18px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* specificity fixes */
+.bulkApp .bsteps { background: var(--paper); color: var(--muted); }
+.bulkApp .bsteps .bnow { color: var(--ink); }
+.bulkApp .ctags li.tagadd input { width: 120px; min-height: 30px; height: 30px; padding: 0 12px; }
+.bulkApp .ctags li button { min-height: 0; padding: 2px; background: none; border: 0; }
+.bulkApp .cscore { background: none; padding: 0; }
+.bulkApp .cscore b { background: none; color: inherit; }
+.cseo { align-self: start; }
+.bulkApp .bsummary progress, .bulkApp progress { accent-color: var(--green); }
+.bulkApp .bsummary progress::-webkit-progress-value { background: var(--green); }
+.bulkApp .bsummary progress::-moz-progress-bar { background: var(--green); }
+.bulkApp .ctags li.tagadd { flex: none; display: block; }
+.bulkApp .ctags li.tagadd input { width: 120px !important; max-width: 120px; }
+.bulkApp .bdrop { background: linear-gradient(120deg, var(--soft), var(--paper)); }
+.bulkApp .bdrop > div:first-child { background: var(--soft); color: var(--green); }
