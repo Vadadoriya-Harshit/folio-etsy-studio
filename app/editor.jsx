@@ -140,6 +140,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
     return () => window.removeEventListener("keydown", go);
   }, [at, rows]);
   if (!rows.length) return null;
+  const need = r.state === "draft" ? r.result.reasons : [];
   const checks = batchChecks(r, rows);
   const fixable = (x) => editable(x) && !!x.keys.length && Object.keys(autofix(x.d)).length > 0;
   const weak = rows.filter((x) => fixable(x) && seo({ ...x.d, description: renderDescription(x.d) }, x.keys.length).score < 80);
@@ -229,6 +230,12 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             </div>
           </div>
           <div className="eside">
+            {!!need.length && (
+              <div className="epanel echeck" role="alert">
+                <b>Fix these to approve</b>
+                <ul>{need.map((c) => <li key={c}>{c}</li>)}</ul>
+              </div>
+            )}
             {!!checks.length && (
               <div className="epanel echeck" role="alert">
                 <b>Check before sending</b>
