@@ -616,6 +616,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     csv = useRef(),
     sequence = useRef(0),
     pending = useRef(new Map()),
+    dirty = useRef(new Map()),
     saving = useRef(null),
     paused = useRef(false),
     last = useRef(null),
@@ -699,7 +700,17 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     setBatch(current);
     missing(v.unlinked || []);
     setBatches([...new Set([current, ...v.batches])]);
-    setRows(v.rows.map((r) => pending.current.get(r._id) || r));
+    setRows(
+      v.rows.map((r) => {
+        const mine = pending.current.get(r._id);
+        if (!mine || mine.rev === r.rev) return mine || r;
+        // the server changed this product while I was editing (for example the AI just
+        // finished): keep the server's version and lay only my own edits over it
+        const merged = { ...r, d: { ...r.d, ...(dirty.current.get(r._id) || {}) }, state: "draft" };
+        pending.current.set(r._id, merged);
+        return merged;
+      }),
+    );
     if (v.prefs) {
       setMaster(v.prefs.master);
       library(v.prefs.templates);
@@ -734,7 +745,10 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           if (!success.has(r._id)) continue;
           const next = pending.current.get(r._id);
           saved.current.set(r._id, { before: r.rev, after: r.rev + 1 });
-          if (next === r) pending.current.delete(r._id);
+          if (next === r) {
+            pending.current.delete(r._id);
+            dirty.current.delete(r._id);
+          }
           else if (next)
             pending.current.set(r._id, { ...next, rev: r.rev + 1 });
         }
@@ -756,7 +770,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     await saving.current;
   }
   function inline(r, k, v) {
-    const next = { ...r, d: { ...r.d, ...(typeof k === "object" ? k : { [k]: v }) }, state: "draft" };
+    const patch = typeof k === "object" ? k : { [k]: v };
+    const next = { ...r, d: { ...r.d, ...patch }, state: "draft" };
+    dirty.current.set(r._id, { ...(dirty.current.get(r._id) || {}), ...patch });
     pending.current.set(r._id, next);
     setRows((prev) => prev.map((a) => (a._id === r._id ? next : a)));
     tell("Saving…");
