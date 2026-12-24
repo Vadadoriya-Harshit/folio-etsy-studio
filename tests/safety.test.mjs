@@ -12,3 +12,9 @@ test("risky wording is flagged, honest wording passes", () => {
   });
   assert.deepEqual(ok, []);
 });
+import { missing as miss } from "../lib/safety.js";
+test("metal colours that are switched on count as the metal", () => {
+  const base = { type: "Physical", description: "", facts: "Approx. weight: 4 g", materials: "", chart: "" };
+  assert.equal(miss(base).length, 1);
+  assert.equal(miss({ ...base, colors: "Yellow Gold, White Gold, Silver" }).length, 0);
+});
