@@ -204,6 +204,11 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             </small>
           </div>
           <div className="eacts">
+            {r.etsyId && (
+              <a className="elink" href={"https://www.etsy.com/listing/" + r.etsyId} target="_blank" rel="noopener noreferrer">
+                Open on Etsy (ID {r.etsyId})
+              </a>
+            )}
             <button onClick={() => show(r._id)}><Eye /> Photos</button>
             <button disabled={!ai || !can} onClick={() => ask("rewrite", [r])}><Sparkles /> Rewrite with AI</button>
             <button disabled={!stack.current.length || busy} onClick={undo}>Undo</button>
