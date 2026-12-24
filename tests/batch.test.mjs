@@ -137,3 +137,10 @@ test("one-value options are not turned into variations and labels stay unique", 
   f.parse(l);
   assert.ok(JSON.stringify(l).includes("Gold"));
 });
+import { materialsOf as mo, renderDescription as rd } from "../lib/batch.js";
+test("materials come from the metal colours or preset unless typed", () => {
+  assert.deepEqual(mo({ materials: "", colors: "Yellow Gold, Silver", chart: "" }), ["Gold", "Silver"]);
+  assert.ok(mo({ materials: "", colors: "", chart: "1,2" }).includes("Moissanite"));
+  assert.deepEqual(mo({ materials: "Brass", colors: "Silver", chart: "" }), ["Brass"]);
+  assert.equal(rd({ template: "{materials}", materials: "", colors: "Gold", chart: "" }), "Gold");
+});

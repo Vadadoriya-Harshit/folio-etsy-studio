@@ -157,3 +157,4 @@ html { scroll-behavior: smooth; }
 @media (max-width: 1100px) { .egrid.three { grid-template-columns: 1fr; } .eticky { position: static; } }
 @media (max-width: 760px) { .editor { height: auto; overflow: visible; } .epane { overflow: visible; height: auto; } .elist { height: auto; max-height: 240px; } .etabs { overflow-x: auto; padding: 0 8px; } }
 .elink { align-self: center; font-weight: 700; color: var(--green); text-decoration: underline; text-underline-offset: 3px; padding: 0 6px; }
+.epanel .bfields textarea { min-height: 120px; }

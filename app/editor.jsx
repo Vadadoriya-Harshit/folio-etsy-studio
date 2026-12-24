@@ -291,7 +291,11 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             <div className="emain">
             <div className="epanel">
               <h5>Product details</h5>
-              <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["facts", "materials", "attributes", "personalization", "alt", "template"]} />
+              <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["facts", "materials", "personalization"]} />
+              <details className="edetails">
+                <summary>Advanced</summary>
+                <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["attributes", "alt", "template"]} />
+              </details>
             </div>
             </div>
           </div>
@@ -325,7 +329,6 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             </div>
             <div className="epanel">
               <h5>Listing setup</h5>
-              {field("name", "Product name")}
               {wantCat && can && (
                 <button className="clink" onClick={() => put(r, "category", wantCat.id)}>
                   <Sparkles /> Use suggested: {wantCat.label}
@@ -339,11 +342,16 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                   <input disabled={!can} value={r.d.category || ""} placeholder="Category ID" onChange={(e) => put(r, "category", e.target.value)} />
                 )}
               </label>
-              <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["type", "maker", "made", "shipping", "processing"]} />
+              <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["maker", "made", "shipping", "processing"]} />
+              <details className="edetails">
+                <summary>Advanced</summary>
+                {field("name", "Product name (only for you)")}
+                <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["type", "sizeLabel"]} />
+              </details>
             </div>
             <div className="epanel">
               <h5>Options buyers choose</h5>
-              <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["sizes", "colors", "sizeLabel"]} />
+              <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["sizes", "colors"]} />
             </div>
           </div>
         )}

@@ -80,7 +80,7 @@ const hints = {
   template: "{description}",
   category: "Category ID",
   facts: "Only details you can verify",
-  materials: "e.g. Sterling silver",
+  materials: "Filled for you. Type only to change it",
   price: "0.00",
 };
 const choices = {
