@@ -152,5 +152,13 @@ test("videos and other non-photo files are skipped, not fatal", async () => {
   ]);
   assert.equal(rows[0].error, "");
   assert.equal(rows[0].images.length, 1);
-  assert.deepEqual(rows[0].ignored, ["WhatsApp Video.mp4", "clip.mov"]);
+  assert.equal(rows[0].video.name, "WhatsApp Video.mp4");
+  assert.deepEqual(rows[0].ignored, ["clip.mov (only one video per listing)"]);
+});
+test("unsupported video formats are skipped with a hint", async () => {
+  const b = new Uint8Array([1, 2, 3]);
+  const rows = await collect([new File([zipSync({ "A/1.jpg": b, "A/x.avi": b, "A/y.mkv": b })], "c.zip")]);
+  assert.equal(rows[0].error, "");
+  assert.equal(rows[0].video, undefined);
+  assert.equal(rows[0].ignored.length, 2);
 });

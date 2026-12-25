@@ -888,12 +888,19 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           body.append("path", p.path);
           body.append("batch", batch);
           const imgs = p.error ? [] : await Promise.all(p.images.map(shrink));
-          if (!p.error && imgs.reduce((n, f) => n + f.size, p.pdf?.size || 0) > 31 * 1024 * 1024)
+          const photoBytes = imgs.reduce((n, f) => n + f.size, p.pdf?.size || 0);
+          if (!p.error && photoBytes > 31 * 1024 * 1024)
             p.error = "Folder exceeds 31 MB even after shrinking the photos";
+          let clip = p.video;
+          if (clip && photoBytes + clip.size > 31 * 1024 * 1024) {
+            p.ignored = [...(p.ignored || []), clip.name + " (too large together with the photos)"];
+            clip = null;
+          }
           if (p.ignored?.length) body.append("ignored", p.ignored.join(", ").slice(0, 300));
           if (p.error) body.append("error", p.error);
           else {
             imgs.forEach((f) => body.append("images", f));
+            if (clip) body.append("video", clip);
             if (p.pdf) body.append("pdf", p.pdf);
           }
           for (let n = 0; n < 3; n++) {
