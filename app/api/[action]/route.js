@@ -18,6 +18,8 @@ import { insights } from "../../../lib/insights";
 import { manage } from "../../../lib/manage";
 import { photos as listingPhotos, addPhotos } from "../../../lib/photos";
 import { trending } from "../../../lib/trending";
+import { finance } from "../../../lib/finance";
+import { webTrends, REGIONS } from "../../../lib/webtrends";
 import { z } from "zod";
 import { variants, styles } from "../../../lib/jewellery";
 
@@ -501,6 +503,26 @@ export async function POST(r, { params }) {
       const out = await addPhotos(access, account, client, id, files, form.get("mine") === "yes");
       await audit(db, owner, "listing-photos-added").catch(() => {});
       return json({ ...out, photos: await listingPhotos(access, account, client, id) });
+    }
+    if (action === "finance") {
+      const { account, access, client } = await exclusive(db, owner, async () =>
+        verify(db, owner, await currentWorkspace()),
+      );
+      return json(await finance(access, account, client, await r.json()));
+    }
+    if (action === "webtrends") {
+      const body = await r.json();
+      const region = String(body.region || "world");
+      if (!REGIONS[region]) return fail("Choose a listed region.");
+      const today = new Date().toISOString().slice(0, 10),
+        key = "webtrends:" + region + ":" + today,
+        col = db.collection("webtrends");
+      const hit = await col.findOne({ _id: key });
+      if (hit && !body.refresh) return json({ ...hit.value, cached: true });
+      if (!(await limit(db, "webtrends:" + owner, 6, 86400))) return hit ? json({ ...hit.value, cached: true, note: "Daily refresh limit reached." }) : fail("Daily web trends limit reached. Try tomorrow.", 429);
+      const value = await webTrends(region);
+      await col.updateOne({ _id: key }, { $set: { value, expires: later(172800) } }, { upsert: true });
+      return json(value);
     }
     if (action === "manage") {
       const { account, access, client } = await exclusive(db, owner, async () =>

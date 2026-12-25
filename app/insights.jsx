@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Listings, { Editor } from "./listings-manager";
 import OrderHistory from "./order-history";
+import Finance from "./finance";
 import { RefreshCw, Pencil, Eye, Heart, Package, Wallet, Gauge, Layers, ExternalLink } from "lucide-react";
 
 const nf = new Intl.NumberFormat("en-IN");
@@ -250,7 +251,7 @@ function Overview({ api, visible }) {
   );
 }
 
-const TABS = [["overview", "Overview"], ["listings", "Listings"], ["history", "Order history"]];
+const TABS = [["overview", "Overview"], ["listings", "Listings"], ["history", "Order history"], ["finance", "Etsy finance"]];
 export default function Insights({ api, visible }) {
   const [tab, setTab] = useState("overview");
   return (
@@ -261,6 +262,7 @@ export default function Insights({ api, visible }) {
       <div hidden={tab !== "overview"}><Overview api={api} visible={visible && tab === "overview"} /></div>
       <div hidden={tab !== "listings"}><Listings api={api} visible={visible && tab === "listings"} /></div>
       <div hidden={tab !== "history"}><OrderHistory api={api} visible={visible && tab === "history"} /></div>
+      <div hidden={tab !== "finance"}><Finance api={api} visible={visible && tab === "finance"} /></div>
     </div>
   );
 }
