@@ -149,6 +149,7 @@ function ShopBrand({ data, account, checking }) {
 }
 export default function Page() {
   const [view,setView]=useState("products");
+  const landed=useRef(false);
   const single=view==="single";
   const setSingle=(b)=>setView(b?"single":"products");
   const [invite, setInvite] = useState(""),
@@ -170,6 +171,11 @@ export default function Page() {
     [query, search] = useState(""),
     [batch, setBatch] = useState(null),
     [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (landed.current || !data?.shop?.id || data.preview) return;
+    landed.current = true;
+    setView("insights");
+  }, [data]);
   useEffect(() => {
     if (!data?.seller) return;
     function checkSession() {
@@ -605,7 +611,7 @@ export default function Page() {
       </div>
       <main>
         {checking && !data.preview && <div className="verifyBar" role="status"><RefreshCwSpin />Verifying your Etsy shop…<i /></div>}
-        {!data.preview && data.shop.id && <div hidden={view!=="insights"}><Insights key={data.shop.id} api={api} visible={view==="insights"} /></div>}
+        {!data.preview && data.shop.id && <div hidden={view!=="insights"}><Insights key={data.shop.id} api={api} visible={view==="insights"} go={setView} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="trending"}><Trends key={data.shop.id} api={api} visible={view==="trending"} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="orders"}><Orders key={data.shop.id} api={api} visible={view==="orders"} /></div>}
         {!data.preview && <div hidden={view!=="help"}><Help /></div>}

@@ -533,3 +533,91 @@ main { max-width: 1400px; padding-top: 18px; }
 .ehead h4, .cscore b { font-weight: 700; }
 @media (max-width: 1100px) { .egrid, .egrid.one { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .egrid { padding: 10px; } .epanel { padding: 12px; } .bulkApp .ehead .actions, .ehead > div:last-child { flex-wrap: wrap; } }
+
+/* fit to screen: sidebar and app bar stay put, only the panels inside scroll */
+@media (min-width: 961px) {
+  html, body { height: 100dvh; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  .appbar { position: relative; flex: none; }
+  main { flex: 1; min-height: 0; width: 100%; max-width: none; margin: 0; padding: 14px 24px 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  main > div:not([hidden]):not(.toast) { min-height: 100%; display: flex; flex-direction: column; }
+  main > div:not([hidden]):not(.toast) > * { flex: 1 1 auto; min-height: 0; }
+  .insights { max-width: none; padding: 0 0 10px; grid-template-rows: auto minmax(0, 1fr); gap: 10px; height: 100%; }
+  .insights > div:not(.insTabs):not([hidden]) { min-height: 0; overflow: auto; }
+  .insOverview { height: 100%; min-height: 600px; display: flex; flex-direction: column; gap: 12px; }
+  .insOverview > * { flex: none; }
+  .insTop h2 { font-size: 24px; }
+  .insChart svg { height: clamp(110px, 18vh, 190px); }
+  .insBottom { flex: 1 1 0; min-height: 0; }
+  .insFoot { font-size: 11.5px; }
+}
+.insBottom { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.7fr); gap: 14px; }
+.insBottom > .insCard { grid-template-rows: auto minmax(0, 1fr); min-height: 0; overflow: hidden; }
+.insTodo, .insRows { overflow: auto; align-content: start; min-height: 0; padding-right: 4px; }
+@media (max-width: 960px) { .insBottom { grid-template-columns: 1fr; } .insBottom > .insCard { max-height: 420px; } }
+.insKpi { text-align: left; font: inherit; color: inherit; cursor: pointer; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s; }
+.insKpi:disabled { cursor: default; opacity: 1; }
+.insKpi:not(:disabled):hover { transform: translateY(-2px); border-color: var(--green); box-shadow: 0 8px 20px -12px var(--green); }
+.insSeg { cursor: pointer; transition: stroke-width 0.2s, opacity 0.2s; }
+.insDonut li button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; color: inherit; cursor: pointer; }
+.insDonut li button:hover, .insDonut li button[aria-pressed="true"] { background: var(--soft); border-color: var(--green); }
+.insTodo button[aria-pressed="true"] { border-color: var(--green); background: var(--soft); }
+.insRow { cursor: pointer; position: relative; }
+.insNums { position: relative; padding-bottom: 6px; }
+.insBar { position: absolute; right: 0; bottom: 0; height: 3px; border-radius: 3px; background: var(--green); opacity: 0.55; transition: width 0.5s; max-width: 100%; }
+.insTodo { grid-auto-rows: min-content; }
+
+@media (min-width: 961px) {
+  .insights { position: relative; }
+  .insTop { position: absolute; top: -4px; right: 0; z-index: 2; align-items: center; gap: 10px; }
+  .insTop h2 { display: none; }
+  .insTop p { margin: 0; }
+  .insTop > div { order: 2; }
+  .insKpis { gap: 10px; }
+  .insKpi { padding: 10px 12px; gap: 9px; }
+  .insKpi b { font-size: 20px; }
+  .insKpiIcon { width: 30px; height: 30px; }
+  .insKpi em { display: none; }
+  .insCard { padding: 14px; gap: 8px; }
+  .insHead h3 { font-size: 17px; }
+  .insChart svg { height: clamp(90px, 15vh, 170px); }
+  .insDonut svg { width: 110px; height: 110px; }
+  .insDonut { grid-template-columns: 110px 1fr; }
+  .insTodo button { padding: 8px 12px; }
+  .insTodoText small { display: none; }
+  .insRow { padding: 5px 8px; }
+  .insRow img, .insNoImg { width: 40px; height: 40px; }
+
+  .bulkApp { display: flex; flex-direction: column; height: 100%; min-height: 620px; gap: 10px; }
+  .bulkApp > * { flex: none; }
+  .bulkApp .bhead h1, .bulkApp .bhead small { display: none; }
+  .bulkApp .bhead { margin: 0; justify-content: flex-end; }
+  .bulkApp .bsheet { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin: 0; }
+  .bulkApp .bsheet > * { flex: none; }
+  .bulkApp .bsheet .editor { flex: 1 1 0; height: auto; min-height: 0; }
+  .bulkApp .bsteps { padding-block: 6px; margin: 0; }
+  .bulkApp .bdrop { padding: 10px 16px; }
+}
+@media (min-width: 961px) {
+  .bulkApp { padding: 0 0 10px; }
+  .bulkApp .loadbar { margin: 0; position: relative; top: 0; }
+  .insChart svg { height: clamp(70px, 11vh, 150px); }
+  .insTodoCard .insHead p { display: none; }
+  .insTableCard .insToggles { flex-wrap: nowrap; gap: 8px; }
+  .insTableCard .insHead { flex-wrap: wrap; }
+  .insNums { padding-bottom: 10px; }
+}
+.insNums small { display: block; }
+@media (min-width: 961px) {
+  main > div:not([hidden]):not(.toast) { height: 100%; min-height: 0; }
+  .insBottom { grid-template-rows: minmax(0, 1fr); }
+  .insToggles button { padding: 5px 9px; font-size: 12.5px; }
+  .insTableCard .insToggles > div { flex-wrap: nowrap; white-space: nowrap; }
+  .insTableCard .insHead > div:first-child p { display: none; }
+  .bulkApp .bdrop { padding: 8px 14px; }
+  .bulkApp .bdrop p { margin: 0; font-size: 12.5px; }
+}
+@media (min-width: 961px) {
+  .bulkApp .bsteps { display: none; }
+  .insLine { vector-effect: non-scaling-stroke; }
+}

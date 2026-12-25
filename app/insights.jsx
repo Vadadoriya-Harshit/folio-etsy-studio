@@ -15,16 +15,35 @@ const money = (v, c) => {
 };
 const dlabel = (t) => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
-function Kpi({ icon: Icon, label, value, note, tone }) {
+function useCount(n) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (typeof n !== "number" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setV(n);
+    let raf, t0;
+    const step = (t) => {
+      t0 = t0 ?? t;
+      const k = Math.min(1, (t - t0) / 700);
+      setV(n * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [n]);
+  return v;
+}
+
+function Kpi({ icon: Icon, label, value, num, fmt, note, tone, onClick, hint }) {
+  const c = useCount(num);
+  const shown = typeof num === "number" ? (fmt ? fmt(c) : Math.round(c)) : value;
   return (
-    <div className={"insKpi " + (tone || "")}>
+    <button type="button" className={"insKpi " + (tone || "")} onClick={onClick} title={hint} disabled={!onClick}>
       <span className="insKpiIcon"><Icon size={18} /></span>
       <div>
         <small>{label}</small>
-        <b>{value}</b>
+        <b>{shown}</b>
         {note && <em>{note}</em>}
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -64,7 +83,7 @@ function Revenue({ days, currency }) {
         </div>
       </div>
       <div className="insChart" onMouseLeave={() => setHover(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${metric} over the last ${range} days`}
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${metric} over the last ${range} days`}
           onMouseMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             setHover(Math.max(0, Math.min(list.length - 1, Math.round(((e.clientX - r.left) / r.width) * (list.length - 1)))));
@@ -92,7 +111,7 @@ function Revenue({ days, currency }) {
   );
 }
 
-function Donut({ bands, total }) {
+function Donut({ bands, total, band, onPick }) {
   const parts = [["strong", "Strong 80+", "var(--ok)"], ["fair", "Fair 60 to 79", "var(--gold)"], ["weak", "Needs work", "var(--bad)"]];
   const R = 52, C = 2 * Math.PI * R;
   let off = 0;
@@ -104,7 +123,7 @@ function Donut({ bands, total }) {
           <circle cx="70" cy="70" r={R} className="insRing" />
           {parts.map(([k, , c]) => {
             const len = total ? (bands[k] / total) * C : 0, el = (
-              <circle key={k} cx="70" cy="70" r={R} fill="none" stroke={c} strokeWidth="14" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-off} transform="rotate(-90 70 70)" />
+              <circle key={k} cx="70" cy="70" r={R} fill="none" stroke={c} strokeWidth={band === k ? 18 : 14} opacity={band && band !== k ? 0.3 : 1} strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-off} transform="rotate(-90 70 70)" className="insSeg" onClick={() => onPick(band === k ? null : k)} />
             );
             off += len;
             return el;
@@ -113,7 +132,7 @@ function Donut({ bands, total }) {
           <text x="70" y="86" textAnchor="middle" className="insSmall">listings</text>
         </svg>
         <ul>
-          {parts.map(([k, t, c]) => <li key={k}><i style={{ background: c }} />{t}<b>{bands[k]}</b></li>)}
+          {parts.map(([k, t, c]) => <li key={k}><button type="button" aria-pressed={band === k} onClick={() => onPick(band === k ? null : k)}><i style={{ background: c }} />{t}<b>{bands[k]}</b></button></li>)}
         </ul>
       </div>
     </section>
@@ -123,13 +142,14 @@ function Donut({ bands, total }) {
 const PRI = { high: "Do first", medium: "Next", low: "Later" };
 const FILTERS = [["all", "All"], ["weak", "Needs work"], ["nofav", "Views, no favourites"], ["unseen", "Not found"]];
 
-function Overview({ api, visible }) {
+function Overview({ api, visible, go, setTab }) {
   const [data, set] = useState(null),
     [err, fail] = useState(""),
     [busy, wait] = useState(false),
     [filter, setFilter] = useState("all"),
     [sort, setSort] = useState("views"),
     [ids, setIds] = useState(null),
+    [band, setBand] = useState(null),
     [editRow, setEditRow] = useState(null);
   const load = () => {
     wait(true);
@@ -147,12 +167,14 @@ function Overview({ api, visible }) {
   const rows = useMemo(() => {
     if (!L) return [];
     let r = L.rows;
+    if (band) r = r.filter((x) => (band === "strong" ? x.score >= 80 : band === "fair" ? x.score >= 60 && x.score < 80 : x.score < 60));
     if (ids) r = r.filter((x) => ids.includes(x.id));
     else if (filter === "weak") r = r.filter((x) => x.score < 80);
     else if (filter === "nofav") r = r.filter((x) => x.signals.some((s) => s.key === "nofav"));
     else if (filter === "unseen") r = r.filter((x) => x.signals.some((s) => s.key === "unseen"));
     return [...r].sort((a, b) => (sort === "score" ? a.score - b.score : sort === "favs" ? b.favs - a.favs : b.views - a.views));
-  }, [L, filter, sort, ids]);
+  }, [L, filter, sort, ids, band]);
+  const maxViews = Math.max(1, ...(L ? L.rows.map((x) => x.views) : [1]));
   const S = data?.sales?.days ? data.sales : null;
   const last30 = S ? S.days.slice(-30) : [];
   return (
@@ -176,24 +198,25 @@ function Overview({ api, visible }) {
       {data && (
         <>
           <div className="insKpis">
-            <Kpi icon={Package} label="Orders to ship" value={data.pending ? (data.pending.count + (data.pending.more ? "+" : "")) : "–"} note={data.pending?.nextShipBy ? "Ship by " + data.pending.nextShipBy : data.pendingError || "Nothing waiting"} tone={data.pending?.count ? "warn" : ""} />
-            <Kpi icon={Wallet} label="Revenue, 30 days" value={S ? money(last30.reduce((a, d) => a + d.gross, 0), data.currency) : "–"} note={S ? last30.reduce((a, d) => a + d.orders, 0) + " orders" : data.sales?.error} />
-            <Kpi icon={Layers} label="Active listings" value={L ? L.totals.listings : "–"} note={L ? L.totals.complete + " fully filled in" : ""} />
-            <Kpi icon={Eye} label="Listing views" value={L ? nf.format(L.totals.views) : "–"} note="Total across listings" />
-            <Kpi icon={Heart} label="Favourites" value={L ? nf.format(L.totals.favs) : "–"} note={L && L.totals.views ? (Math.round((L.totals.favs / L.totals.views) * 1000) / 10) + "% of views" : ""} />
-            <Kpi icon={Gauge} label="Avg listing score" value={L ? L.totals.score : "–"} note={L ? L.totals.needWork + " need work" : ""} tone={L && L.totals.score < 70 ? "warn" : "good"} />
+            <Kpi icon={Package} label="Orders to ship" num={data.pending ? data.pending.count : undefined} value="–" note={data.pending?.nextShipBy ? "Ship by " + data.pending.nextShipBy : data.pending ? "All caught up" : ""} onClick={() => go?.("orders")} hint="Open Orders" />
+            <Kpi icon={Wallet} label="Revenue, 30 days" num={S ? last30.reduce((a, d) => a + d.gross, 0) : undefined} fmt={(v) => money(v, data.currency)} value="–" note={S ? last30.reduce((a, d) => a + d.orders, 0) + " orders" : data.sales?.error} onClick={() => setTab?.("finance")} hint="Open Etsy finance" />
+            <Kpi icon={Layers} label="Active listings" num={L ? L.totals.listings : undefined} value="–" note={L ? L.totals.complete + " fully filled in" : ""} onClick={() => { setIds(null); setBand(null); setFilter("all"); }} hint="Show all products" />
+            <Kpi icon={Eye} label="Listing views" num={L ? L.totals.views : undefined} fmt={(v) => nf.format(Math.round(v))} value="–" note="Sort products by views" onClick={() => setSort("views")} />
+            <Kpi icon={Heart} label="Favourites" num={L ? L.totals.favs : undefined} fmt={(v) => nf.format(Math.round(v))} value="–" note={L && L.totals.views ? (Math.round((L.totals.favs / L.totals.views) * 1000) / 10) + "% of views" : ""} onClick={() => setSort("favs")} />
+            <Kpi icon={Gauge} label="Avg listing score" num={L ? L.totals.score : undefined} value="–" note={L ? L.totals.needWork + " need work" : ""} tone={L && L.totals.score < 70 ? "warn" : "good"} onClick={() => { setSort("score"); setFilter("weak"); setIds(null); }} hint="Show listings that need work" />
           </div>
           <div className="insGrid2">
             {S ? <Revenue days={S.days} currency={data.currency} /> : <section className="insCard insWide"><h3>Revenue</h3><p className="insNote">{data.sales?.error || "No sales data"}</p></section>}
-            {L ? <Donut bands={L.bands} total={L.totals.listings} /> : <section className="insCard"><h3>Listing quality</h3><p className="insNote">{data.listings?.error}</p></section>}
+            {L ? <Donut bands={L.bands} total={L.totals.listings} band={band} onPick={(b) => { setBand(b); setIds(null); }} /> : <section className="insCard"><h3>Listing quality</h3><p className="insNote">{data.listings?.error}</p></section>}
           </div>
+          <div className="insBottom">
           {L && L.suggestions.length > 0 && (
-            <section className="insCard">
+            <section className="insCard insTodoCard">
               <div className="insHead"><div><h3>What to fix first</h3><p>Ordered by how many listings it helps. Tap one to see those products.</p></div></div>
               <ol className="insTodo">
                 {L.suggestions.map((s) => (
                   <li key={s.key} className={s.priority}>
-                    <button onClick={() => { setIds(s.ids); setFilter("all"); document.getElementById("insTable")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+                    <button aria-pressed={ids === s.ids} onClick={() => { setBand(null); setIds(ids === s.ids ? null : s.ids); setFilter("all"); }}>
                       <span className="insPri">{PRI[s.priority]}</span>
                       <span className="insTodoText"><b>{s.title}</b><small>{s.how}</small></span>
                       <span className="insCount">{s.count}<small>listing{s.count === 1 ? "" : "s"}</small></span>
@@ -204,13 +227,13 @@ function Overview({ api, visible }) {
             </section>
           )}
           {L && (
-            <section className="insCard" id="insTable">
+            <section className="insCard insTableCard" id="insTable">
               <div className="insHead">
-                <div><h3>Your products</h3><p>{rows.length} shown{ids ? " for the fix you picked" : ""}</p></div>
+                <div><h3>Your products</h3><p>{rows.length} shown{ids ? " for the fix you picked" : band ? " in this score band" : ""}</p></div>
                 <div className="insToggles">
                   <div role="group" aria-label="Filter">
                     {FILTERS.map(([k, t]) => <button key={k} aria-pressed={!ids && filter === k} onClick={() => { setIds(null); setFilter(k); }}>{t}</button>)}
-                    {ids && <button aria-pressed onClick={() => setIds(null)}>Clear pick ×</button>}
+                    {(ids || band) && <button aria-pressed onClick={() => { setIds(null); setBand(null); }}>Clear ×</button>}
                   </div>
                   <div role="group" aria-label="Sort">
                     {[["views", "Views"], ["favs", "Favourites"], ["score", "Lowest score"]].map(([k, t]) => <button key={k} aria-pressed={sort === k} onClick={() => setSort(k)}>{t}</button>)}
@@ -219,7 +242,7 @@ function Overview({ api, visible }) {
               </div>
               <div className="insRows">
                 {rows.slice(0, 60).map((r) => (
-                  <article key={r.id} className="insRow">
+                  <article key={r.id} className="insRow" onClick={() => setEditRow(r)}>
                     {r.thumb ? <img src={r.thumb} alt="" loading="lazy" /> : <span className="insNoImg" />}
                     <div className="insRowMain">
                       <b title={r.title}>{r.title}</b>
@@ -228,12 +251,12 @@ function Overview({ api, visible }) {
                       </small>
                       {(r.issues[0] || r.signals[0]) && <em>{(r.signals[0] || r.issues[0]).text}</em>}
                     </div>
-                    <div className="insNums"><b>{nf.format(r.views)}</b><small>views</small></div>
+                    <div className="insNums"><b>{nf.format(r.views)}</b><small>views</small><i className="insBar" style={{ width: Math.max(4, (r.views / maxViews) * 100) + "%" }} /></div>
                     <div className="insNums"><b>{nf.format(r.favs)}</b><small>{r.favRate}% fav</small></div>
                     <div className={"insScore " + (r.score >= 80 ? "ok" : r.score >= 60 ? "mid" : "low")}><b>{r.score}</b></div>
                     <span className="insActions">
-                      <button className="insIcon" aria-label={"Edit " + r.title} onClick={() => setEditRow(r)}><Pencil size={15} /></button>
-                      {r.url && <a href={r.url} target="_blank" rel="noreferrer" aria-label={"Open " + r.title + " on Etsy"}><ExternalLink size={15} /></a>}
+                      <button className="insIcon" aria-label={"Edit " + r.title} onClick={(e) => { e.stopPropagation(); setEditRow(r); }}><Pencil size={15} /></button>
+                      {r.url && <a href={r.url} onClick={(e) => e.stopPropagation()} target="_blank" rel="noreferrer" aria-label={"Open " + r.title + " on Etsy"}><ExternalLink size={15} /></a>}
                     </span>
                   </article>
                 ))}
@@ -241,6 +264,7 @@ function Overview({ api, visible }) {
               </div>
             </section>
           )}
+          </div>
           {editRow && <Editor item={editRow} api={api} onClose={() => setEditRow(null)} onSaved={() => load()} />}
           <p className="insFoot">
             Etsy's API shares views and favourites for each listing, not shop visits or conversion rate. Open Etsy Shop Manager, Stats for those. The score is a checklist of common seller advice and does not predict Etsy search ranking.
@@ -252,14 +276,14 @@ function Overview({ api, visible }) {
 }
 
 const TABS = [["overview", "Overview"], ["listings", "Listings"], ["history", "Order history"], ["finance", "Etsy finance"]];
-export default function Insights({ api, visible }) {
+export default function Insights({ api, visible, go }) {
   const [tab, setTab] = useState("overview");
   return (
     <div className="insights">
       <div className="insTabs noprint" role="tablist">
         {TABS.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}
       </div>
-      <div hidden={tab !== "overview"}><Overview api={api} visible={visible && tab === "overview"} /></div>
+      <div hidden={tab !== "overview"}><Overview api={api} visible={visible && tab === "overview"} go={go} setTab={setTab} /></div>
       <div hidden={tab !== "listings"}><Listings api={api} visible={visible && tab === "listings"} /></div>
       <div hidden={tab !== "history"}><OrderHistory api={api} visible={visible && tab === "history"} /></div>
       <div hidden={tab !== "finance"}><Finance api={api} visible={visible && tab === "finance"} /></div>
