@@ -57,3 +57,20 @@ test("photos: re-encodes to a JPEG without camera metadata and warns on small pi
   assert.ok(!meta.exif);
   assert.ok(p.warnings.some((w) => /small photo/.test(w)));
 });
+
+import { fillImages } from "../lib/trending.js";
+test("trending fills missing photos by listing ID, then one by one", async () => {
+  process.env.ETSY_KEY = "k"; process.env.ETSY_SECRET = "s";
+  const urls = [];
+  const f = async (u) => {
+    urls.push(u);
+    if (u.includes("/batch")) return { ok: true, json: async () => ({ results: [{ listing_id: 1, images: [{ url_570xN: "https://i/1.jpg" }] }] }) };
+    return { ok: true, json: async () => ({ results: [{ url_570xN: "https://i/2.jpg" }] }) };
+  };
+  const items = [{ id: "1", thumb: "" }, { id: "2", thumb: "" }, { id: "3", thumb: "keep" }];
+  await fillImages({}, items, f);
+  assert.equal(items[0].thumb, "https://i/1.jpg");
+  assert.equal(items[1].thumb, "https://i/2.jpg");
+  assert.equal(items[2].thumb, "keep");
+  assert.ok(urls[0].includes("listing_ids=1,2"));
+});
