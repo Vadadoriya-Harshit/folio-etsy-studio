@@ -26,7 +26,7 @@ import {
   Activity,
   CircleCheck,
   TriangleAlert,
-  LayoutDashboard,
+  LayoutDashboard, PanelLeft,
   Boxes,
   Flame,
   ClipboardList,
@@ -150,6 +150,16 @@ function ShopBrand({ data, account, checking }) {
 export default function Page() {
   const [view,setView]=useState("products");
   const landed=useRef(false);
+  const [mini,setMini]=useState(false);
+  useEffect(()=>{
+    let saved=null; try{saved=localStorage.getItem("folio-side");}catch{}
+    const q=window.matchMedia("(max-width: 1279px), (max-height: 700px)");
+    const apply=()=>setMini(saved?saved==="mini":q.matches);
+    apply(); q.addEventListener("change",apply);
+    return ()=>q.removeEventListener("change",apply);
+  },[]);
+  useEffect(()=>{ document.body.dataset.side=mini?"mini":"open"; },[mini]);
+  const toggleSide=()=>setMini((m)=>{ try{localStorage.setItem("folio-side",m?"open":"mini");}catch{} return !m; });
   const single=view==="single";
   const setSingle=(b)=>setView(b?"single":"products");
   const [invite, setInvite] = useState(""),
@@ -540,7 +550,7 @@ export default function Page() {
           {!data.preview && (
             <>
               {[["products", "Products", Boxes], ...(data.shop.id ? [["insights", "Dashboard", LayoutDashboard], ["trending", "Trends", Flame], ["orders", "Orders", ClipboardList]] : []), ["help", "Help", LifeBuoy]].map(([k, t, Icon]) => (
-                <button key={k} className="sideItem" aria-current={view === k || (k === "products" && single) ? "page" : undefined} onClick={() => setView(k)}>
+                <button key={k} className="sideItem" title={t} aria-current={view === k || (k === "products" && single) ? "page" : undefined} onClick={() => setView(k)}>
                   <Icon size={18} />
                   <span>{t}</span>
                 </button>
@@ -582,6 +592,7 @@ export default function Page() {
         </div>
       </header>
       <div className="appbar" inert={!!busy}>
+        <button className="sideToggle" onClick={toggleSide} aria-label={mini?"Show menu":"Hide menu"} title={mini?"Show menu":"Hide menu"}><PanelLeft size={19} /></button>
         <h2 className="appTitle">{single ? "One product at a time" : ({ products: "Products", insights: "Dashboard", trending: "Trends", orders: "Orders", help: "Help" }[view] || "Studio")}</h2>
         <div className="grow" />
         {!data.preview&&<button className="navlink" onClick={()=>setView(single?"products":"single")}>{single?"Back to Products":"One product at a time"}</button>}
