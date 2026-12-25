@@ -10,6 +10,7 @@
   --soft: light-dark(#efeaf8, #241d36);
   --good: light-dark(#1d7a57, #7fd6b0);
   --warn: light-dark(#8f5d0c, #e3b868);
+  --ok: light-dark(#2f8f5b, #7fd6a4);
   --bad: light-dark(#b03556, #ff9db5);
 }
 body {
@@ -186,3 +187,92 @@ header .navAccount { background: var(--soft); border-radius: 20px; color: var(--
 .bskeleton span + span { width: 35%; }
 .bskeleton i, .bskeleton span { background: linear-gradient(90deg, var(--soft), var(--line), var(--soft)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
+
+/* shop dashboard */
+.insights { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; display: grid; gap: 16px; }
+.insTop { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+.insTop h2 { font: 600 34px "Cormorant Garamond Variable", Georgia, serif; margin: 0; letter-spacing: -0.4px; }
+.insTop p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.insRefresh { display: inline-flex; gap: 7px; align-items: center; padding: 9px 14px; font-weight: 700; border: 1px solid var(--line); background: var(--paper); }
+.insights .spin { animation: spin 0.8s linear infinite; }
+.insKpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.insKpi { display: flex; gap: 11px; align-items: flex-start; padding: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+.insKpiIcon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--soft); color: var(--green); flex: none; }
+.insKpi.warn .insKpiIcon { background: color-mix(in srgb, var(--gold) 22%, transparent); color: #8a6414; }
+.insKpi.good .insKpiIcon { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.insKpi small { display: block; color: var(--muted); font-size: 12px; }
+.insKpi b { display: block; font: 600 26px "Cormorant Garamond Variable", Georgia, serif; line-height: 1.1; }
+.insKpi em { display: block; font-style: normal; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.insGrid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.insCard { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.insHead { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: start; }
+.insHead h3 { margin: 0; font: 600 22px "Cormorant Garamond Variable", Georgia, serif; }
+.insHead p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.insToggles { display: flex; gap: 8px; flex-wrap: wrap; }
+.insToggles > div { display: inline-flex; background: var(--soft); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.insToggles button { border: 0; background: none; padding: 6px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.insToggles button[aria-pressed="true"] { background: var(--paper); color: var(--green); box-shadow: 0 1px 3px rgba(60, 40, 110, 0.15); }
+.insChart { position: relative; }
+.insChart svg { width: 100%; height: auto; display: block; cursor: crosshair; }
+.insLine { fill: none; stroke: var(--green); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.insGrid { stroke: var(--line); stroke-dasharray: 3 4; }
+.insCursor { stroke: var(--gold); stroke-width: 1; }
+.insDot { fill: var(--paper); stroke: var(--green); stroke-width: 2.5; }
+.insTip { position: absolute; top: 0; transform: translateX(-50%); background: var(--green); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 12px; pointer-events: none; white-space: nowrap; display: grid; }
+.insAxis { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+.insDonut { display: grid; grid-template-columns: 140px 1fr; gap: 14px; align-items: center; }
+.insRing { fill: none; stroke: var(--soft); stroke-width: 14; }
+.insBig { font: 600 28px "Cormorant Garamond Variable", Georgia, serif; fill: var(--ink, currentColor); }
+.insSmall { font-size: 10px; fill: var(--muted); }
+.insDonut ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
+.insDonut li { display: flex; align-items: center; gap: 8px; }
+.insDonut li i { width: 10px; height: 10px; border-radius: 50%; }
+.insDonut li b { margin-left: auto; }
+.insTodo { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.insTodo button { width: 100%; display: grid; grid-template-columns: 84px 1fr auto; gap: 14px; align-items: center; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.insTodo button:hover { border-color: var(--green); background: var(--soft); }
+.insPri { font-size: 11.5px; font-weight: 800; padding: 4px 9px; border-radius: 20px; text-align: center; background: var(--soft); color: var(--green); }
+.insTodo .high .insPri { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+.insTodo .medium .insPri { background: color-mix(in srgb, var(--gold) 25%, transparent); color: #7a5a10; }
+.insTodoText b { display: block; font-size: 14.5px; }
+.insTodoText small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.insCount { text-align: center; font: 600 24px "Cormorant Garamond Variable", Georgia, serif; line-height: 1; }
+.insCount small { display: block; font: 500 11px "Figtree Variable", sans-serif; color: var(--muted); }
+.insRows { display: grid; gap: 6px; }
+.insRow { display: grid; grid-template-columns: 52px 1fr 70px 70px 48px 24px; gap: 14px; align-items: center; padding: 8px 10px; border-radius: 12px; border: 1px solid transparent; }
+.insRow:hover { background: var(--soft); border-color: var(--line); }
+.insRow img, .insNoImg { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: var(--soft); }
+.insRowMain { min-width: 0; display: grid; gap: 1px; }
+.insRowMain b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.insRowMain small { color: var(--muted); font-size: 12px; }
+.insRowMain em { font-style: normal; font-size: 12.5px; color: #8a5a10; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.insNums { text-align: right; }
+.insNums b { display: block; font-size: 15px; }
+.insNums small { color: var(--muted); font-size: 11.5px; }
+.insScore { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; border: 3px solid; }
+.insScore.ok { border-color: var(--ok); } .insScore.mid { border-color: var(--gold); } .insScore.low { border-color: var(--bad); }
+.insRow a { color: var(--muted); }
+.insNote { color: var(--muted); font-size: 13.5px; margin: 0; }
+.insNote.bad { color: var(--bad); padding: 12px 14px; border: 1px solid var(--bad); border-radius: 12px; }
+.insFoot { color: var(--muted); font-size: 12.5px; margin: 0; max-width: 80ch; }
+.insSkel { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.insSkel span, .insSkel div { height: 78px; border-radius: 14px; background: linear-gradient(90deg, var(--soft), var(--line), var(--soft)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.insSkel div { grid-column: span 3; height: 220px; }
+@media (max-width: 980px) { .insKpis, .insSkel { grid-template-columns: repeat(3, 1fr); } .insGrid2 { grid-template-columns: 1fr; } }
+@media (max-width: 620px) {
+  .insKpis, .insSkel { grid-template-columns: repeat(2, 1fr); }
+  .insTodo button { grid-template-columns: 1fr auto; } .insPri { display: none; }
+  .insRow { grid-template-columns: 44px 1fr 48px 42px; } .insRow > a, .insRow > .insNums:nth-of-type(3) { display: none; }
+  .insRow img, .insNoImg { width: 44px; height: 44px; } .insDonut { grid-template-columns: 1fr; justify-items: center; }
+}
+@media (prefers-reduced-motion: reduce) { .insights .spin, .insSkel span, .insSkel div { animation: none; } }
+
+.insights em, .insights small, .insights b { background: none; padding: 0; border-radius: 0; box-shadow: none; }
+.insights { font-variant-numeric: lining-nums tabular-nums; }
+.insKpi b, .insCount, .insBig, .insTop h2, .insHead h3 { font-variant-numeric: lining-nums; }
+.insKpi b { font: 700 24px "Figtree Variable", sans-serif; letter-spacing: -0.5px; }
+.insCount { font: 700 22px "Figtree Variable", sans-serif; }
+.insBig { font: 700 26px "Figtree Variable", sans-serif; }
+.insDonut svg { width: 140px; height: 140px; flex: none; }
+.insKpi small { white-space: normal; }
+.insights em, .insights small { font-family: "Figtree Variable", sans-serif; font-style: normal; }

@@ -2,6 +2,7 @@
 import EtsySetup from "./etsy-setup";
 import Bulk from "./bulk";
 import Orders from "./orders";
+import Insights from "./insights";
 import Help from "./help";
 import CategorySelect from "./category-select";
 import SignIn from "./signin";
@@ -525,6 +526,7 @@ export default function Page() {
           <span className="divider" />
           {!data.preview&&<>
             <button className="modeSwitch" aria-pressed={view==="products"} onClick={()=>setView("products")}>Products</button>
+            {data.shop.id&&<button className="modeSwitch" aria-pressed={view==="insights"} onClick={()=>setView("insights")}>Dashboard</button>}
             {data.shop.id&&<button className="modeSwitch" aria-pressed={view==="orders"} onClick={()=>setView("orders")}>Orders</button>}
             <button className="modeSwitch" aria-pressed={view==="help"} onClick={()=>setView("help")}>Help</button></>}
           <div className="grow" />
@@ -585,6 +587,7 @@ export default function Page() {
         </nav>
       </header>
       <main>
+        {!data.preview && data.shop.id && <div hidden={view!=="insights"}><Insights key={data.shop.id} api={api} visible={view==="insights"} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="orders"}><Orders key={data.shop.id} api={api} visible={view==="orders"} /></div>}
         {!data.preview && <div hidden={view!=="help"}><Help /></div>}
         {!data.preview&&<div hidden={view!=="products"}><Bulk key={data.seller.id+":"+data.shop.id} api={api} data={data} account={account} options={profiles} settingsOpen={()=>show("settings")}/></div>}

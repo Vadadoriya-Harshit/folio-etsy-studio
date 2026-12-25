@@ -14,6 +14,7 @@ import {
 } from "../../../lib/shop";
 import { sales } from "../../../lib/sales";
 import { orders } from "../../../lib/orders";
+import { insights } from "../../../lib/insights";
 import { z } from "zod";
 import { variants, styles } from "../../../lib/jewellery";
 
@@ -477,6 +478,12 @@ export async function POST(r, { params }) {
         verify(db, owner, await currentWorkspace()),
       );
       return json(await orders(access, account, client, await r.json()));
+    }
+    if (action === "insights") {
+      const { account, access, client } = await exclusive(db, owner, async () =>
+        verify(db, owner, await currentWorkspace()),
+      );
+      return json(await insights(access, account, client));
     }
     if (action === "sales") {
       const { account, access, client } = await exclusive(db, owner, async () =>
