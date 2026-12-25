@@ -53,3 +53,10 @@ test("Gemini's category name is matched to the shop's Etsy list", () => {
   assert.equal(pickCategory("Jewelry / Earring", cats), "8");
   assert.equal(pickCategory("Sofa", cats), "");
 });
+
+test("stock and option labels are filled for made-to-order rings", () => {
+  const d = analyse({ ...empty, price: "250" }, "Plain Ring", [{ id: "7", label: "Jewelry / Rings" }]);
+  assert.equal(d.quantity, "10");
+  assert.equal(d.sizeLabel, "Ring size");
+  assert.equal(analyse({ ...empty, quantity: "25" }, "Plain Ring", []).quantity, "25");
+});
