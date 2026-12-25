@@ -16,6 +16,7 @@ import { sales } from "../../../lib/sales";
 import { orders } from "../../../lib/orders";
 import { insights } from "../../../lib/insights";
 import { manage } from "../../../lib/manage";
+import { photos as listingPhotos, addPhotos } from "../../../lib/photos";
 import { trending } from "../../../lib/trending";
 import { z } from "zod";
 import { variants, styles } from "../../../lib/jewellery";
@@ -487,6 +488,19 @@ export async function POST(r, { params }) {
         verify(db, owner, await currentWorkspace()),
       );
       return json(await trending(client, (await r.json()).topic));
+    }
+    if (action === "listingphotos") {
+      if (!(await limit(db, "lphoto:" + owner, 40, 3600))) return fail("Hourly photo limit reached.", 429);
+      const { account, access, client } = await exclusive(db, owner, async () =>
+        verify(db, owner, await currentWorkspace()),
+      );
+      const form = await r.formData();
+      const id = z.string().regex(/^\d{1,20}$/).parse(String(form.get("id")));
+      const files = form.getAll("photo").filter((f) => typeof f !== "string");
+      if (!files.length) return json({ photos: await listingPhotos(access, account, client, id) });
+      const out = await addPhotos(access, account, client, id, files, form.get("mine") === "yes");
+      await audit(db, owner, "listing-photos-added").catch(() => {});
+      return json({ ...out, photos: await listingPhotos(access, account, client, id) });
     }
     if (action === "manage") {
       const { account, access, client } = await exclusive(db, owner, async () =>

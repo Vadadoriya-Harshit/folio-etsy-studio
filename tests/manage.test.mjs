@@ -37,3 +37,23 @@ test("trending ranks new listings by favourites and views per day and drops old 
   assert.deepEqual(s.items.map((i) => i.id), ["2", "1"]);
   assert.ok(momentum(mk(2, 5, 400, 30), now) > momentum(mk(1, 10, 100, 5), now));
 });
+
+import sharp from "sharp";
+import { addPhotos, prepare } from "../lib/photos.js";
+test("photos: needs the own-photo confirmation and respects the 10 photo limit", async () => {
+  process.env.ETSY_KEY = "k"; process.env.ETSY_SECRET = "s";
+  const png = await sharp({ create: { width: 1200, height: 1000, channels: 3, background: "#ccc" } }).png().toBuffer();
+  const file = new File([png], "a.png", { type: "image/png" });
+  await assert.rejects(addPhotos("a", { id: "1" }, {}, "55", [file], false), /yours/);
+  const real = globalThis.fetch;
+  globalThis.fetch = async (u) => ({ ok: true, status: 200, json: async () => (String(u).endsWith("/images") ? { results: Array.from({ length: 10 }, (_, i) => ({ listing_image_id: i })) } : { shop_id: 1 }) });
+  try { await assert.rejects(addPhotos("a", { id: "1" }, {}, "55", [file], true), /allows 10 photos/); } finally { globalThis.fetch = real; }
+});
+test("photos: re-encodes to a JPEG without camera metadata and warns on small pictures", async () => {
+  const jpg = await sharp({ create: { width: 600, height: 500, channels: 3, background: "#eee" } }).withExif({ IFD0: { Copyright: "x" } }).jpeg().toBuffer();
+  const p = await prepare(new File([jpg], "a.jpg", { type: "image/jpeg" }));
+  const meta = await sharp(p.bytes).metadata();
+  assert.equal(meta.format, "jpeg");
+  assert.ok(!meta.exif);
+  assert.ok(p.warnings.some((w) => /small photo/.test(w)));
+});

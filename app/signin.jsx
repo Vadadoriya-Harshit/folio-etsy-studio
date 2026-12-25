@@ -9,6 +9,49 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+function RingArt() {
+  return (
+    <svg className="ringArt" viewBox="0 0 400 400" role="img" aria-label="A solitaire ring with a faceted stone">
+      <defs>
+        <linearGradient id="gold" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#f6e0a4" /><stop offset=".45" stopColor="#d5a64b" /><stop offset="1" stopColor="#8f6420" /></linearGradient>
+        <linearGradient id="gemA" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#c9b8ff" /></linearGradient>
+        <linearGradient id="gemB" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stopColor="#8f6fe0" /><stop offset="1" stopColor="#e9e0ff" /></linearGradient>
+        <linearGradient id="gemC" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#f4efff" /><stop offset="1" stopColor="#6f4fc9" /></linearGradient>
+        <radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
+      </defs>
+      <circle cx="200" cy="170" r="150" fill="url(#halo)" />
+      <g className="ringFloat">
+        <path d="M110 250c0-62 40-98 90-98s90 36 90 98c0 52-40 92-90 92s-90-40-90-92zm34 0c0 34 24 62 56 62s56-28 56-62c0-38-24-66-56-66s-56 28-56 66z" fill="url(#gold)" fillRule="evenodd" />
+        <path d="M122 232c8-44 40-70 78-70" fill="none" stroke="#fff6d8" strokeOpacity=".7" strokeWidth="3" strokeLinecap="round" />
+        <path d="M168 168l16-26h32l16 26z" fill="url(#gold)" />
+        <polygon points="136,104 168,66 232,66 264,104" fill="url(#gemA)" />
+        <polygon points="136,104 200,104 168,66" fill="url(#gemB)" opacity=".75" />
+        <polygon points="264,104 200,104 232,66" fill="url(#gemC)" opacity=".8" />
+        <polygon points="136,104 264,104 200,176" fill="url(#gemC)" />
+        <polygon points="136,104 200,104 168,138" fill="#fff" opacity=".4" />
+        <polygon points="264,104 200,104 232,138" fill="#5b3fb0" opacity=".35" />
+        <polygon points="168,138 200,104 232,138 200,176" fill="url(#gemA)" opacity=".7" />
+        <path d="M136 104L168 66H232L264 104L200 176Z M136 104H264 M168 66L200 104L232 66" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="1.4" strokeLinejoin="round" />
+      </g>
+      <g className="spark" fill="#fff">
+        <path className="s1" d="M300 70l5 15 15 5-15 5-5 15-5-15-15-5 15-5z" />
+        <path className="s2" d="M92 130l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" />
+        <path className="s3" d="M322 190l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" />
+      </g>
+    </svg>
+  );
+}
+// Shown while the app checks the session. Replaces plain text with a branded loader.
+export function StudioLoader({ text = "Opening your studio" }) {
+  return (
+    <div className="studioLoader" role="status" aria-live="polite">
+      <span className="loaderGem" aria-hidden="true"><Gem strokeWidth={1.4} /></span>
+      <b>{text}</b>
+      <span className="loaderBar" aria-hidden="true"><i /></span>
+    </div>
+  );
+}
+
 export default function SignIn({
   api,
   invite,
@@ -69,39 +112,37 @@ export default function SignIn({
   return (
     <main className="accessShell">
       <div className="accessArt">
+        <div className="accessGlow g1" aria-hidden="true" />
+        <div className="accessGlow g2" aria-hidden="true" />
         <div className="accessBrand">
           {children}
           <span>Jewellery studio</span>
         </div>
-        <div className="accessMark" aria-hidden="true">
-          <Gem strokeWidth={0.8} size={90} />
-        </div>
-        <div>
-          <h2>
-            From first photo
-            <br />
-            to Etsy listing.
-          </h2>
-          <p>
-            Organise variations, review every detail and publish to your own
-            shop.
-          </p>
+        <RingArt />
+        <div className="accessCopy">
+          <h2>Photos in. Etsy listings out.</h2>
+          <p>Write, check and publish jewellery listings in minutes, with every Etsy rule checked first.</p>
+          <ul>
+            <li>13 tags and a clean title, written for you</li>
+            <li>Risky wording caught before Etsy sees it</li>
+            <li>Saved as a draft first, live only when you say so</li>
+          </ul>
         </div>
       </div>
       <div className="signin sellerLogin">
         {!locked ? (
           <>
-            <small>
-              <ShieldCheck />
-              Studio access
-            </small>
-            <h1>
-              {missing
-                ? "Setup required"
-                : issue
-                  ? "Studio unavailable"
-                  : "Opening studio…"}
-            </h1>
+            {!missing && !issue ? (
+              <StudioLoader />
+            ) : (
+              <>
+                <small>
+                  <ShieldCheck />
+                  Studio access
+                </small>
+                <h1>{missing ? "Setup required" : "Studio unavailable"}</h1>
+              </>
+            )}
             {missing && (
               <>
                 <p>

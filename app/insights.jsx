@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import Listings from "./listings-manager";
+import Listings, { Editor } from "./listings-manager";
 import OrderHistory from "./order-history";
-import { RefreshCw, Eye, Heart, Package, Wallet, Gauge, Layers, ExternalLink } from "lucide-react";
+import { RefreshCw, Pencil, Eye, Heart, Package, Wallet, Gauge, Layers, ExternalLink } from "lucide-react";
 
 const nf = new Intl.NumberFormat("en-IN");
 const money = (v, c) => {
@@ -128,7 +128,8 @@ function Overview({ api, visible }) {
     [busy, wait] = useState(false),
     [filter, setFilter] = useState("all"),
     [sort, setSort] = useState("views"),
-    [ids, setIds] = useState(null);
+    [ids, setIds] = useState(null),
+    [editRow, setEditRow] = useState(null);
   const load = () => {
     wait(true);
     fail("");
@@ -229,13 +230,17 @@ function Overview({ api, visible }) {
                     <div className="insNums"><b>{nf.format(r.views)}</b><small>views</small></div>
                     <div className="insNums"><b>{nf.format(r.favs)}</b><small>{r.favRate}% fav</small></div>
                     <div className={"insScore " + (r.score >= 80 ? "ok" : r.score >= 60 ? "mid" : "low")}><b>{r.score}</b></div>
-                    {r.url && <a href={r.url} target="_blank" rel="noreferrer" aria-label={"Open " + r.title + " on Etsy"}><ExternalLink size={15} /></a>}
+                    <span className="insActions">
+                      <button className="insIcon" aria-label={"Edit " + r.title} onClick={() => setEditRow(r)}><Pencil size={15} /></button>
+                      {r.url && <a href={r.url} target="_blank" rel="noreferrer" aria-label={"Open " + r.title + " on Etsy"}><ExternalLink size={15} /></a>}
+                    </span>
                   </article>
                 ))}
                 {!rows.length && <p className="insNote">Nothing matches this filter.</p>}
               </div>
             </section>
           )}
+          {editRow && <Editor item={editRow} api={api} onClose={() => setEditRow(null)} onSaved={() => load()} />}
           <p className="insFoot">
             Etsy's API shares views and favourites for each listing, not shop visits or conversion rate. Open Etsy Shop Manager, Stats for those. The score is a checklist of common seller advice and does not predict Etsy search ranking.
           </p>

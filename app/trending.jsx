@@ -1,15 +1,51 @@
 "use client";
 import { useEffect, useState } from "react";
-import { RefreshCw, ExternalLink, Eye, Heart, Flame } from "lucide-react";
+import { RefreshCw, Eye, Heart, Flame, X } from "lucide-react";
 
 const TOPICS = [["engagement ring", "Engagement rings"], ["moissanite ring", "Moissanite rings"], ["wedding band", "Wedding bands"], ["stackable ring", "Stackable rings"], ["promise ring", "Promise rings"], ["couple rings", "Couple rings"], ["pendant necklace", "Pendants"], ["earrings", "Earrings"], ["bracelet", "Bracelets"]];
 const money = (v, c) => { try { return new Intl.NumberFormat("en-US", { style: "currency", currency: c || "USD" }).format(v); } catch { return v + " " + c; } };
+
+function Detail({ item, rank, onClose }) {
+  const [pic, setPic] = useState(0);
+  useEffect(() => {
+    const key = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  const imgs = item.images?.length ? item.images : item.thumb ? [item.thumb] : [];
+  return (
+    <div className="insDrawer trModal" role="dialog" aria-modal="true" aria-label={item.title} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="trDetail">
+        <button className="insIcon trClose" onClick={onClose} aria-label="Close"><X size={18} /></button>
+        <div className="trGallery">
+          {imgs[pic] ? <img className="trBig" src={imgs[pic]} alt="" /> : <span className="insNoImg trBig" />}
+          {imgs.length > 1 && <div className="trThumbs">{imgs.map((u, i) => <button key={u} aria-label={"Photo " + (i + 1)} aria-pressed={i === pic} onClick={() => setPic(i)}><img src={u} alt="" /></button>)}</div>}
+        </div>
+        <div className="trInfo">
+          <span className="trRankPill"><Flame size={13} /> #{rank} trending now</span>
+          <h3>{item.title}</h3>
+          <p className="trPriceBig">{money(item.price, item.currency)}</p>
+          <div className="trStats">
+            <div><b>{item.views}</b><small>views</small></div>
+            <div><b>{item.favs}</b><small>favourites</small></div>
+            <div><b>{item.ageDays}d</b><small>listed</small></div>
+            <div><b>{item.perDay}</b><small>points / day</small></div>
+          </div>
+          {item.tags?.length > 0 && <><b className="trLabel">Tags</b><div className="ctagsRow">{item.tags.map((t) => <span key={t}>{t}</span>)}</div></>}
+          {item.about && <><b className="trLabel">About</b><p className="trAbout">{item.about}{item.about.length >= 320 ? "…" : ""}</p></>}
+          <p className="insNote">For learning only. Photos, titles and designs belong to their sellers, so do not copy them.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Trending({ api, visible }) {
   const [topic, setTopic] = useState("engagement ring"),
     [cache, setCache] = useState({}),
     [err, fail] = useState(""),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState(false),
+    [open, setOpen] = useState(null);
   const data = cache[topic];
   const load = (t = topic, force) => {
     if (cache[t] && !force) return;
@@ -31,7 +67,7 @@ export default function Trending({ api, visible }) {
         {TOPICS.map(([k, t]) => <button key={k} aria-pressed={topic === k} onClick={() => setTopic(k)}>{t}</button>)}
       </div></div>
       {err && <p className="insNote bad" role="alert">{err}</p>}
-      {busy && !data && <div className="insSkel" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} style={{ height: 200 }} />)}</div>}
+      {busy && !data && <div className="trGrid" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <span key={i} className="trSkel" />)}</div>}
       {data && (
         <>
           {data.tags.length > 0 && (
@@ -42,21 +78,21 @@ export default function Trending({ api, visible }) {
           )}
           <div className="trGrid">
             {data.items.map((i, n) => (
-              <a key={i.id} className="trCard" href={i.url} target="_blank" rel="noreferrer">
+              <button key={i.id} className="trCard" onClick={() => setOpen({ item: i, rank: n + 1 })} style={{ animationDelay: Math.min(n, 12) * 35 + "ms" }}>
                 <span className="trRank">{n < 3 ? <Flame size={13} /> : null}{n + 1}</span>
                 {i.thumb ? <img src={i.thumb} alt="" loading="lazy" /> : <span className="insNoImg trNoImg" />}
                 <b title={i.title}>{i.title}</b>
                 <div className="trMeta"><span><Eye size={13} />{i.views}</span><span><Heart size={13} />{i.favs}</span><span>{i.ageDays}d old</span><span className="trPrice">{money(i.price, i.currency)}</span></div>
-                <small><ExternalLink size={12} /> View on Etsy · {i.perDay} points per day</small>
-              </a>
+              </button>
             ))}
           </div>
           {!data.items.length && <p className="insNote">No recent listings found for this category.</p>}
           <p className="insFoot">
-            Read from Etsy's public listing data, newest listings ranked by (favourites × 3 + views) per day, kept for at most one hour. Etsy does not share other shops' sales, so this shows interest, not sales. Use it to learn styles and words. Do not copy another seller's photos, titles or designs.
+            Read from Etsy's public listing data, newest listings ranked by (favourites × 3 + views) per day, kept for at most one hour. Etsy does not share other shops' sales, so this shows interest, not sales. Do not copy another seller's photos, titles or designs.
           </p>
         </>
       )}
+      {open && <Detail item={open.item} rank={open.rank} onClose={() => setOpen(null)} />}
     </div>
   );
 }

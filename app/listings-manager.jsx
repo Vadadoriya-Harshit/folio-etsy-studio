@@ -4,15 +4,49 @@ import { Download, Printer, Search, X, ShieldCheck, ExternalLink, Pencil } from 
 import { downloadCsv, day, toTs } from "./csv";
 import { riskFix } from "../lib/risk.js";
 import { scan } from "../lib/safety.js";
+import { grade } from "../lib/grade.js";
 
 const STATUS = [["all", "All"], ["active", "Active"], ["draft", "Draft"], ["inactive", "Inactive"], ["expired", "Expired"], ["sold_out", "Sold out"]];
 const tagList = (s) => [...new Set(String(s).split(",").map((t) => t.trim()).filter(Boolean))];
 
-function Editor({ item, api, onClose, onSaved }) {
+export function Editor({ item, api, onClose, onSaved }) {
   const [f, setF] = useState(null),
     [err, fail] = useState(""),
     [busy, wait] = useState(false),
-    [note, say] = useState("");
+    [note, say] = useState(""),
+    [pics, setPics] = useState(null),
+    [mine, setMine] = useState(false),
+    [up, setUp] = useState(false),
+    [picNote, picSay] = useState("");
+  const photoCall = (files) => {
+    const fd = new FormData();
+    fd.set("id", item.id);
+    if (files) {
+      for (const f of files) fd.append("photo", f);
+      if (mine) fd.set("mine", "yes");
+    }
+    return api("listingphotos", fd);
+  };
+  async function addPics(e) {
+    const files = [...e.target.files];
+    e.target.value = "";
+    if (!files.length) return;
+    setUp(true);
+    picSay("");
+    try {
+      const r = await photoCall(files);
+      setPics(r.photos || []);
+      picSay(`${r.added} photo${r.added === 1 ? "" : "s"} added.` + (r.warnings.length ? " Check: " + r.warnings.join("; ") + "." : ""));
+      onSaved(item.id, { photos: (r.photos || []).length });
+    } catch (x) {
+      picSay(x.message);
+    }
+    setUp(false);
+  }
+  useEffect(() => {
+    photoCall().then((r) => setPics(r.photos || [])).catch((x) => picSay(x.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.id]);
   useEffect(() => {
     api("manage", { op: "get", id: item.id }).then((x) => setF({ title: x.title, description: x.description, tags: x.tags.join(", "), state: x.state })).catch((e) => fail(e.message));
   }, [item.id, api]);
@@ -60,6 +94,21 @@ function Editor({ item, api, onClose, onSaved }) {
             <label className="insField">Description <small>{f.description.length} characters</small>
               <textarea rows={10} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
             </label>
+            <div className="insPhotos">
+              <div className="insPhotosHead"><b>Photos <small>{pics ? pics.length : "…"}/10</small></b></div>
+              <div className="insThumbs">
+                {(pics || []).map((p) => <img key={p.id} src={p.thumb} alt="" loading="lazy" />)}
+                {pics && pics.length < 10 && (
+                  <label className={"insAddPhoto" + (!mine || up ? " off" : "")} title={mine ? "Add photos" : "Tick the box below first"}>
+                    {up ? "Uploading…" : "+ Add"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={!mine || up} onChange={addPics} />
+                  </label>
+                )}
+              </div>
+              <label className="insCheck"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> These photos are mine, or I have permission to use them. They show the item I am selling.</label>
+              <small className="insNote">Photos are saved without location or camera data. Use real photos of your own product, not photos taken from other shops or sites. Etsy allows 10 per listing, and a new photo is added at the end.</small>
+              {picNote && <small className="insNote" role="status">{picNote}</small>}
+            </div>
             {risks.length > 0 ? (
               <div className="insRisk" role="status">
                 <b>Etsy risk check</b>
@@ -101,12 +150,13 @@ export default function Listings({ api, visible, currency }) {
     if (!data) return [];
     const s = q.trim().toLowerCase(), a = toTs(from), b = toTs(to, true);
     return data.listings
+      .map((l) => ({ ...l, g: grade({ title: l.title, description: "x".repeat(l.descLength), tags: l.tags, images: new Array(l.photos), views: l.views, num_favorers: l.favs, original_creation_timestamp: l.created, last_modified_timestamp: l.updated }) }))
       .filter((l) => (status === "all" || l.state === status) && (!s || l.title.toLowerCase().includes(s) || l.tags.some((t) => t.toLowerCase().includes(s))) && (!a || l.created >= a) && (!b || l.created <= b))
       .sort((x, y) => (sort === "views" ? y.views - x.views : sort === "favs" ? y.favs - x.favs : sort === "created" ? y.created - x.created : y.updated - x.updated));
   }, [data, status, q, from, to, sort]);
   const counts = useMemo(() => (data ? data.listings.reduce((a, l) => ((a[l.state] = (a[l.state] || 0) + 1), a), {}) : {}), [data]);
   const csv = () => downloadCsv("listings.csv", [["ID", "Status", "Title", "Tags", "Price", "Views", "Favourites", "Photos", "Created", "Updated", "URL"], ...rows.map((l) => [l.id, l.state, l.title, l.tags.join(", "), l.price + " " + l.currency, l.views, l.favs, l.photos, day(l.created), day(l.updated), l.url])]);
-  const patch = (id, v) => set((d) => ({ ...d, listings: d.listings.map((l) => (l.id === id ? { ...l, ...v, updated: Math.floor(Date.now() / 1000) } : l)) }));
+  const patch = (id, v) => set((d) => ({ ...d, listings: d.listings.map((l) => (l.id === id ? { ...l, ...v, ...(v.tags ? { tags: v.tags } : {}), updated: Math.floor(Date.now() / 1000) } : l)) }));
   return (
     <div className="insPane">
       <div className="insBar noprint">
@@ -132,10 +182,11 @@ export default function Listings({ api, visible, currency }) {
             {rows.slice(0, 200).map((l) => (
               <article key={l.id} className="insRow insListRow">
                 {l.thumb ? <img src={l.thumb} alt="" loading="lazy" /> : <span className="insNoImg" />}
-                <div className="insRowMain"><b title={l.title}>{l.title}</b><small>{l.tags.length}/13 tags · {l.photos} photos · created {day(l.created)}</small></div>
+                <div className="insRowMain"><b title={l.title}>{l.title}</b><small>{l.tags.length}/13 tags · {l.photos} photos · created {day(l.created)}</small>{l.g.issues[0] && <em>{l.g.issues[0].text}</em>}</div>
                 <span className={"insState " + l.state}>{l.state.replace("_", " ")}</span>
                 <div className="insNums"><b>{l.views}</b><small>views</small></div>
                 <div className="insNums"><b>{l.favs}</b><small>favourites</small></div>
+                <div className={"insScore " + (l.g.score >= 80 ? "ok" : l.g.score >= 60 ? "mid" : "low")} title="Checklist score"><b>{l.g.score}</b></div>
                 <div className="insActions noprint">
                   <button className="insIcon" aria-label={"Edit " + l.title} onClick={() => setOpen(l)}><Pencil size={15} /></button>
                   {l.url && <a href={l.url} target="_blank" rel="noreferrer" aria-label="Open on Etsy"><ExternalLink size={15} /></a>}

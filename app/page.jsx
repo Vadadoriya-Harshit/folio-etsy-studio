@@ -126,6 +126,7 @@ function Logo() {
   );
 }
 // The connected Etsy shop's logo and name. Before a shop is connected, a plain initial stands in.
+function RefreshCwSpin() { return <span className="dot spin" aria-hidden="true" />; }
 function ShopBrand({ data, account, checking }) {
   const name = account?.name || (data.preview ? "Studio demo" : "Your Etsy shop");
   return (
@@ -135,7 +136,7 @@ function ShopBrand({ data, account, checking }) {
       ) : (
         <span className="brandLogo brandInitial" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
       )}
-      <span className="brandText">
+      <span className={"brandText" + (checking ? " checking" : "")}>
         <b>{checking ? "Checking shop…" : name}</b>
         <small>Listing studio</small>
       </span>
@@ -589,6 +590,7 @@ export default function Page() {
         </nav>
       </header>
       <main>
+        {checking && !data.preview && <div className="verifyBar" role="status"><RefreshCwSpin />Verifying your Etsy shop…<i /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="insights"}><Insights key={data.shop.id} api={api} visible={view==="insights"} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="trending"}><Trending key={data.shop.id} api={api} visible={view==="trending"} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="orders"}><Orders key={data.shop.id} api={api} visible={view==="orders"} /></div>}

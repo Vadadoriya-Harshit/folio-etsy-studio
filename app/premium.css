@@ -239,7 +239,7 @@ header .navAccount { background: var(--soft); border-radius: 20px; color: var(--
 .insCount { text-align: center; font: 600 24px "Cormorant Garamond Variable", Georgia, serif; line-height: 1; }
 .insCount small { display: block; font: 500 11px "Figtree Variable", sans-serif; color: var(--muted); }
 .insRows { display: grid; gap: 6px; }
-.insRow { display: grid; grid-template-columns: 52px 1fr 70px 70px 48px 24px; gap: 14px; align-items: center; padding: 8px 10px; border-radius: 12px; border: 1px solid transparent; }
+.insRow { display: grid; grid-template-columns: 52px 1fr 70px 70px 48px 56px; gap: 14px; align-items: center; padding: 8px 10px; border-radius: 12px; border: 1px solid transparent; }
 .insRow:hover { background: var(--soft); border-color: var(--line); }
 .insRow img, .insNoImg { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: var(--soft); }
 .insRowMain { min-width: 0; display: grid; gap: 1px; }
@@ -339,3 +339,92 @@ header .navAccount { background: var(--soft); border-radius: 20px; color: var(--
 .insDate { white-space: nowrap; }
 .insBar select { min-width: 160px; }
 .insDrawerBody .insNote:not(.bad) { font-size: 12.5px; }
+
+.insListRow { grid-template-columns: 52px 1fr 84px 70px 84px 48px 64px; }
+.insPhotos { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.insThumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.insThumbs img, .insAddPhoto { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: var(--soft); }
+.insAddPhoto { display: grid; place-items: center; border: 1.5px dashed var(--green); color: var(--green); font-weight: 800; font-size: 12px; cursor: pointer; text-align: center; }
+.insAddPhoto.off { opacity: 0.45; cursor: not-allowed; border-color: var(--muted); color: var(--muted); }
+.insAddPhoto input { display: none; }
+.insPhotosHead small { color: var(--muted); font-weight: 500; }
+.trCard { text-align: left; cursor: pointer; font: inherit; animation: viewIn 0.35s both; }
+.trSkel { aspect-ratio: 4 / 4; border-radius: 14px; background: linear-gradient(90deg, var(--soft), var(--line), var(--soft)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.trDetail { position: relative; width: min(920px, 94vw); max-height: 92vh; overflow: auto; margin: auto; background: var(--paper); border-radius: 20px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; padding: 22px; animation: popIn 0.25s both; }
+.trModal { align-items: center; justify-content: center; }
+.trClose { position: absolute; top: 12px; right: 12px; z-index: 2; background: var(--paper); }
+.trBig { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: var(--soft); display: block; }
+.trThumbs { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.trThumbs button { padding: 0; border: 2px solid transparent; border-radius: 8px; width: 56px; height: 56px; overflow: hidden; background: none; }
+.trThumbs button[aria-pressed="true"] { border-color: var(--green); }
+.trThumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.trInfo { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.trInfo h3 { margin: 0; font: 600 24px "Cormorant Garamond Variable", Georgia, serif; line-height: 1.2; }
+.trRankPill { display: inline-flex; gap: 5px; align-items: center; justify-self: start; background: var(--green); color: #fff; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 20px; }
+.trPriceBig { margin: 0; font-size: 22px; font-weight: 800; }
+.trStats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.trStats div { background: var(--soft); border-radius: 10px; padding: 8px; text-align: center; }
+.trStats b { display: block; font-size: 16px; }
+.trStats small { color: var(--muted); font-size: 11px; }
+.trLabel { font-size: 12.5px; color: var(--muted); }
+.trAbout { margin: 0; font-size: 13.5px; line-height: 1.55; }
+@media (max-width: 760px) { .trDetail { grid-template-columns: 1fr; } }
+
+/* sign-in */
+.accessShell { margin: 0; max-width: none; width: 100%; min-height: 100vh; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); border-radius: 0; border: 0; box-shadow: none; background: var(--paper); }
+.accessShell .accessArt { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(155deg, #1b0f3a 0%, #3a2278 52%, #5a3aa6 100%); color: #f7f2ff; padding: clamp(28px, 5vw, 64px); justify-content: space-between; }
+.accessGlow { position: absolute; z-index: -1; border-radius: 50%; filter: blur(60px); opacity: 0.55; animation: drift 14s ease-in-out infinite alternate; }
+.accessGlow.g1 { width: 380px; height: 380px; background: #8f6fe0; top: -80px; right: -60px; }
+.accessGlow.g2 { width: 320px; height: 320px; background: #d5a64b; bottom: -90px; left: -70px; opacity: 0.32; animation-delay: -6s; }
+@keyframes drift { to { transform: translate(40px, 30px) scale(1.12); } }
+.accessShell .accessBrand { color: #e8d49a; }
+.accessShell .accessBrand .logo, .accessShell .accessBrand .logo svg { color: #fff; }
+.ringArt { width: min(360px, 34vw); height: auto; flex: none; margin: 0 auto; filter: drop-shadow(0 24px 44px rgba(12, 6, 36, 0.55)); }
+.ringFloat { animation: floaty 6s ease-in-out infinite; transform-origin: 200px 250px; }
+@keyframes floaty { 50% { transform: translateY(-9px) rotate(-1.2deg); } }
+.spark path { transform-box: fill-box; transform-origin: center; animation: twinkle 3.4s ease-in-out infinite; }
+.spark .s2 { animation-delay: -1.2s; } .spark .s3 { animation-delay: -2.2s; }
+@keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1.1); } }
+.accessCopy h2 { font: 600 clamp(34px, 4vw, 54px) / 1.04 "Cormorant Garamond Variable", Georgia, serif; letter-spacing: -0.5px; margin: 0; max-width: 14ch; }
+.accessShell .accessCopy p { color: #d9ccf5; font-size: 16px; max-width: 42ch; margin: 14px 0 0; line-height: 1.6; }
+.accessCopy ul { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 9px; font-size: 14px; color: #efe7ff; }
+.accessCopy li { display: flex; gap: 10px; align-items: center; }
+.accessCopy li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #e8d49a; flex: none; box-shadow: 0 0 0 4px rgba(232, 212, 154, 0.18); }
+.accessShell .sellerLogin { max-width: 480px; padding: clamp(28px, 5vw, 56px); display: grid; align-content: center; gap: 4px; animation: viewIn 0.4s both; }
+.accessShell .sellerLogin h1 { font: 600 38px / 1.1 "Cormorant Garamond Variable", Georgia, serif; margin: 6px 0 4px; letter-spacing: -0.4px; }
+.accessShell .accessTabs { background: var(--soft); }
+.accessShell input { border: 1.5px solid var(--line); border-radius: 12px; padding: 0 14px; background: var(--paper); transition: border-color 0.15s, box-shadow 0.15s; }
+.accessShell input:focus { outline: 0; border-color: var(--green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 16%, transparent); }
+.accessShell .primary { border-radius: 12px; background: linear-gradient(135deg, #5b3fa8, #3b2678); color: #fff; border: 0; transition: transform 0.15s, box-shadow 0.15s; }
+.accessShell .primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(70, 40, 140, 0.35); }
+@media (max-width: 860px) { .accessShell { display: block; min-height: 0; } .accessShell .accessArt { padding: 22px; min-height: 0; } .accessShell .accessArt .ringArt, .accessShell .accessCopy { display: none; } .accessShell .sellerLogin { margin: 0 auto; } }
+
+/* loaders and motion */
+.studioLoader { display: grid; justify-items: center; gap: 14px; padding: 40px 0; text-align: center; }
+.studioLoader b { font: 600 22px "Cormorant Garamond Variable", Georgia, serif; }
+.loaderGem { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--soft); color: var(--green); animation: pulse 1.6s ease-in-out infinite; }
+.loaderGem svg { width: 30px; height: 30px; }
+@keyframes pulse { 50% { transform: scale(1.1); box-shadow: 0 0 0 14px color-mix(in srgb, var(--green) 10%, transparent); } }
+.loaderBar { width: 160px; height: 4px; border-radius: 4px; background: var(--soft); overflow: hidden; position: relative; }
+.loaderBar i { position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, var(--green), var(--gold)); border-radius: 4px; animation: slide 1.2s ease-in-out infinite; }
+@keyframes viewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes popIn { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
+main > div:not([hidden]) { animation: viewIn 0.28s both; }
+.insCard, .insKpi { animation: viewIn 0.35s both; }
+.insKpi:nth-child(2) { animation-delay: 40ms; } .insKpi:nth-child(3) { animation-delay: 80ms; } .insKpi:nth-child(4) { animation-delay: 120ms; } .insKpi:nth-child(5) { animation-delay: 160ms; } .insKpi:nth-child(6) { animation-delay: 200ms; }
+.insDrawerBody { animation: slideIn 0.28s both; }
+@keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.insDrawer { animation: fadeIn 0.2s both; }
+@keyframes fadeIn { from { opacity: 0; } }
+.trCard, .insKpi, .insRow { transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s, background 0.18s; }
+.trCard:hover { transform: translateY(-3px); }
+button:not(:disabled):active { transform: scale(0.98); }
+.brandText.checking b { background: linear-gradient(90deg, var(--soft), var(--line), var(--soft)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; color: transparent; border-radius: 6px; }
+.verifyBar { position: sticky; top: 68px; z-index: 14; display: flex; align-items: center; gap: 10px; padding: 9px 16px; margin: 10px auto; max-width: 1180px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; font-weight: 600; font-size: 13.5px; overflow: hidden; animation: viewIn 0.25s both; }
+.verifyBar i { position: absolute; left: 0; bottom: 0; height: 3px; width: 35%; background: linear-gradient(90deg, transparent, var(--green), var(--gold)); animation: slide 1.3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+.insCheck { display: flex; gap: 8px; align-items: flex-start; text-transform: none; font-weight: 500; line-height: 1.4; }
+.insCheck input { width: auto; flex: none; margin: 3px 0 0; min-height: 0; }
+.insBar .insCheck { align-items: center; }
