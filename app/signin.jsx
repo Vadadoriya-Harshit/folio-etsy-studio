@@ -7,8 +7,30 @@ import {
   ArrowUpRight,
   CheckCircle2,
   AlertCircle,
+  Mail,
+  Lock,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Smartphone,
 } from "lucide-react";
 
+function Field({ icon: Icon, label, type = "text", ...rest }) {
+  const [show, setShow] = useState(false);
+  const secret = type === "password";
+  return (
+    <label className="mfield">
+      <Icon className="mfieldIcon" size={18} aria-hidden="true" />
+      <input {...rest} type={secret && show ? "text" : type} placeholder=" " />
+      <span>{label}</span>
+      {secret && (
+        <button type="button" className="mfieldEye" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} tabIndex={-1}>
+          {show ? <EyeOff size={17} /> : <Eye size={17} />}
+        </button>
+      )}
+    </label>
+  );
+}
 function RingArt() {
   return (
     <svg className="ringArt" viewBox="0 0 400 400" role="img" aria-label="A solitaire ring with a faceted stone">
@@ -111,24 +133,8 @@ export default function SignIn({
       }[kind];
   return (
     <main className="accessShell">
-      <div className="accessArt">
-        <div className="accessGlow g1" aria-hidden="true" />
-        <div className="accessGlow g2" aria-hidden="true" />
-        <div className="accessBrand">
-          {children}
-          <span>Jewellery studio</span>
-        </div>
-        <RingArt />
-        <div className="accessCopy">
-          <h2>Photos in. Etsy listings out.</h2>
-          <p>Write, check and publish jewellery listings in minutes, with every Etsy rule checked first.</p>
-          <ul>
-            <li>13 tags and a clean title, written for you</li>
-            <li>Risky wording caught before Etsy sees it</li>
-            <li>Saved as a draft first, live only when you say so</li>
-          </ul>
-        </div>
-      </div>
+      <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
+      <div className="authTop">{children}</div>
       <div className="signin sellerLogin">
         {!locked ? (
           <>
@@ -202,6 +208,7 @@ export default function SignIn({
           </>
         ) : (
           <>
+            <RingArt />
             {!step && !invite && mode !== "reset" && (
               <div className="accessTabs">
                 {["login", "signup"].map((x) => (
@@ -216,14 +223,7 @@ export default function SignIn({
                 ))}
               </div>
             )}
-            <div className="authProgress">
-              <span className={!step ? "now" : "done"}>1 · Credentials</span>
-              <span className={step ? "now" : ""}>2 · Authenticator</span>
-            </div>
-            <small>
-              <ShieldCheck />
-              {step ? "Authenticator verification" : "Secure seller access"}
-            </small>
+            <div className="authDots" aria-hidden="true"><i className={!step ? "now" : "done"} /><i className={step ? "now" : ""} /></div>
             <h1>{heading}</h1>
             <p role="status">
               {step
@@ -231,7 +231,7 @@ export default function SignIn({
                   ? "Scan this QR code with Google Authenticator or another authenticator app. Keep the entry for future sign-ins."
                   : "Enter a fresh six-digit code from your authenticator app."
                 : kind === "login"
-                  ? "Sign in to Folio. You’ll connect Etsy inside your workspace."
+                  ? "Sign in to manage your shop."
                   : kind === "signup"
                     ? "Choose a password, then scan a QR code in your authenticator app. Your email is only your sign-in ID."
                     : kind === "invite"
@@ -264,57 +264,34 @@ export default function SignIn({
               onReset={() => fail("")}
             >
               {step ? (
-                <label>
-                  Authenticator code
-                  <input
-                    name="code"
-                    required
-                    pattern="[0-9]{6}"
-                    inputMode="numeric"
-                    maxLength={6}
-                    autoComplete="one-time-code"
-                    autoFocus
-                  />
-                </label>
+                <Field
+                  icon={Smartphone}
+                  label="6-digit code"
+                  name="code"
+                  required
+                  pattern="[0-9]{6}"
+                  inputMode="numeric"
+                  maxLength={6}
+                  autoComplete="one-time-code"
+                  autoFocus
+                  className="otp"
+                />
               ) : (
                 <>
-                  <label>
-                    Email address
-                    <input
-                      type="email"
-                      name="email"
-                      required
-                      maxLength={254}
-                      autoComplete="off"
-                    />
-                  </label>
+                  <Field icon={Mail} label="Email address" type="email" name="email" required maxLength={254} autoComplete="off" />
                   {kind === "reset" && (
-                    <label>
-                      Recovery key
-                      <input
-                        name="recoveryKey"
-                        type="password"
-                        required
-                        maxLength={64}
-                        autoComplete="off"
-                      />
-                    </label>
+                    <Field icon={KeyRound} label="Recovery key" type="password" name="recoveryKey" required maxLength={64} autoComplete="off" />
                   )}
-                  <label>
-                    {kind === "login"
-                      ? "Studio password"
-                      : "New password · 12+ characters"}
-                    <input
-                      type="password"
-                      name="password"
-                      required
-                      minLength={12}
-                      maxLength={128}
-                      autoComplete={
-                        kind === "login" ? "off" : "new-password"
-                      }
-                    />
-                  </label>
+                  <Field
+                    icon={Lock}
+                    label={kind === "login" ? "Password" : "New password, 12+ characters"}
+                    type="password"
+                    name="password"
+                    required
+                    minLength={12}
+                    maxLength={128}
+                    autoComplete={kind === "login" ? "off" : "new-password"}
+                  />
                 </>
               )}
               {error && (
@@ -363,6 +340,7 @@ export default function SignIn({
                 owner for identity verification.
               </p>
             )}
+            <p className="authTrust"><ShieldCheck size={14} /> Two-step sign-in · Encrypted · Your data stays yours</p>
           </>
         )}
       </div>
