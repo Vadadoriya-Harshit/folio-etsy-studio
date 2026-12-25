@@ -569,10 +569,10 @@ main { max-width: 1400px; padding-top: 18px; }
 
 @media (min-width: 961px) {
   .insights { position: relative; }
-  .insTop { position: absolute; top: -4px; right: 0; z-index: 2; align-items: center; gap: 10px; }
-  .insTop h2 { display: none; }
-  .insTop p { margin: 0; }
-  .insTop > div { order: 2; }
+  .insOverview > .insTop { position: absolute; top: -4px; right: 0; z-index: 2; align-items: center; gap: 10px; }
+  .insOverview > .insTop h2 { display: none; }
+  .insOverview > .insTop p { margin: 0; }
+  .insOverview > .insTop > div { order: 2; }
   .insKpis { gap: 10px; }
   .insKpi { padding: 10px 12px; gap: 9px; }
   .insKpi b { font-size: 20px; }
@@ -646,3 +646,9 @@ main { max-width: 1400px; padding-top: 18px; }
 }
 @media (max-width: 960px) { .sideToggle { display: none; } }
 @media (min-width: 961px) and (max-width: 1400px) { .insTableCard .insToggles, .insTableCard .insToggles > div { flex-wrap: wrap; white-space: normal; } }
+@media (min-width: 961px) {
+  main .bulkApp { padding: 0 0 8px; gap: 8px; }
+  main .bulkApp .bhead { min-height: 0; margin: 0; padding: 0; }
+  main .bulkApp .btop { margin: 0; }
+  main { padding-top: 12px; }
+}

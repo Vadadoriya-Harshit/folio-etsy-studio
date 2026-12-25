@@ -1051,76 +1051,6 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           </option>
         ))}
       </datalist>
-      <div className="bline bhead">
-        <div>
-          <small>
-            <i />{" "}
-            {data.connected
-              ? data.shop.name + " · #" + data.shop.id
-              : "Private workspace"}{" "}
-            · {data.seller.email}
-          </small>
-          <h1>Your products</h1>
-        </div>
-        <div className="btools">
-          <details className="bmore">
-            <summary>More</summary>
-            <div className="bmenu">
-          <select
-            aria-label="Batch"
-            disabled={disabled || !!upload}
-            value={batch}
-            onChange={(e) =>
-              run(async () => {
-                select([]);
-                group("All");
-                query("");
-                await refresh(e.target.value);
-              })
-            }
-          >
-            {batches.map((b) => (
-              <option key={b}>{b}</option>
-            ))}
-          </select>
-          <button
-            disabled={disabled || !!upload}
-            onClick={() => {
-              name("");
-              show("new");
-            }}
-          >
-            + New batch
-          </button>
-          <button
-            disabled={disabled || !!upload || !rows.length}
-            onClick={() => {
-              if (!window.confirm("Delete all unpublished products in this batch? You can then upload the folder again.")) return;
-              run(async () => {
-                const v = await call({ op: "drop", batch, confirm: true });
-                select([]);
-                await refresh();
-                tell(v.removed + " deleted · upload the folder again");
-              });
-            }}
-          >
-            <Trash2 /> Delete upload
-          </button>
-            </div>
-          </details>
-          <button
-            className="primary"
-            disabled={disabled}
-            onClick={() => {
-              fill(master);
-              name("");
-              show("master");
-            }}
-          >
-            <SlidersHorizontal /> Default settings
-          </button>
-        </div>
-      </div>
       {unlinked.length > 0 && (
         <button
           onClick={() => {
@@ -1321,6 +1251,17 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 onChange={(e) => query(e.target.value)}
               />
             </label>
+          <button
+            className="primary"
+            disabled={disabled}
+            onClick={() => {
+              fill(master);
+              name("");
+              show("master");
+            }}
+          >
+            <SlidersHorizontal /> Default settings
+          </button>
             <details className="bmore">
               <summary>More</summary>
               <div className="bmenu">
@@ -1337,6 +1278,47 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             <button disabled={!rows.length || disabled} onClick={exportCSV}>
               <Download /> Export
             </button>
+          <select
+            aria-label="Batch"
+            disabled={disabled || !!upload}
+            value={batch}
+            onChange={(e) =>
+              run(async () => {
+                select([]);
+                group("All");
+                query("");
+                await refresh(e.target.value);
+              })
+            }
+          >
+            {batches.map((b) => (
+              <option key={b}>{b}</option>
+            ))}
+          </select>
+          <button
+            disabled={disabled || !!upload}
+            onClick={() => {
+              name("");
+              show("new");
+            }}
+          >
+            + New batch
+          </button>
+          <button
+            disabled={disabled || !!upload || !rows.length}
+            onClick={() => {
+              if (!window.confirm("Delete all unpublished products in this batch? You can then upload the folder again.")) return;
+              run(async () => {
+                const v = await call({ op: "drop", batch, confirm: true });
+                select([]);
+                await refresh();
+                tell(v.removed + " deleted · upload the folder again");
+              });
+            }}
+          >
+            <Trash2 /> Delete upload
+          </button>
+
               </div>
             </details>
           </div>
