@@ -380,8 +380,8 @@ header .navAccount { background: var(--soft); border-radius: 20px; color: var(--
 .loaderBar i { position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, var(--green), var(--gold)); border-radius: 4px; animation: slide 1.2s ease-in-out infinite; }
 @keyframes viewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes popIn { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
-main > div:not([hidden]) { animation: viewIn 0.28s both; }
-.insCard, .insKpi { animation: viewIn 0.35s both; }
+main > div:not([hidden]) { animation: viewIn 0.28s backwards; }
+.insCard, .insKpi { animation: viewIn 0.35s backwards; }
 .insKpi:nth-child(2) { animation-delay: 40ms; } .insKpi:nth-child(3) { animation-delay: 80ms; } .insKpi:nth-child(4) { animation-delay: 120ms; } .insKpi:nth-child(5) { animation-delay: 160ms; } .insKpi:nth-child(6) { animation-delay: 200ms; }
 .insDrawerBody { animation: slideIn 0.28s both; }
 @keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -655,3 +655,38 @@ main { max-width: 1400px; padding-top: 18px; }
 .insNums { padding-bottom: 0; }
 .insBar { position: static; display: block; height: 3px; margin: 4px 0 0 auto; }
 .insNums .insBar { height: 3px !important; max-height: 3px; padding: 0; border-radius: 3px; background: var(--green); }
+
+/* full screen view for any section */
+.fullBtn { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; margin-left: auto; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--muted); cursor: pointer; flex: none; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.fullBtn:hover { background: var(--soft); color: var(--green); border-color: var(--green); }
+.insHead .insToggles + .fullBtn, .insHead > .fullBtn { margin-left: 8px; }
+.bsheet .fullBtn { margin-left: 6px; }
+body.hasFull { overflow: hidden; }
+.isFull { position: fixed !important; z-index: 70; inset: calc(var(--bar) + 10px) 14px 14px calc(var(--side) + 14px) !important; width: auto !important; height: auto !important; max-height: none !important; min-height: 0 !important; margin: 0 !important; overflow: auto; background: var(--paper); box-shadow: 0 30px 80px -30px rgba(20, 10, 50, 0.45), 0 0 0 100vmax rgba(24, 16, 48, 0.28); animation: none !important; transform: none; }
+.isFull .insRows, .isFull .insTodo { max-height: none !important; overflow: visible; }
+.isFull .insChart svg { height: calc(100vh - 290px) !important; }
+.isFull.bsheet { display: flex !important; flex-direction: column; overflow: hidden; }
+.isFull.bsheet .editor { flex: 1 1 0; height: auto !important; min-height: 0; }
+@media (max-width: 960px) { .isFull { inset: 112px 8px 8px 8px !important; } }
+
+/* bigger top cards */
+@media (min-width: 961px) {
+  .insKpis { gap: 14px; }
+  .insKpi { padding: 16px 16px; gap: 12px; align-items: center; border-radius: 16px; }
+  .insKpiIcon { width: 42px; height: 42px; border-radius: 12px; }
+  .insKpiIcon svg { width: 21px; height: 21px; }
+  .insKpi small { font-size: 12.5px; }
+  .insKpi b { font-size: 28px; line-height: 1.15; }
+  .insKpi em { display: block; font-size: 11.5px; margin-top: 1px; }
+}
+@media (min-width: 961px) {
+  .insKpi { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "i l" "v v" "n n"; column-gap: 10px; row-gap: 2px; align-items: center; }
+  .insKpi > div { display: contents; }
+  .insKpiIcon { grid-area: i; }
+  .insKpi small { grid-area: l; }
+  .insKpi b { grid-area: v; margin-top: 4px; }
+  .insKpi em { grid-area: n; margin: 0; }
+  .insTableCard .insHead { flex-wrap: wrap; }
+  .insTableCard .insHead > .fullBtn { order: 2; margin-left: auto; }
+  .insTableCard .insHead > .insToggles { order: 3; flex-basis: 100%; }
+}

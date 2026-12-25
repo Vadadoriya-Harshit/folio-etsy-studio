@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useFull } from "./full";
 import Listings, { Editor } from "./listings-manager";
 import OrderHistory from "./order-history";
 import Finance from "./finance";
@@ -60,8 +61,9 @@ function Revenue({ days, currency }) {
   const area = `${line} L${x(list.length - 1)} ${H - P} L${x(0)} ${H - P} Z`;
   const sum = list.reduce((a, d) => a + d[metric], 0);
   const h = hover != null ? list[hover] : null;
+  const f = useFull();
   return (
-    <section className="insCard insWide">
+    <section className={"insCard insWide" + f.cls}>
       <div className="insHead">
         <div>
           <h3>{metric === "gross" ? "Revenue" : "Orders"}</h3>
@@ -81,6 +83,7 @@ function Revenue({ days, currency }) {
             ))}
           </div>
         </div>
+        {f.btn}
       </div>
       <div className="insChart" onMouseLeave={() => setHover(null)}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${metric} over the last ${range} days`}
@@ -115,9 +118,10 @@ function Donut({ bands, total, band, onPick }) {
   const parts = [["strong", "Strong 80+", "var(--ok)"], ["fair", "Fair 60 to 79", "var(--gold)"], ["weak", "Needs work", "var(--bad)"]];
   const R = 52, C = 2 * Math.PI * R;
   let off = 0;
+  const f = useFull();
   return (
-    <section className="insCard">
-      <div className="insHead"><div><h3>Listing quality</h3><p>Checklist score per listing</p></div></div>
+    <section className={"insCard" + f.cls}>
+      <div className="insHead"><div><h3>Listing quality</h3><p>Checklist score per listing</p></div>{f.btn}</div>
       <div className="insDonut">
         <svg viewBox="0 0 140 140" role="img" aria-label="Listing quality split">
           <circle cx="70" cy="70" r={R} className="insRing" />
@@ -174,6 +178,7 @@ function Overview({ api, visible, go, setTab }) {
     else if (filter === "unseen") r = r.filter((x) => x.signals.some((s) => s.key === "unseen"));
     return [...r].sort((a, b) => (sort === "score" ? a.score - b.score : sort === "favs" ? b.favs - a.favs : b.views - a.views));
   }, [L, filter, sort, ids, band]);
+  const todoF = useFull(), tableF = useFull();
   const maxViews = Math.max(1, ...(L ? L.rows.map((x) => x.views) : [1]));
   const S = data?.sales?.days ? data.sales : null;
   const last30 = S ? S.days.slice(-30) : [];
@@ -211,8 +216,8 @@ function Overview({ api, visible, go, setTab }) {
           </div>
           <div className="insBottom">
           {L && L.suggestions.length > 0 && (
-            <section className="insCard insTodoCard">
-              <div className="insHead"><div><h3>What to fix first</h3><p>Ordered by how many listings it helps. Tap one to see those products.</p></div></div>
+            <section className={"insCard insTodoCard" + todoF.cls}>
+              <div className="insHead"><div><h3>What to fix first</h3><p>Ordered by how many listings it helps. Tap one to see those products.</p></div>{todoF.btn}</div>
               <ol className="insTodo">
                 {L.suggestions.map((s) => (
                   <li key={s.key} className={s.priority}>
@@ -227,7 +232,7 @@ function Overview({ api, visible, go, setTab }) {
             </section>
           )}
           {L && (
-            <section className="insCard insTableCard" id="insTable">
+            <section className={"insCard insTableCard" + tableF.cls} id="insTable">
               <div className="insHead">
                 <div><h3>Your products</h3><p>{rows.length} shown{ids ? " for the fix you picked" : band ? " in this score band" : ""}</p></div>
                 <div className="insToggles">
@@ -239,6 +244,7 @@ function Overview({ api, visible, go, setTab }) {
                     {[["views", "Views"], ["favs", "Favourites"], ["score", "Lowest score"]].map(([k, t]) => <button key={k} aria-pressed={sort === k} onClick={() => setSort(k)}>{t}</button>)}
                   </div>
                 </div>
+                {tableF.btn}
               </div>
               <div className="insRows">
                 {rows.slice(0, 60).map((r) => (

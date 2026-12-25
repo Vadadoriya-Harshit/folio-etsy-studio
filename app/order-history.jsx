@@ -1,4 +1,5 @@
 "use client";
+import { useFull } from "./full";
 import { useEffect, useMemo, useState } from "react";
 import { Download, Printer, Search } from "lucide-react";
 import { downloadCsv, day, toTs } from "./csv";
@@ -7,6 +8,7 @@ const iso = (d) => d.toISOString().slice(0, 10);
 const ago = (n) => iso(new Date(Date.now() - n * 86400000));
 
 export default function OrderHistory({ api, visible }) {
+  const fo = useFull();
   const [from, setFrom] = useState(ago(30)),
     [to, setTo] = useState(iso(new Date())),
     [data, set] = useState(null),
@@ -50,8 +52,8 @@ export default function OrderHistory({ api, visible }) {
       {err && <p className="insNote bad" role="alert">{err}</p>}
       {busy && !data && <p className="insNote" role="status">Reading orders from Etsy…</p>}
       {data && (
-        <section className="insCard printArea">
-          <div className="insHead"><div><h3>Order history</h3><p>{rows.length} orders · {from} to {to}{data.more ? " · latest 500 only, narrow the dates" : ""}</p></div></div>
+        <section className={"insCard printArea" + fo.cls}>
+          <div className="insHead"><div><h3>Order history</h3><p>{rows.length} orders · {from} to {to}{data.more ? " · latest 500 only, narrow the dates" : ""}</p></div>{fo.btn}</div>
           <div className="insTable">
             <div className="insTr insTh"><span>Order</span><span>Date</span><span>Status</span><span>Items</span><span>Total</span></div>
             {rows.map((o) => (

@@ -1,4 +1,5 @@
 "use client";
+import { useFull } from "./full";
 import { useEffect, useRef, useState, useMemo } from "react";
 import {
   ArrowUpDown,
@@ -586,6 +587,7 @@ const groupNames = [
   "Published",
 ];
 export default function Bulk({ api, data, account, options, settingsOpen }) {
+  const sheetF = useFull();
   const [rows, setRows] = useState([]),
     [selected, select] = useState([]),
     [batch, setBatch] = useState(""),
@@ -1225,13 +1227,14 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           </button>
         </div>
       )}
-      <div className="bsheet">
+      <div className={"bsheet" + sheetF.cls}>
         <div className="bline bpad">
           <div className="btools">
             <h3>Products</h3>
             <small role="status">
               {busy ? "Working…" : message || "Auto-save on"}
             </small>
+            {sheetF.btn}
           </div>
           <div className="btools">
             <div className="bview" role="group" aria-label="Layout">

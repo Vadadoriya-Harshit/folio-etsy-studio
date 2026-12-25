@@ -1,4 +1,5 @@
 "use client";
+import { useFull } from "./full";
 import { useEffect, useState } from "react";
 import { RefreshCw, Download, Printer, Wallet, Receipt, PiggyBank, Landmark } from "lucide-react";
 import { downloadCsv, day } from "./csv";
@@ -39,6 +40,7 @@ function Bars({ days, currency }) {
 }
 
 export default function Finance({ api, visible }) {
+  const f1 = useFull(), f2 = useFull(), f3 = useFull();
   const [range, setRange] = useState(90),
     [data, set] = useState(null),
     [err, fail] = useState(""),
@@ -78,12 +80,12 @@ export default function Finance({ api, visible }) {
             <div className="insKpi"><span className="insKpiIcon"><Wallet size={18} /></span><div><small>Etsy balance</small><b>{data.balance != null ? money(data.balance, c) : "–"}</b><em>Latest payment account balance</em></div></div>
           </div>
           <div className="insGrid2">
-            <section className="insCard insWide">
-              <div className="insHead"><div><h3>Sales and fees</h3><p>{data.days.length > 45 ? "Weekly" : "Daily"} totals, last {data.range} days</p></div></div>
+            <section className={"insCard insWide" + f1.cls}>
+              <div className="insHead"><div><h3>Sales and fees</h3><p>{data.days.length > 45 ? "Weekly" : "Daily"} totals, last {data.range} days</p></div>{f1.btn}</div>
               {data.days.length ? <Bars days={data.days} currency={c} /> : <p className="insNote">No payment activity in this range.</p>}
             </section>
-            <section className="insCard">
-              <div className="insHead"><div><h3>Where fees go</h3><p>{money(t.fees, c)} in total</p></div></div>
+            <section className={"insCard" + f2.cls}>
+              <div className="insHead"><div><h3>Where fees go</h3><p>{money(t.fees, c)} in total</p></div>{f2.btn}</div>
               <ul className="finFees">
                 {feeRows.map((x) => (
                   <li key={x.k}><span><i style={{ background: x.col }} />{x.n}</span><b>{money(x.v, c)}</b><em style={{ width: (x.v / feeSum) * 100 + "%", background: x.col }} /></li>
@@ -92,8 +94,8 @@ export default function Finance({ api, visible }) {
               </ul>
             </section>
           </div>
-          <section className="insCard">
-            <div className="insHead"><div><h3>Recent payouts</h3><p>Money Etsy sent to your bank</p></div></div>
+          <section className={"insCard" + f3.cls}>
+            <div className="insHead"><div><h3>Recent payouts</h3><p>Money Etsy sent to your bank</p></div>{f3.btn}</div>
             <div className="insTable">
               {data.payouts.map((p) => <div key={p.date + p.amount} className="insTr finTr"><span>{day(p.date)}</span><b>{money(p.amount, c)}</b><span>{p.note}</span></div>)}
               {!data.payouts.length && <p className="insNote">No payouts in this range.</p>}

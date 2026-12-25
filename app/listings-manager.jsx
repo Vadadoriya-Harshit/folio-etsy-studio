@@ -1,4 +1,5 @@
 "use client";
+import { useFull } from "./full";
 import { useEffect, useMemo, useState } from "react";
 import { Download, Printer, Search, X, ShieldCheck, ExternalLink, Pencil } from "lucide-react";
 import { downloadCsv, day, toTs } from "./csv";
@@ -128,6 +129,7 @@ export function Editor({ item, api, onClose, onSaved }) {
 }
 
 export default function Listings({ api, visible, currency }) {
+  const fl = useFull();
   const [data, set] = useState(null),
     [err, fail] = useState(""),
     [busy, wait] = useState(false),
@@ -176,8 +178,8 @@ export default function Listings({ api, visible, currency }) {
       {err && <p className="insNote bad" role="alert">{err}</p>}
       {data?.partial && <p className="insNote">Some listing groups could not be read. Refresh to try again.</p>}
       {data && (
-        <section className="insCard printArea">
-          <div className="insHead"><div><h3>Listings</h3><p>{rows.length} of {data.listings.length} shown</p></div></div>
+        <section className={"insCard printArea" + fl.cls}>
+          <div className="insHead"><div><h3>Listings</h3><p>{rows.length} of {data.listings.length} shown</p></div>{fl.btn}</div>
           <div className="insRows">
             {rows.slice(0, 200).map((l) => (
               <article key={l.id} className="insRow insListRow">
