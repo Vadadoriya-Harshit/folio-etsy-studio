@@ -10,9 +10,10 @@ test("folder name builds a standard details block", () => {
   assert.match(d.facts, /Metal options/);
   assert.deepEqual(missing({ ...d, description: "x", chart: "1,2" }), []);
 });
-test("missing weight and metal are reported", () => {
+test("only a missing metal is reported, weight is optional (made to order)", () => {
   const out = missing({ ...empty, description: "A plain band", facts: "" });
-  assert.equal(out.length, 2);
+  assert.equal(out.length, 1);
+  assert.match(out[0], /metal/);
 });
 
 test("final listing text = intro + details block", async () => {

@@ -18,8 +18,8 @@ test("metal colours that are switched on count as the metal", () => {
   assert.equal(miss(base).length, 1);
   assert.equal(miss({ ...base, colors: "Yellow Gold, White Gold, Silver" }).length, 0);
 });
-test("a price preset needs no typed weight", () => {
+test("no weight is ever required, a metal still is", () => {
   const base = { type: "Physical", description: "", facts: "Approx. weight: Ring set (varies with metal and size)", materials: "Silver" };
-  assert.equal(miss({ ...base, chart: "" }).length, 1);
+  assert.equal(miss({ ...base, chart: "" }).length, 0);
   assert.equal(miss({ ...base, chart: "1,2,3" }).length, 0);
 });

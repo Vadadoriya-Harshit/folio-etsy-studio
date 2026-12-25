@@ -129,8 +129,8 @@ export function Jewellery({
     [extras, extra] = useState({}),
     [name, nameIt] = useState(""),
     [facts, describe] = useState(""),
-    [maker, madeBy] = useState(""),
-    [when, madeWhen] = useState(""),
+    [maker, madeBy] = useState("i_did"),
+    [when, madeWhen] = useState("made_to_order"),
     [category, setCategory] = useState("");
   const values = (t) =>
     t
