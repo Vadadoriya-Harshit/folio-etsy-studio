@@ -15,6 +15,8 @@ import {
 import { sales } from "../../../lib/sales";
 import { orders } from "../../../lib/orders";
 import { insights } from "../../../lib/insights";
+import { manage } from "../../../lib/manage";
+import { trending } from "../../../lib/trending";
 import { z } from "zod";
 import { variants, styles } from "../../../lib/jewellery";
 
@@ -478,6 +480,27 @@ export async function POST(r, { params }) {
         verify(db, owner, await currentWorkspace()),
       );
       return json(await orders(access, account, client, await r.json()));
+    }
+    if (action === "trending") {
+      if (!(await limit(db, "trend:" + owner, 30, 600))) return fail("Too many searches. Wait a few minutes.", 429);
+      const { client } = await exclusive(db, owner, async () =>
+        verify(db, owner, await currentWorkspace()),
+      );
+      return json(await trending(client, (await r.json()).topic));
+    }
+    if (action === "manage") {
+      const { account, access, client } = await exclusive(db, owner, async () =>
+        verify(db, owner, await currentWorkspace()),
+      );
+      const body = await r.json();
+      try {
+        const out = await manage(access, account, client, body);
+        if (body.op === "update") await audit(db, owner, "listing-edited").catch(() => {});
+        return json(out);
+      } catch (e) {
+        if (e.risks) return json({ error: e.message, risks: e.risks }, 422);
+        throw e;
+      }
     }
     if (action === "insights") {
       const { account, access, client } = await exclusive(db, owner, async () =>

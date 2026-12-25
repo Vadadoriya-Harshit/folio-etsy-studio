@@ -1,0 +1,152 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { Download, Printer, Search, X, ShieldCheck, ExternalLink, Pencil } from "lucide-react";
+import { downloadCsv, day, toTs } from "./csv";
+import { riskFix } from "../lib/risk.js";
+import { scan } from "../lib/safety.js";
+
+const STATUS = [["all", "All"], ["active", "Active"], ["draft", "Draft"], ["inactive", "Inactive"], ["expired", "Expired"], ["sold_out", "Sold out"]];
+const tagList = (s) => [...new Set(String(s).split(",").map((t) => t.trim()).filter(Boolean))];
+
+function Editor({ item, api, onClose, onSaved }) {
+  const [f, setF] = useState(null),
+    [err, fail] = useState(""),
+    [busy, wait] = useState(false),
+    [note, say] = useState("");
+  useEffect(() => {
+    api("manage", { op: "get", id: item.id }).then((x) => setF({ title: x.title, description: x.description, tags: x.tags.join(", "), state: x.state })).catch((e) => fail(e.message));
+  }, [item.id, api]);
+  const tags = f ? tagList(f.tags) : [];
+  const risks = f ? scan({ title: f.title, description: f.description, tags: f.tags }) : [];
+  const bad = f && (f.title.length < 5 || f.title.length > 140 || tags.length > 13 || tags.some((t) => t.length > 20) || f.description.length < 30);
+  function fixRisks() {
+    const r = riskFix({ title: f.title, description: f.description, tags });
+    setF({ ...f, title: r.title, description: r.description, tags: r.tags.join(", ") });
+    say(r.changes.length ? r.changes.join(". ") + "." : "Nothing to remove automatically.");
+  }
+  async function save() {
+    const keep = risks.length && !window.confirm("Some wording is still risky:\n\n" + risks.join("\n") + "\n\nSave anyway?");
+    if (keep) return;
+    if (!window.confirm('This changes the LIVE Etsy listing "' + f.title.slice(0, 60) + '". Continue?')) return;
+    wait(true);
+    fail("");
+    try {
+      await api("manage", { op: "update", id: item.id, title: f.title, description: f.description, tags, confirm: true, override: risks.length > 0 });
+      onSaved(item.id, { title: f.title, tags });
+      onClose();
+    } catch (e) {
+      fail(e.message);
+    }
+    wait(false);
+  }
+  return (
+    <div className="insDrawer" role="dialog" aria-modal="true" aria-label="Edit listing">
+      <div className="insDrawerBody">
+        <div className="insHead">
+          <div><h3>Edit listing</h3><p>Changes go to your live Etsy listing after you confirm.</p></div>
+          <button className="insIcon" onClick={onClose} aria-label="Close"><X size={18} /></button>
+        </div>
+        {!f && !err && <p className="insNote">Loading from Etsy…</p>}
+        {err && <p className="insNote bad" role="alert">{err}</p>}
+        {f && (
+          <>
+            <label className="insField">Title <small className={f.title.length > 140 ? "over" : ""}>{f.title.length}/140</small>
+              <input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+            </label>
+            <label className="insField">Tags, separated by commas <small className={tags.length > 13 || tags.some((t) => t.length > 20) ? "over" : ""}>{tags.length}/13 · each up to 20 characters</small>
+              <textarea rows={3} value={f.tags} onChange={(e) => setF({ ...f, tags: e.target.value })} />
+            </label>
+            <div className="ctagsRow">{tags.map((t) => <span key={t} className={t.length > 20 ? "over" : ""}>{t}</span>)}</div>
+            <label className="insField">Description <small>{f.description.length} characters</small>
+              <textarea rows={10} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+            </label>
+            {risks.length > 0 ? (
+              <div className="insRisk" role="status">
+                <b>Etsy risk check</b>
+                <ul>{risks.slice(0, 6).map((r) => <li key={r}>{r}</li>)}</ul>
+              </div>
+            ) : <p className="insOk"><ShieldCheck size={15} /> No risky wording found.</p>}
+            {note && <p className="insNote">{note}</p>}
+            <div className="insDrawerActions">
+              <button onClick={fixRisks} disabled={busy}><ShieldCheck size={15} /> Fix risks</button>
+              <button className="primary" onClick={save} disabled={busy || bad}>{busy ? "Saving…" : "Save to Etsy"}</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function Listings({ api, visible, currency }) {
+  const [data, set] = useState(null),
+    [err, fail] = useState(""),
+    [busy, wait] = useState(false),
+    [status, setStatus] = useState("all"),
+    [q, setQ] = useState(""),
+    [from, setFrom] = useState(""),
+    [to, setTo] = useState(""),
+    [sort, setSort] = useState("updated"),
+    [open, setOpen] = useState(null);
+  const load = () => {
+    wait(true);
+    fail("");
+    api("manage", { op: "list", states: ["active", "draft", "inactive", "expired", "sold_out"] }).then(set).catch((e) => fail(e.message)).finally(() => wait(false));
+  };
+  useEffect(() => {
+    if (visible && !data && !busy && !err) load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+  const rows = useMemo(() => {
+    if (!data) return [];
+    const s = q.trim().toLowerCase(), a = toTs(from), b = toTs(to, true);
+    return data.listings
+      .filter((l) => (status === "all" || l.state === status) && (!s || l.title.toLowerCase().includes(s) || l.tags.some((t) => t.toLowerCase().includes(s))) && (!a || l.created >= a) && (!b || l.created <= b))
+      .sort((x, y) => (sort === "views" ? y.views - x.views : sort === "favs" ? y.favs - x.favs : sort === "created" ? y.created - x.created : y.updated - x.updated));
+  }, [data, status, q, from, to, sort]);
+  const counts = useMemo(() => (data ? data.listings.reduce((a, l) => ((a[l.state] = (a[l.state] || 0) + 1), a), {}) : {}), [data]);
+  const csv = () => downloadCsv("listings.csv", [["ID", "Status", "Title", "Tags", "Price", "Views", "Favourites", "Photos", "Created", "Updated", "URL"], ...rows.map((l) => [l.id, l.state, l.title, l.tags.join(", "), l.price + " " + l.currency, l.views, l.favs, l.photos, day(l.created), day(l.updated), l.url])]);
+  const patch = (id, v) => set((d) => ({ ...d, listings: d.listings.map((l) => (l.id === id ? { ...l, ...v, updated: Math.floor(Date.now() / 1000) } : l)) }));
+  return (
+    <div className="insPane">
+      <div className="insBar noprint">
+        <div className="insToggles"><div role="group" aria-label="Status">
+          {STATUS.map(([k, t]) => <button key={k} aria-pressed={status === k} onClick={() => setStatus(k)}>{t}{k !== "all" && counts[k] ? " " + counts[k] : ""}</button>)}
+        </div></div>
+        <label className="insSearch"><Search size={15} /><input placeholder="Search title or tag" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <label className="insDate">Created from <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label className="insDate">to <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
+          <option value="updated">Recently edited</option><option value="created">Newest</option><option value="views">Most views</option><option value="favs">Most favourites</option>
+        </select>
+        <button onClick={csv} disabled={!rows.length}><Download size={15} /> CSV</button>
+        <button onClick={() => window.print()} disabled={!rows.length}><Printer size={15} /> PDF</button>
+      </div>
+      {busy && !data && <p className="insNote" role="status">Reading your listings from Etsy…</p>}
+      {err && <p className="insNote bad" role="alert">{err}</p>}
+      {data?.partial && <p className="insNote">Some listing groups could not be read. Refresh to try again.</p>}
+      {data && (
+        <section className="insCard printArea">
+          <div className="insHead"><div><h3>Listings</h3><p>{rows.length} of {data.listings.length} shown</p></div></div>
+          <div className="insRows">
+            {rows.slice(0, 200).map((l) => (
+              <article key={l.id} className="insRow insListRow">
+                {l.thumb ? <img src={l.thumb} alt="" loading="lazy" /> : <span className="insNoImg" />}
+                <div className="insRowMain"><b title={l.title}>{l.title}</b><small>{l.tags.length}/13 tags · {l.photos} photos · created {day(l.created)}</small></div>
+                <span className={"insState " + l.state}>{l.state.replace("_", " ")}</span>
+                <div className="insNums"><b>{l.views}</b><small>views</small></div>
+                <div className="insNums"><b>{l.favs}</b><small>favourites</small></div>
+                <div className="insActions noprint">
+                  <button className="insIcon" aria-label={"Edit " + l.title} onClick={() => setOpen(l)}><Pencil size={15} /></button>
+                  {l.url && <a href={l.url} target="_blank" rel="noreferrer" aria-label="Open on Etsy"><ExternalLink size={15} /></a>}
+                </div>
+              </article>
+            ))}
+            {!rows.length && <p className="insNote">Nothing matches these filters.</p>}
+          </div>
+        </section>
+      )}
+      {open && <Editor item={open} api={api} onClose={() => setOpen(null)} onSaved={patch} />}
+    </div>
+  );
+}

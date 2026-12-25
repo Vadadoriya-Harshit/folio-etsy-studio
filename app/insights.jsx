@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import Listings from "./listings-manager";
+import OrderHistory from "./order-history";
 import { RefreshCw, Eye, Heart, Package, Wallet, Gauge, Layers, ExternalLink } from "lucide-react";
 
 const nf = new Intl.NumberFormat("en-IN");
@@ -120,7 +122,7 @@ function Donut({ bands, total }) {
 const PRI = { high: "Do first", medium: "Next", low: "Later" };
 const FILTERS = [["all", "All"], ["weak", "Needs work"], ["nofav", "Views, no favourites"], ["unseen", "Not found"]];
 
-export default function Insights({ api, visible }) {
+function Overview({ api, visible }) {
   const [data, set] = useState(null),
     [err, fail] = useState(""),
     [busy, wait] = useState(false),
@@ -152,7 +154,7 @@ export default function Insights({ api, visible }) {
   const S = data?.sales?.days ? data.sales : null;
   const last30 = S ? S.days.slice(-30) : [];
   return (
-    <div className="insights" aria-busy={busy}>
+    <div className="insOverview" aria-busy={busy}>
       <div className="insTop">
         <div>
           <h2>Shop dashboard</h2>
@@ -239,6 +241,21 @@ export default function Insights({ api, visible }) {
           </p>
         </>
       )}
+    </div>
+  );
+}
+
+const TABS = [["overview", "Overview"], ["listings", "Listings"], ["history", "Order history"]];
+export default function Insights({ api, visible }) {
+  const [tab, setTab] = useState("overview");
+  return (
+    <div className="insights">
+      <div className="insTabs noprint" role="tablist">
+        {TABS.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}
+      </div>
+      <div hidden={tab !== "overview"}><Overview api={api} visible={visible && tab === "overview"} /></div>
+      <div hidden={tab !== "listings"}><Listings api={api} visible={visible && tab === "listings"} /></div>
+      <div hidden={tab !== "history"}><OrderHistory api={api} visible={visible && tab === "history"} /></div>
     </div>
   );
 }
