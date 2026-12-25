@@ -1,4 +1,5 @@
 "use client";
+import { CardsSkeleton } from "./skeleton";
 import { useEffect, useState } from "react";
 import { RefreshCw, ExternalLink, Globe2, Gem } from "lucide-react";
 
@@ -31,7 +32,7 @@ export default function WebTrends({ api, visible }) {
         {REGIONS.map(([k, t]) => <button key={k} aria-pressed={region === k} onClick={() => setRegion(k)}>{t}</button>)}
       </div></div>
       {err && <p className="insNote bad" role="alert">{err}</p>}
-      {busy && !data && <div className="trGrid" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <span key={i} className="trSkel" style={{ aspectRatio: "3 / 2" }} />)}</div>}
+      {busy && !data && <CardsSkeleton ratio="3 / 2" />}
       {data && (
         <>
           {data.summary && <section className="insCard"><p className="wtSummary"><Globe2 size={16} /> {data.summary}</p></section>}

@@ -1,4 +1,5 @@
 "use client";
+import { RowsSkeleton } from "./skeleton";
 import { useFull } from "./full";
 import { useEffect, useRef, useState, useMemo } from "react";
 import {
@@ -1598,9 +1599,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           </table>
         </div>
         {loading && !rows.length && (
-          <div className="bskeleton" aria-hidden="true">
-            {[0, 1, 2].map((i) => (<div key={i}><i /><span /><span /></div>))}
-          </div>
+          <RowsSkeleton rows={4} />
         )}
         {!visible.length && !(loading && !rows.length) && (
           <div className="bempty">
@@ -1620,11 +1619,6 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           </div>
         )}
       </div>
-      <small className="bnote">
-        Use ↑ ↓ or Enter to move between rows. Ctrl + ← → moves across columns.
-        Select the thumbnail to preview. Re-select the same folders to resume an
-        interrupted import.
-      </small>
       {modal === "new" && (
         <Dialog title="New batch" close={() => show("")}>
           <input

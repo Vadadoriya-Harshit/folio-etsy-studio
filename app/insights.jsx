@@ -1,4 +1,5 @@
 "use client";
+import { DashSkeleton } from "./skeleton";
 import { useEffect, useMemo, useState } from "react";
 import { useFull } from "./full";
 import Listings, { Editor } from "./listings-manager";
@@ -194,10 +195,7 @@ function Overview({ api, visible, go, setTab }) {
         </button>
       </div>
       {busy && !data && (
-        <div className="insSkel" aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} />)}
-          <div /><div />
-        </div>
+<DashSkeleton />
       )}
       {err && <div className="insNote bad" role="alert">{err}</div>}
       {data && (

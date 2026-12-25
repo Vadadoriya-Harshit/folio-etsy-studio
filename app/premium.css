@@ -690,3 +690,5 @@ body.hasFull { overflow: hidden; }
   .insTableCard .insHead > .fullBtn { order: 2; margin-left: auto; }
   .insTableCard .insHead > .insToggles { order: 3; flex-basis: 100%; }
 }
+main > div > .insights, main > div > .insights > div { width: 100%; max-width: none; margin-inline: 0; }
+.insights { width: 100%; }

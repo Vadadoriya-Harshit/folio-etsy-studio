@@ -1,4 +1,5 @@
 "use client";
+import { CardsSkeleton } from "./skeleton";
 import { useEffect, useState } from "react";
 import { RefreshCw, Eye, Heart, Flame, X } from "lucide-react";
 
@@ -67,7 +68,7 @@ export default function Trending({ api, visible }) {
         {TOPICS.map(([k, t]) => <button key={k} aria-pressed={topic === k} onClick={() => setTopic(k)}>{t}</button>)}
       </div></div>
       {err && <p className="insNote bad" role="alert">{err}</p>}
-      {busy && !data && <div className="trGrid" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <span key={i} className="trSkel" />)}</div>}
+      {busy && !data && <CardsSkeleton />}
       {data && (
         <>
           {data.tags.length > 0 && (

@@ -1,4 +1,5 @@
 "use client";
+import ThemeMenu from "./theme-menu";
 import EtsySetup from "./etsy-setup";
 import Bulk from "./bulk";
 import Orders from "./orders";
@@ -602,6 +603,7 @@ export default function Page() {
               {checking ? "Verifying…" : account ? "Shop connected" : data.connected ? "Verify shop" : "Connect Etsy"}
             </span>
           </button>
+          <ThemeMenu />
           <span
             className={data.live ? "mode live" : "mode"}
             title={

@@ -1,4 +1,5 @@
 "use client";
+import { DashSkeleton } from "./skeleton";
 import { useFull } from "./full";
 import { useEffect, useState } from "react";
 import { RefreshCw, Download, Printer, Wallet, Receipt, PiggyBank, Landmark } from "lucide-react";
@@ -69,7 +70,7 @@ export default function Finance({ api, visible }) {
         <button onClick={() => window.print()} disabled={!data}><Printer size={15} /> PDF</button>
       </div>
       {err && <p className="insNote bad" role="alert">{err}</p>}
-      {busy && !data && <div className="insSkel" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} />)}<div /><div /></div>}
+      {busy && !data && <DashSkeleton />}
       {data && (
         <div className="printArea" style={{ display: "grid", gap: 16 }}>
           <div className="insKpis finKpis">
