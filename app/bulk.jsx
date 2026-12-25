@@ -34,7 +34,7 @@ import {
   split,
   settings,
 } from "../lib/batch";
-import { collect, dropped } from "../lib/folders";
+import { collect, dropped, shrink } from "../lib/folders";
 import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
 import ListEditor from "./editor";
@@ -887,9 +887,12 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           body.append("settings", JSON.stringify(analyse(master, p.path, options?.category)));
           body.append("path", p.path);
           body.append("batch", batch);
+          const imgs = p.error ? [] : await Promise.all(p.images.map(shrink));
+          if (!p.error && imgs.reduce((n, f) => n + f.size, p.pdf?.size || 0) > 31 * 1024 * 1024)
+            p.error = "Folder exceeds 31 MB even after shrinking the photos";
           if (p.error) body.append("error", p.error);
           else {
-            p.images.forEach((f) => body.append("images", f));
+            imgs.forEach((f) => body.append("images", f));
             if (p.pdf) body.append("pdf", p.pdf);
           }
           for (let n = 0; n < 3; n++) {
@@ -1523,7 +1526,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                       {summary(r)}
                     </button>
                     <small>
-                      {working(r)
+                      {working(r) || (r.state === "failed" && r.message)
                         ? r.message
                         : r.result.reasons[0] || r.message || r.warnings[0]}
                     </small>

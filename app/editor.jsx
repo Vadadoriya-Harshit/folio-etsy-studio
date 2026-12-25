@@ -102,6 +102,7 @@ function Tags({ r, can, inline }) {
   );
 }
 
+const why = (r, working) => (working(r) || (r.state === "failed" && r.message) ? r.message : r.result.reasons[0] || r.message);
 export default function Editor({ rows, selected, select, inline, editable, busy, show, working, summary, options, ask, ai, Fields }) {
   const [cur, setCur] = useState(null);
   const stack = useRef([]);
@@ -200,7 +201,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             <h4>{r.d.name}</h4>
             <small className={"estate " + (r.result.group === "Ready" || r.state !== "draft" ? "ok" : "warn")}>
               {summary(r)}
-              {(working(r) ? r.message : r.result.reasons[0] || r.message) ? " · " + (working(r) ? r.message : r.result.reasons[0] || r.message) : ""}
+              {why(r, working) ? " · " + why(r, working) : ""}
             </small>
           </div>
           <div className="eacts">
