@@ -478,24 +478,34 @@ export async function POST(r, { params }) {
         );
       return ctx;
     }
+    // Several tabs can ask at once. Wait for the short Etsy check instead of failing.
+    async function shared() {
+      for (let i = 0; ; i++) {
+        try {
+          return await exclusive(db, owner, async () =>
+            verify(db, owner, await currentWorkspace()),
+          );
+        } catch (e) {
+          if (i < 12 && /already running/.test(e.message)) {
+            await new Promise((ok) => setTimeout(ok, 400));
+            continue;
+          }
+          throw e;
+        }
+      }
+    }
     if (action === "orders") {
-      const { account, access, client } = await exclusive(db, owner, async () =>
-        verify(db, owner, await currentWorkspace()),
-      );
+      const { account, access, client } = await shared();
       return json(await orders(access, account, client, await r.json()));
     }
     if (action === "trending") {
       if (!(await limit(db, "trend:" + owner, 30, 600))) return fail("Too many searches. Wait a few minutes.", 429);
-      const { client } = await exclusive(db, owner, async () =>
-        verify(db, owner, await currentWorkspace()),
-      );
+      const { client } = await shared();
       return json(await trending(client, (await r.json()).topic));
     }
     if (action === "listingphotos") {
       if (!(await limit(db, "lphoto:" + owner, 40, 3600))) return fail("Hourly photo limit reached.", 429);
-      const { account, access, client } = await exclusive(db, owner, async () =>
-        verify(db, owner, await currentWorkspace()),
-      );
+      const { account, access, client } = await shared();
       const form = await r.formData();
       const id = z.string().regex(/^\d{1,20}$/).parse(String(form.get("id")));
       const files = form.getAll("photo").filter((f) => typeof f !== "string");
@@ -505,9 +515,7 @@ export async function POST(r, { params }) {
       return json({ ...out, photos: await listingPhotos(access, account, client, id) });
     }
     if (action === "finance") {
-      const { account, access, client } = await exclusive(db, owner, async () =>
-        verify(db, owner, await currentWorkspace()),
-      );
+      const { account, access, client } = await shared();
       return json(await finance(access, account, client, await r.json()));
     }
     if (action === "webtrends") {
@@ -525,9 +533,7 @@ export async function POST(r, { params }) {
       return json(value);
     }
     if (action === "manage") {
-      const { account, access, client } = await exclusive(db, owner, async () =>
-        verify(db, owner, await currentWorkspace()),
-      );
+      const { account, access, client } = await shared();
       const body = await r.json();
       try {
         const out = await manage(access, account, client, body);
@@ -539,15 +545,11 @@ export async function POST(r, { params }) {
       }
     }
     if (action === "insights") {
-      const { account, access, client } = await exclusive(db, owner, async () =>
-        verify(db, owner, await currentWorkspace()),
-      );
+      const { account, access, client } = await shared();
       return json(await insights(access, account, client));
     }
     if (action === "sales") {
-      const { account, access, client } = await exclusive(db, owner, async () =>
-        verify(db, owner, await currentWorkspace()),
-      );
+      const { account, access, client } = await shared();
       return json(await sales(access, account, client));
     }
     const body = action === "upload" ? null : await r.json();
@@ -722,6 +724,7 @@ export async function POST(r, { params }) {
       return fail("Too many attempts. Wait 10 minutes before trying again.", 429);
     if (err instanceof LoginBusy)
       return fail("Sign-in is busy. Try again in a few seconds.", 503);
+    if (err.expose) return fail(err.message);
     if (err.name === "ZodError" || err instanceof SyntaxError)
       return fail("Check the required fields and try again.");
     if (
@@ -730,6 +733,7 @@ export async function POST(r, { params }) {
       )
     )
       return fail(err.message);
+    console.warn("[Folio]", String(err?.name), String(err?.message).slice(0, 160));
     return fail(
       "Unable to complete this action. Check the studio configuration and try again.",
       503,
