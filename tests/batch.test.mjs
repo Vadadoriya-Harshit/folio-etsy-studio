@@ -144,3 +144,13 @@ test("materials come from the metal colours or preset unless typed", () => {
   assert.deepEqual(mo({ materials: "Brass", colors: "Silver", chart: "" }), ["Brass"]);
   assert.equal(rd({ template: "{materials}", materials: "", colors: "Gold", chart: "" }), "Gold");
 });
+
+test("videos and other non-photo files are skipped, not fatal", async () => {
+  const b = new Uint8Array([1, 2, 3]);
+  const rows = await collect([
+    new File([zipSync({ "A/1.jpg": b, "A/WhatsApp Video.mp4": b, "A/clip.mov": b })], "c.zip"),
+  ]);
+  assert.equal(rows[0].error, "");
+  assert.equal(rows[0].images.length, 1);
+  assert.deepEqual(rows[0].ignored, ["WhatsApp Video.mp4", "clip.mov"]);
+});

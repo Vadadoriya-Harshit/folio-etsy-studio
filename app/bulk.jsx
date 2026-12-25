@@ -890,6 +890,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           const imgs = p.error ? [] : await Promise.all(p.images.map(shrink));
           if (!p.error && imgs.reduce((n, f) => n + f.size, p.pdf?.size || 0) > 31 * 1024 * 1024)
             p.error = "Folder exceeds 31 MB even after shrinking the photos";
+          if (p.ignored?.length) body.append("ignored", p.ignored.join(", ").slice(0, 300));
           if (p.error) body.append("error", p.error);
           else {
             imgs.forEach((f) => body.append("images", f));
