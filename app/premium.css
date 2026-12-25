@@ -400,48 +400,50 @@ button:not(:disabled):active { transform: scale(0.98); }
 .insCheck input { width: auto; flex: none; margin: 3px 0 0; min-height: 0; }
 .insBar .insCheck { align-items: center; }
 
-/* sign-in, modern glass card */
-.accessShell { color-scheme: dark; grid-template-columns: minmax(0, 1fr); position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; min-height: 100vh; width: 100%; max-width: none; margin: 0; padding: 24px; border: 0; border-radius: 0; box-shadow: none; background: #0c0720; color: #f4f0ff; }
-.aurora { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.aurora i { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.6; animation: drift 16s ease-in-out infinite alternate; }
-.aurora i:nth-child(1) { width: 520px; height: 520px; background: #6d4bd1; top: -140px; left: -100px; }
-.aurora i:nth-child(2) { width: 460px; height: 460px; background: #c58a3a; bottom: -160px; right: -80px; opacity: 0.38; animation-delay: -5s; }
-.aurora i:nth-child(3) { width: 380px; height: 380px; background: #d3498f; top: 38%; left: 52%; opacity: 0.28; animation-delay: -9s; }
-@keyframes drift { to { transform: translate(60px, 40px) scale(1.15); } }
-.authTop { position: absolute; top: 22px; left: 28px; color: #fff; }
+/* sign-in, clean split with animated illustration */.accessShell { color-scheme: light dark; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 100vh; width: 100%; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--paper); color: var(--ink); }
+.accessShell .accessArt { position: relative; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; padding: clamp(24px, 4vw, 52px); background: linear-gradient(160deg, #20134a 0%, #3b2480 60%, #5b3fb0 100%); color: #fff; }
+.accessShell .accessArt::before { content: ""; position: absolute; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(closest-side, rgba(232, 212, 154, 0.22), transparent); top: 50%; left: 50%; transform: translate(-50%, -54%); }
+.authTop { position: relative; z-index: 1; }
 .authTop .logo, .authTop .logo svg { color: #fff; }
-.accessShell .sellerLogin { width: min(440px, 100%); max-width: 440px; margin: 0; padding: 34px 32px 26px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 28px; background: rgba(255, 255, 255, 0.07); backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3); box-shadow: 0 30px 80px rgba(5, 0, 25, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12); display: grid; gap: 4px; text-align: center; animation: popIn 0.5s both; }
-.accessShell .ringArt { width: 118px; height: 118px; margin: -22px auto -8px; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.5)); }
-.accessShell .sellerLogin h1 { font: 600 34px / 1.1 "Cormorant Garamond Variable", Georgia, serif; margin: 4px 0 2px; color: #fff; letter-spacing: -0.3px; }
-.accessShell .sellerLogin p { color: #c9bde6; font-size: 14px; margin: 0 0 10px; }
-.accessShell .accessTabs { background: rgba(255, 255, 255, 0.08); border-radius: 14px; margin-bottom: 12px; }
-.accessShell .accessTabs button { color: #cbbfe8; border-radius: 11px; font-weight: 700; transition: background 0.2s, color 0.2s; }
-.accessShell .accessTabs button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.95); color: #2b1766; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
-.authDots { display: flex; gap: 6px; justify-content: center; margin: 2px 0 6px; }
-.authDots i { width: 22px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); transition: background 0.3s, width 0.3s; }
-.authDots i.now { width: 34px; background: #e8d49a; } .authDots i.done { background: #8f6fe0; }
-.accessShell form { gap: 12px; margin: 10px 0 6px; text-align: left; }
+.gemScene { position: relative; width: min(500px, 100%); height: auto; margin: auto; filter: drop-shadow(0 26px 40px rgba(10, 4, 34, 0.45)); }
+.floatA, .floatB, .floatC, .floatD { transform-box: fill-box; transform-origin: center; }
+.floatA { animation: floaty 6s ease-in-out infinite; }
+.floatB { animation: floaty 7s ease-in-out -2s infinite; }
+.floatC { animation: floaty 8s ease-in-out -4s infinite; }
+.floatD { animation: floaty 5.5s ease-in-out -1s infinite; }
+@keyframes floaty { 50% { transform: translateY(-12px) rotate(-1.5deg); } }
+.orbit { transform-box: fill-box; transform-origin: center; }
+.orbit.o1 { animation: spin 70s linear infinite; } .orbit.o2 { animation: spin 50s linear infinite reverse; }
+.sweep { animation: sweep 4.5s ease-in-out infinite; }
+@keyframes sweep { 0%, 55% { transform: translateX(0) skewX(-18deg); } 100% { transform: translateX(520px) skewX(-18deg); } }
+.tw { transform-box: fill-box; transform-origin: center; animation: twinkle 3.4s ease-in-out infinite; }
+.tw.t2 { animation-delay: -0.8s; } .tw.t3 { animation-delay: -1.6s; } .tw.t4 { animation-delay: -2.2s; } .tw.t5 { animation-delay: -2.8s; }
+@keyframes twinkle { 0%, 100% { opacity: 0.1; transform: scale(0.5); } 50% { opacity: 1; transform: scale(1.1); } }
+.accessCopy { position: relative; z-index: 1; }
+.accessCopy h2 { font: 600 clamp(30px, 3.4vw, 46px) / 1.05 "Cormorant Garamond Variable", Georgia, serif; margin: 0; letter-spacing: -0.4px; }
+.accessShell .accessCopy p { color: #d9ccf5; margin: 10px 0 0; font-size: 15px; }
+.accessShell .sellerLogin { width: 100%; max-width: 440px; margin: auto; padding: clamp(28px, 5vw, 56px); border: 0; box-shadow: none; background: none; display: grid; gap: 4px; animation: viewIn 0.4s both; }
+.accessShell .sellerLogin h1 { font: 600 36px / 1.1 "Cormorant Garamond Variable", Georgia, serif; margin: 6px 0 2px; }
+.accessShell .sellerLogin p { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+.accessShell .accessTabs { background: var(--soft); border-radius: 12px; margin-bottom: 10px; }
+.accessShell .accessTabs button { font-weight: 700; border-radius: 9px; color: var(--muted); }
+.accessShell .accessTabs button[aria-pressed="true"] { background: var(--paper); color: var(--green); box-shadow: 0 1px 4px rgba(60, 40, 110, 0.18); }
+.authDots { display: flex; gap: 6px; margin: 4px 0 8px; }
+.authDots i { width: 22px; height: 4px; border-radius: 4px; background: var(--line); transition: all 0.3s; }
+.authDots i.now { width: 34px; background: var(--green); } .authDots i.done { background: var(--gold); }
+.accessShell form { gap: 12px; margin: 10px 0 6px; }
 .mfield { position: relative; display: block; margin: 0; }
-.mfield input { width: 100%; min-height: 58px; margin: 0; padding: 22px 44px 6px 46px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); color: #fff; font-size: 15px; transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; }
-.mfield input:hover { background: rgba(255, 255, 255, 0.09); }
-.mfield input:focus { outline: 0; border-color: #b79cf5; background: rgba(255, 255, 255, 0.1); box-shadow: 0 0 0 4px rgba(143, 111, 224, 0.25); }
-.mfield > span { position: absolute; left: 46px; top: 50%; transform: translateY(-50%); color: #b9acd9; font-size: 14.5px; pointer-events: none; transition: all 0.16s ease; text-transform: none; }
-.mfield input:focus + span, .mfield input:not(:placeholder-shown) + span { top: 17px; transform: none; font-size: 11px; color: #e8d49a; font-weight: 700; }
-.mfieldIcon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #b9acd9; }
-.mfield input:focus ~ .mfieldIcon, .mfield:focus-within .mfieldIcon { color: #e8d49a; }
-.mfieldEye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: #b9acd9; padding: 8px; border-radius: 10px; }
-.mfieldEye:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
-.mfield input.otp { letter-spacing: 0.5em; font-size: 22px; font-weight: 700; text-align: center; padding-left: 46px; }
-.accessShell .primary { min-height: 54px; border-radius: 16px; background: linear-gradient(135deg, #9b7bf0, #5b3fa8); color: #fff; border: 0; font-weight: 800; font-size: 15px; box-shadow: 0 10px 28px rgba(110, 75, 210, 0.45); transition: transform 0.18s, box-shadow 0.18s, filter 0.18s; }
-.accessShell .primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(110, 75, 210, 0.55); filter: brightness(1.06); }
-.accessShell .accessLink { color: #c9bde6; font-weight: 600; font-size: 13.5px; }
-.accessShell .accessLink:hover { color: #fff; }
-.accessShell .sellerLogin img:not(.ringArt) { border-radius: 16px; background: #fff; padding: 10px; }
-.accessShell .sellerLogin code { background: rgba(0, 0, 0, 0.3); color: #f0e8ff; border-radius: 10px; }
-.accessShell .sellerLogin .error[role="alert"] { background: rgba(255, 90, 120, 0.14); border-color: rgba(255, 120, 150, 0.4); color: #ffc1cf; border-radius: 12px; text-align: left; }
-.authTrust { display: flex; gap: 6px; align-items: center; justify-content: center; margin: 12px 0 0 !important; font-size: 12px !important; color: #9d90c0 !important; }
-.accessShell .setupChecklist, .accessShell .recoveryNote { text-align: left; }
-.accessShell .studioLoader b { color: #fff; }
-.accessShell .loaderGem { background: rgba(255, 255, 255, 0.1); color: #e8d49a; }
-.accessShell .loaderBar { background: rgba(255, 255, 255, 0.12); }
-@media (max-width: 480px) { .accessShell { padding: 70px 14px 24px; align-items: start; } .accessShell .sellerLogin { padding: 28px 20px 22px; border-radius: 24px; } }
+.mfield input { width: 100%; min-height: 56px; margin: 0; padding: 22px 44px 6px 46px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--paper); font-size: 15px; transition: border-color 0.15s, box-shadow 0.15s; }
+.mfield input:focus { outline: 0; border-color: var(--green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 14%, transparent); }
+.mfield > span { position: absolute; left: 46px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14.5px; pointer-events: none; transition: all 0.15s ease; text-transform: none; }
+.mfield input:focus + span, .mfield input:not(:placeholder-shown) + span { top: 16px; transform: none; font-size: 11px; color: var(--green); font-weight: 700; }
+.mfieldIcon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.mfield:focus-within .mfieldIcon { color: var(--green); }
+.mfieldEye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--muted); padding: 8px; border-radius: 10px; }
+.mfield input.otp { letter-spacing: 0.5em; font-size: 22px; font-weight: 700; text-align: center; }
+.accessShell .primary { min-height: 52px; border-radius: 12px; background: linear-gradient(135deg, #5b3fa8, #3b2678); color: #fff; border: 0; font-weight: 800; transition: transform 0.15s, box-shadow 0.15s; }
+.accessShell .primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(70, 40, 140, 0.35); }
+.accessShell .accessLink { color: var(--green); font-weight: 600; font-size: 13.5px; }
+.authTrust { display: flex; gap: 6px; align-items: center; margin: 14px 0 0 !important; font-size: 12px !important; }
+.accessShell .studioLoader b { color: var(--ink); }
+@media (max-width: 860px) { .accessShell { display: block; min-height: 0; } .accessShell .accessArt { grid-template-rows: auto; padding: 18px 22px; } .accessShell .accessArt .gemScene, .accessShell .accessArt .accessCopy { display: none; } .accessShell .sellerLogin { margin: 0 auto; } }

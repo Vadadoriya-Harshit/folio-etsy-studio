@@ -31,6 +31,59 @@ function Field({ icon: Icon, label, type = "text", ...rest }) {
     </label>
   );
 }
+function GemScene() {
+  return (
+    <svg className="gemScene" viewBox="0 0 520 520" role="img" aria-label="A ring and loose gemstones floating">
+      <defs>
+        <linearGradient id="gGold" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#f6e0a4" /><stop offset=".5" stopColor="#d5a64b" /><stop offset="1" stopColor="#8f6420" /></linearGradient>
+        <linearGradient id="gV1" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#c4b0ff" /></linearGradient>
+        <linearGradient id="gV2" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stopColor="#7f5fd9" /><stop offset="1" stopColor="#e6dcff" /></linearGradient>
+        <linearGradient id="gV3" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#f4efff" /><stop offset="1" stopColor="#6444c2" /></linearGradient>
+        <linearGradient id="gRose" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#ffe3ee" /><stop offset="1" stopColor="#e0709a" /></linearGradient>
+        <linearGradient id="gMint" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#e6fff4" /><stop offset="1" stopColor="#3fb58a" /></linearGradient>
+        <linearGradient id="gSweep" x1="0" x2="1"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff" stopOpacity=".8" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+        <clipPath id="bandClip"><path d="M150 330c0-82 52-130 110-130s110 48 110 130c0 66-50 118-110 118s-110-52-110-118zm42 0c0 42 30 78 68 78s68-36 68-78c0-48-30-84-68-84s-68 36-68 84z" fillRule="evenodd" clipRule="evenodd" /></clipPath>
+      </defs>
+      <circle className="orbit o1" cx="260" cy="270" r="215" fill="none" stroke="#fff" strokeOpacity=".22" strokeDasharray="2 10" strokeLinecap="round" />
+      <circle className="orbit o2" cx="260" cy="270" r="170" fill="none" stroke="#e8d49a" strokeOpacity=".28" strokeDasharray="1 14" strokeLinecap="round" />
+      <g className="floatA">
+        <path d="M150 330c0-82 52-130 110-130s110 48 110 130c0 66-50 118-110 118s-110-52-110-118zm42 0c0 42 30 78 68 78s68-36 68-78c0-48-30-84-68-84s-68 36-68 84z" fill="url(#gGold)" fillRule="evenodd" />
+        <g clipPath="url(#bandClip)"><rect className="sweep" x="-120" y="190" width="90" height="280" fill="url(#gSweep)" transform="skewX(-18)" /></g>
+        <path d="M222 214l20-30h38l20 30z" fill="url(#gGold)" />
+        <polygon points="178,128 220,78 300,78 342,128" fill="url(#gV1)" />
+        <polygon points="178,128 260,128 220,78" fill="url(#gV2)" opacity=".75" />
+        <polygon points="342,128 260,128 300,78" fill="url(#gV3)" opacity=".8" />
+        <polygon points="178,128 342,128 260,222" fill="url(#gV3)" />
+        <polygon points="178,128 260,128 220,168" fill="#fff" opacity=".4" />
+        <polygon points="342,128 260,128 300,168" fill="#4b2fa0" opacity=".35" />
+        <polygon points="220,168 260,128 300,168 260,222" fill="url(#gV1)" opacity=".7" />
+        <path d="M178 128L220 78H300L342 128L260 222Z M178 128H342 M220 78L260 128L300 78" fill="none" stroke="#fff" strokeOpacity=".85" strokeWidth="1.5" strokeLinejoin="round" />
+      </g>
+      <g className="floatB">
+        <polygon points="62,208 86,184 130,184 154,208 154,246 130,270 86,270 62,246" fill="url(#gMint)" />
+        <polygon points="86,184 130,184 118,208 98,208" fill="#fff" opacity=".5" />
+        <polygon points="62,208 98,208 98,246 62,246" fill="#1f7a58" opacity=".3" />
+        <path d="M86 184L62 208V246L86 270H130L154 246V208L130 184Z M98 208H118V246H98Z" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="1.3" strokeLinejoin="round" />
+      </g>
+      <g className="floatC">
+        <path d="M410 360c-26 0-46 22-40 50 4 20 26 44 40 62 14-18 36-42 40-62 6-28-14-50-40-50z" fill="url(#gRose)" />
+        <path d="M410 360c-12 0-18 22-14 50 2 20 8 40 14 62M410 360c12 0 18 22 14 50-2 20-8 40-14 62M392 392h36" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="1.3" />
+      </g>
+      <g className="floatD">
+        <polygon points="420,110 446,128 436,160 404,160 394,128" fill="url(#gV2)" />
+        <polygon points="420,110 446,128 394,128" fill="#fff" opacity=".5" />
+        <path d="M420 110L446 128L436 160H404L394 128Z M394 128H446 M420 110V160" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="1.2" />
+      </g>
+      <g fill="#fff">
+        <path className="tw t1" d="M436 232l5 14 14 5-14 5-5 14-5-14-14-5 14-5z" />
+        <path className="tw t2" d="M110 340l4 11 11 4-11 4-4 11-4-11-11-4 11-4z" />
+        <path className="tw t3" d="M310 40l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" />
+        <path className="tw t4" d="M70 120l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" />
+        <path className="tw t5" d="M470 300l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" />
+      </g>
+    </svg>
+  );
+}
 function RingArt() {
   return (
     <svg className="ringArt" viewBox="0 0 400 400" role="img" aria-label="A solitaire ring with a faceted stone">
@@ -133,8 +186,14 @@ export default function SignIn({
       }[kind];
   return (
     <main className="accessShell">
-      <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
-      <div className="authTop">{children}</div>
+      <div className="accessArt">
+        <div className="authTop">{children}</div>
+        <GemScene />
+        <div className="accessCopy">
+          <h2>Photos in. Etsy listings out.</h2>
+          <p>Write, check and publish jewellery listings in minutes.</p>
+        </div>
+      </div>
       <div className="signin sellerLogin">
         {!locked ? (
           <>
@@ -208,7 +267,6 @@ export default function SignIn({
           </>
         ) : (
           <>
-            <RingArt />
             {!step && !invite && mode !== "reset" && (
               <div className="accessTabs">
                 {["login", "signup"].map((x) => (
