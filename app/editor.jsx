@@ -184,7 +184,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 <span className="etxt">
                   <b>{x.d.name}</b>
                   <small>
-                    <i className={"dot " + (x.result.group === "Ready" || x.state !== "draft" ? "ok" : "warn")} />
+                    <i className={"dot " + (["waiting", "writing", "queued", "checking", "publishing"].includes(x.state) ? "spin" : x.result.group === "Ready" || x.state !== "draft" ? "ok" : "warn")} />
                     {summary(x)}
                   </small>
                 </span>

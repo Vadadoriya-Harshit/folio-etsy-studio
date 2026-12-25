@@ -123,6 +123,23 @@ function Logo() {
     </strong>
   );
 }
+// The connected Etsy shop's logo and name. Before a shop is connected, a plain initial stands in.
+function ShopBrand({ data, account, checking }) {
+  const name = account?.name || (data.preview ? "Studio demo" : "Your Etsy shop");
+  return (
+    <div className="brand">
+      {account?.icon ? (
+        <img className="brandLogo" alt="" src={account.icon} />
+      ) : (
+        <span className="brandLogo brandInitial" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
+      )}
+      <span className="brandText">
+        <b>{checking ? "Checking shop…" : name}</b>
+        <small>Listing studio</small>
+      </span>
+    </div>
+  );
+}
 export default function Page() {
   const [view,setView]=useState("products");
   const single=view==="single";
@@ -504,7 +521,7 @@ export default function Page() {
     <>
       <header inert={!!busy}>
         <nav>
-          <Logo />
+          <ShopBrand data={data} account={account} checking={checking} />
           <span className="divider" />
           {!data.preview&&<>
             <button className="modeSwitch" aria-pressed={view==="products"} onClick={()=>setView("products")}>Products</button>
@@ -515,8 +532,7 @@ export default function Page() {
           <button className="navAccount" onClick={() => show("settings")}>
             <Store />
             <span>
-              {checking ? "Verifying…" : identity(data, account)}
-              {account && <small>#{account.id}</small>}
+              {checking ? "Verifying…" : account ? "Shop connected" : data.connected ? "Verify shop" : "Connect Etsy"}
             </span>
           </button>
           <span

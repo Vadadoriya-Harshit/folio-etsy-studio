@@ -13,3 +13,7 @@ test("folder name fills category, ring size prompt and material", () => {
   assert.equal(analyse(empty, "IMG 2041", cats).category, "");
   assert.equal(ringSizes.length, 21);
 });
+test("ring set folders do not print the band name as a weight", async () => {
+  const d = analyse({ ...empty }, "products/Bridal Ring Set", []);
+  assert.ok(!/Approx\. weight: Ring set/.test(d.facts), d.facts);
+});

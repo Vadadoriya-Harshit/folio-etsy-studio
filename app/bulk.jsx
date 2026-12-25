@@ -72,6 +72,9 @@ const grid = [
   "sizes",
 ];
 const masterKeys = Object.keys(defaults);
+// the few settings a seller touches; the rest sit under Advanced
+const mainKeys = ["chart", "category", "price", "quantity", "sizes", "colors", "personalization", "materials", "facts", "maker", "made", "shipping", "processing"].filter((k) => masterKeys.includes(k));
+const advancedKeys = masterKeys.filter((k) => !mainKeys.includes(k));
 const hints = {
   colors: "Gold, Silver",
   sizes: "6, 7, 8",
@@ -218,7 +221,7 @@ function LocalPreview({ products, master, currency, close }) {
           {product.error && <p className="bwarning">{product.error}</p>}
           <p style={{ whiteSpace: "pre-wrap" }}>
             {renderDescription(d) ||
-              "Add product facts in Master settings to preview a description."}
+              "Add product facts in Default settings to preview a description."}
           </p>
           {master.colors && <p>Colors · {master.colors}</p>}
           {master.sizes && (
@@ -1004,7 +1007,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     csv: "Import CSV changes",
     edit: "Update selected rows",
     copy: "Copy shared settings",
-    apply: "Apply master settings",
+    apply: "Apply default settings",
   };
   const step =
     upload || !rows.length
@@ -1027,6 +1030,20 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
   }
   return (
     <div className="bulkApp">
+      {(busy || loading || active > 0 || !!upload) && (
+        <div className="loadbar" role="status" aria-live="polite">
+          <i aria-hidden="true" />
+          <span>
+            {upload
+              ? "Uploading photos…"
+              : busy
+                ? "Working…"
+                : loading
+                  ? "Loading your products…"
+                  : "Gemini is writing text for " + active + (active === 1 ? " product" : " products") + ". You can keep editing the others."}
+          </span>
+        </div>
+      )}
       <datalist id="categories">
         {options?.category?.map((o) => (
           <option key={o.id} value={o.id}>
@@ -1584,7 +1601,12 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             </tbody>
           </table>
         </div>
-        {!visible.length && (
+        {loading && !rows.length && (
+          <div className="bskeleton" aria-hidden="true">
+            {[0, 1, 2].map((i) => (<div key={i}><i /><span /><span /></div>))}
+          </div>
+        )}
+        {!visible.length && !(loading && !rows.length) && (
           <div className="bempty">
             <Layers />
             <h3>
@@ -1633,7 +1655,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         </Dialog>
       )}
       {modal === "master" && (
-        <Dialog title="Master settings" close={() => show("")}>
+        <Dialog title="Default settings" close={() => show("")}>
           <div className="btools">
             <select
               aria-label="Template library"
@@ -1685,16 +1707,25 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             </button>
           </div>
           <p>
-            Applies to future uploads. Use Apply master on selected rows to
-            update existing products. Only enter confirmed details. Stock
-            applies to each combination. Select any template and enter actual
-            values before uploading.
+            These apply to every new upload. To change products you already
+            uploaded, select them and use More, then Apply default settings.
+            Enter only details you can confirm.
           </p>
           <Fields
             d={form}
             patch={(p) => fill({ ...form, ...p })}
             options={options}
+            keys={mainKeys}
           />
+          <details className="edetails">
+            <summary>Advanced</summary>
+            <Fields
+              d={form}
+              patch={(p) => fill({ ...form, ...p })}
+              options={options}
+              keys={advancedKeys}
+            />
+          </details>
           <div className="bbar btools">
             <small>{error || message}</small>
             <button
