@@ -652,3 +652,6 @@ main { max-width: 1400px; padding-top: 18px; }
   main .bulkApp .btop { margin: 0; }
   main { padding-top: 12px; }
 }
+.insNums { padding-bottom: 0; }
+.insBar { position: static; display: block; height: 3px; margin: 4px 0 0 auto; }
+.insNums .insBar { height: 3px !important; max-height: 3px; padding: 0; border-radius: 3px; background: var(--green); }
