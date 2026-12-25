@@ -188,6 +188,10 @@ export default function SignIn({
     <main className="accessShell">
       <div className="accessArt">
         <div className="authTop">{children}</div>
+        <svg className="accessEdge" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true">
+          <path className="edgeBack" d="M100 0V1000H62C18 900 96 790 58 680C20 570 92 470 52 360C14 250 78 150 40 0Z" />
+          <path className="edgeFront" d="M100 0V1000H34C-6 880 84 770 46 650C8 530 80 430 42 310C6 190 62 100 28 0Z" />
+        </svg>
         <GemScene />
         <div className="accessCopy">
           <h2>Photos in. Etsy listings out.</h2>

@@ -447,3 +447,9 @@ button:not(:disabled):active { transform: scale(0.98); }
 .authTrust { display: flex; gap: 6px; align-items: center; margin: 14px 0 0 !important; font-size: 12px !important; }
 .accessShell .studioLoader b { color: var(--ink); }
 @media (max-width: 860px) { .accessShell { display: block; min-height: 0; } .accessShell .accessArt { grid-template-rows: auto; padding: 18px 22px; } .accessShell .accessArt .gemScene, .accessShell .accessArt .accessCopy { display: none; } .accessShell .sellerLogin { margin: 0 auto; } }
+
+.accessEdge { position: absolute; z-index: 2; right: -1px; top: 0; height: 100%; width: clamp(60px, 7vw, 110px); pointer-events: none; }
+.edgeBack { fill: rgba(255, 255, 255, 0.14); animation: edgeSway 9s ease-in-out infinite alternate; }
+.edgeFront { fill: var(--paper); }
+@keyframes edgeSway { to { transform: translateX(-10px); } }
+@media (max-width: 860px) { .accessEdge { display: none; } }
