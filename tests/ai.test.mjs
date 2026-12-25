@@ -47,3 +47,23 @@ test("a short 429 is waited out, a daily 429 is handed to the scheduler", async 
   globalThis.fetch = async () => new Response('{"error":{"message":"Quota exceeded ... PerDay"}}', { status: 429 });
   await assert.rejects(generate(row, [photo], true), (e) => e.daily === true && e.retryAfter === 3600);
 });
+
+test("thinking is kept light per model, and a 400 about it is retried without it", async () => {
+  process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
+  const sent = [];
+  let first = true;
+  globalThis.fetch = async (u, init) => {
+    const cfg = JSON.parse(init.body).generationConfig;
+    sent.push(cfg);
+    if (first) {
+      first = false;
+      return new Response("bad thinking level", { status: 400 });
+    }
+    return reply(good);
+  };
+  await generate(row, [photo], true);
+  assert.deepEqual(sent[0].thinkingConfig, { thinkingLevel: "minimal" });
+  assert.equal(sent[1].thinkingConfig, undefined, "retry has no thinking setting");
+  assert.ok(sent[1].responseSchema, "schema is kept on that retry");
+  process.env.GEMINI_MODEL = "m1,m2";
+});
