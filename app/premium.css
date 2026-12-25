@@ -15,10 +15,10 @@
 }
 body {
   background: var(--pearl);
-  font: 15px/1.5 "Figtree Variable", system-ui, sans-serif;
+  font: 15px/1.5 "Plus Jakarta Sans Variable", system-ui, sans-serif;
 }
 h1, h2, h3, .logo, .bulkApp h1 {
-  font-family: "Cormorant Garamond Variable", Georgia, serif;
+  font-family: "Plus Jakarta Sans Variable", serif;
 }
 .logo { font-weight: 600; font-size: 31px; letter-spacing: -0.5px; color: var(--ink); }
 .logo svg { background: linear-gradient(135deg, #5b3fa8, #3b2678); color: #f3dc9b; border-radius: 12px; }
@@ -70,7 +70,7 @@ button:focus-visible, select:focus-visible, input:focus, textarea:focus { outlin
 .escore.strong { color: var(--good); } .escore.good { color: var(--gold); } .escore.weak { color: var(--bad); }
 .epane { min-width: 0; background: var(--pearl); }
 .ehead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 20px; background: var(--paper); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 3; }
-.ehead h4 { margin: 0; font: 600 24px/1.2 "Cormorant Garamond Variable", serif; }
+.ehead h4 { margin: 0; font: 600 24px/1.2 "Plus Jakarta Sans Variable", serif; }
 .estate { } .estate.ok { color: var(--good); } .estate.warn { color: var(--warn); }
 .eacts { display: flex; gap: 8px; flex-wrap: wrap; }
 .egrid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; padding: 16px 20px 22px; align-items: start; }
@@ -87,7 +87,7 @@ button:focus-visible, select:focus-visible, input:focus, textarea:focus { outlin
 .escoreBox { gap: 8px; } .escoreBox ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--muted); display: grid; gap: 6px; }
 .escoreBox .good, .editor small.good { color: var(--good); }
 .cscore { display: flex; align-items: baseline; gap: 6px; }
-.cscore b { font: 600 52px/1 "Cormorant Garamond Variable", serif; }
+.cscore b { font: 600 52px/1 "Plus Jakarta Sans Variable", serif; }
 .cscore small { font-weight: 700; }
 .cscore.strong b, .cscore.strong small { color: var(--good); }
 .cscore.good b, .cscore.good small { color: var(--gold); }
@@ -130,7 +130,7 @@ button:focus-visible, select:focus-visible, input:focus, textarea:focus { outlin
 .bulkApp .efixall button { width: 100%; }
 .echeck { border-color: var(--warn); gap: 6px; } .echeck ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--warn); display: grid; gap: 4px; }
 .csets { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; } .bulkApp .csets select { min-height: 28px; padding: 3px 8px; font-size: 12px; }
-.epanel h5 { margin: 0; font: 700 13px "Figtree Variable", sans-serif; color: var(--muted); }
+.epanel h5 { margin: 0; font: 700 13px "Plus Jakarta Sans Variable", sans-serif; color: var(--muted); }
 .ephotos { display: flex; gap: 8px; flex-wrap: wrap; }
 .bulkApp .ephotos button { padding: 0; width: 84px; height: 84px; border-radius: 8px; overflow: hidden; position: relative; background: var(--soft); }
 .ephotos img { width: 100%; height: 100%; object-fit: cover; }
@@ -165,9 +165,9 @@ header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, v
 header nav { height: 68px; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .brandLogo { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--gold); }
-.brandInitial { display: grid; place-items: center; background: linear-gradient(135deg, #5b3fa8, #3b2678); color: #f3dc9b; font: 600 22px "Cormorant Garamond Variable", serif; }
+.brandInitial { display: grid; place-items: center; background: linear-gradient(135deg, #5b3fa8, #3b2678); color: #f3dc9b; font: 600 22px "Plus Jakarta Sans Variable", serif; }
 .brandText { display: grid; line-height: 1.15; min-width: 0; }
-.brandText b { font: 600 22px "Cormorant Garamond Variable", Georgia, serif; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; letter-spacing: -0.3px; }
+.brandText b { font: 600 22px "Plus Jakarta Sans Variable", serif; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; letter-spacing: -0.3px; }
 .brandText small { color: var(--muted); font-size: 12px; }
 header .modeSwitch { border-radius: 8px; padding: 8px 14px; font-weight: 700; color: var(--muted); background: none; border: 0; }
 header .modeSwitch[aria-pressed="true"] { background: var(--soft); color: var(--green); }
@@ -191,7 +191,7 @@ header .navAccount { background: var(--soft); border-radius: 20px; color: var(--
 /* shop dashboard */
 .insights { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; display: grid; gap: 16px; }
 .insTop { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
-.insTop h2 { font: 600 34px "Cormorant Garamond Variable", Georgia, serif; margin: 0; letter-spacing: -0.4px; }
+.insTop h2 { font: 600 34px "Plus Jakarta Sans Variable", serif; margin: 0; letter-spacing: -0.4px; }
 .insTop p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .insRefresh { display: inline-flex; gap: 7px; align-items: center; padding: 9px 14px; font-weight: 700; border: 1px solid var(--line); background: var(--paper); }
 .insights .spin { animation: spin 0.8s linear infinite; }
@@ -201,12 +201,12 @@ header .navAccount { background: var(--soft); border-radius: 20px; color: var(--
 .insKpi.warn .insKpiIcon { background: color-mix(in srgb, var(--gold) 22%, transparent); color: #8a6414; }
 .insKpi.good .insKpiIcon { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
 .insKpi small { display: block; color: var(--muted); font-size: 12px; }
-.insKpi b { display: block; font: 600 26px "Cormorant Garamond Variable", Georgia, serif; line-height: 1.1; }
+.insKpi b { display: block; font: 600 26px "Plus Jakarta Sans Variable", serif; line-height: 1.1; }
 .insKpi em { display: block; font-style: normal; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
 .insGrid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
 .insCard { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 14px; align-content: start; min-width: 0; }
 .insHead { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: start; }
-.insHead h3 { margin: 0; font: 600 22px "Cormorant Garamond Variable", Georgia, serif; }
+.insHead h3 { margin: 0; font: 600 22px "Plus Jakarta Sans Variable", serif; }
 .insHead p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .insToggles { display: flex; gap: 8px; flex-wrap: wrap; }
 .insToggles > div { display: inline-flex; background: var(--soft); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
@@ -222,7 +222,7 @@ header .navAccount { background: var(--soft); border-radius: 20px; color: var(--
 .insAxis { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; margin-top: 4px; }
 .insDonut { display: grid; grid-template-columns: 140px 1fr; gap: 14px; align-items: center; }
 .insRing { fill: none; stroke: var(--soft); stroke-width: 14; }
-.insBig { font: 600 28px "Cormorant Garamond Variable", Georgia, serif; fill: var(--ink, currentColor); }
+.insBig { font: 600 28px "Plus Jakarta Sans Variable", serif; fill: var(--ink, currentColor); }
 .insSmall { font-size: 10px; fill: var(--muted); }
 .insDonut ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
 .insDonut li { display: flex; align-items: center; gap: 8px; }
@@ -236,8 +236,8 @@ header .navAccount { background: var(--soft); border-radius: 20px; color: var(--
 .insTodo .medium .insPri { background: color-mix(in srgb, var(--gold) 25%, transparent); color: #7a5a10; }
 .insTodoText b { display: block; font-size: 14.5px; }
 .insTodoText small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-.insCount { text-align: center; font: 600 24px "Cormorant Garamond Variable", Georgia, serif; line-height: 1; }
-.insCount small { display: block; font: 500 11px "Figtree Variable", sans-serif; color: var(--muted); }
+.insCount { text-align: center; font: 600 24px "Plus Jakarta Sans Variable", serif; line-height: 1; }
+.insCount small { display: block; font: 500 11px "Plus Jakarta Sans Variable", sans-serif; color: var(--muted); }
 .insRows { display: grid; gap: 6px; }
 .insRow { display: grid; grid-template-columns: 52px 1fr 70px 70px 48px 56px; gap: 14px; align-items: center; padding: 8px 10px; border-radius: 12px; border: 1px solid transparent; }
 .insRow:hover { background: var(--soft); border-color: var(--line); }
@@ -270,12 +270,12 @@ header .navAccount { background: var(--soft); border-radius: 20px; color: var(--
 .insights em, .insights small, .insights b { background: none; padding: 0; border-radius: 0; box-shadow: none; }
 .insights { font-variant-numeric: lining-nums tabular-nums; }
 .insKpi b, .insCount, .insBig, .insTop h2, .insHead h3 { font-variant-numeric: lining-nums; }
-.insKpi b { font: 700 24px "Figtree Variable", sans-serif; letter-spacing: -0.5px; }
-.insCount { font: 700 22px "Figtree Variable", sans-serif; }
-.insBig { font: 700 26px "Figtree Variable", sans-serif; }
+.insKpi b { font: 700 24px "Plus Jakarta Sans Variable", sans-serif; letter-spacing: -0.5px; }
+.insCount { font: 700 22px "Plus Jakarta Sans Variable", sans-serif; }
+.insBig { font: 700 26px "Plus Jakarta Sans Variable", sans-serif; }
 .insDonut svg { width: 140px; height: 140px; flex: none; }
 .insKpi small { white-space: normal; }
-.insights em, .insights small { font-family: "Figtree Variable", sans-serif; font-style: normal; }
+.insights em, .insights small { font-family: "Plus Jakarta Sans Variable", sans-serif; font-style: normal; }
 
 /* dashboard tabs, filters, listings, history, trending */
 .insOverview, .insPane { display: grid; gap: 16px; }
@@ -359,7 +359,7 @@ header .navAccount { background: var(--soft); border-radius: 20px; color: var(--
 .trThumbs button[aria-pressed="true"] { border-color: var(--green); }
 .trThumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .trInfo { display: grid; gap: 10px; align-content: start; min-width: 0; }
-.trInfo h3 { margin: 0; font: 600 24px "Cormorant Garamond Variable", Georgia, serif; line-height: 1.2; }
+.trInfo h3 { margin: 0; font: 600 24px "Plus Jakarta Sans Variable", serif; line-height: 1.2; }
 .trRankPill { display: inline-flex; gap: 5px; align-items: center; justify-self: start; background: var(--green); color: #fff; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 20px; }
 .trPriceBig { margin: 0; font-size: 22px; font-weight: 800; }
 .trStats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -372,7 +372,7 @@ header .navAccount { background: var(--soft); border-radius: 20px; color: var(--
 
 /* loaders and motion */
 .studioLoader { display: grid; justify-items: center; gap: 14px; padding: 40px 0; text-align: center; }
-.studioLoader b { font: 600 22px "Cormorant Garamond Variable", Georgia, serif; }
+.studioLoader b { font: 600 22px "Plus Jakarta Sans Variable", serif; }
 .loaderGem { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--soft); color: var(--green); animation: pulse 1.6s ease-in-out infinite; }
 .loaderGem svg { width: 30px; height: 30px; }
 @keyframes pulse { 50% { transform: scale(1.1); box-shadow: 0 0 0 14px color-mix(in srgb, var(--green) 10%, transparent); } }
@@ -420,10 +420,10 @@ button:not(:disabled):active { transform: scale(0.98); }
 .tw.t2 { animation-delay: -0.8s; } .tw.t3 { animation-delay: -1.6s; } .tw.t4 { animation-delay: -2.2s; } .tw.t5 { animation-delay: -2.8s; }
 @keyframes twinkle { 0%, 100% { opacity: 0.1; transform: scale(0.5); } 50% { opacity: 1; transform: scale(1.1); } }
 .accessCopy { position: relative; z-index: 1; }
-.accessCopy h2 { font: 600 clamp(30px, 3.4vw, 46px) / 1.05 "Cormorant Garamond Variable", Georgia, serif; margin: 0; letter-spacing: -0.4px; }
+.accessCopy h2 { font: 600 clamp(30px, 3.4vw, 46px) / 1.05 "Plus Jakarta Sans Variable", serif; margin: 0; letter-spacing: -0.4px; }
 .accessShell .accessCopy p { color: #d9ccf5; margin: 10px 0 0; font-size: 15px; }
 .accessShell .sellerLogin { width: 100%; max-width: 440px; margin: auto; padding: clamp(28px, 5vw, 56px); border: 0; box-shadow: none; background: none; display: grid; gap: 4px; animation: viewIn 0.4s both; }
-.accessShell .sellerLogin h1 { font: 600 36px / 1.1 "Cormorant Garamond Variable", Georgia, serif; margin: 6px 0 2px; }
+.accessShell .sellerLogin h1 { font: 600 36px / 1.1 "Plus Jakarta Sans Variable", serif; margin: 6px 0 2px; }
 .accessShell .sellerLogin p { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
 .accessShell .accessTabs { background: var(--soft); border-radius: 12px; margin-bottom: 10px; }
 .accessShell .accessTabs button { font-weight: 700; border-radius: 9px; color: var(--muted); }
@@ -478,7 +478,7 @@ button:not(:disabled):active { transform: scale(0.98); }
 .finTr { grid-template-columns: 110px 130px 1fr; }
 .wtGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 .wtCard { gap: 8px; animation: viewIn 0.35s both; }
-.wtCard h3 { margin: 0; font: 600 21px "Cormorant Garamond Variable", Georgia, serif; line-height: 1.15; }
+.wtCard h3 { margin: 0; font: 600 21px "Plus Jakarta Sans Variable", serif; line-height: 1.15; }
 .wtCard p { margin: 0; font-size: 13.5px; line-height: 1.5; }
 .wtCard small { color: var(--muted); font-size: 12.5px; }
 .wtHead { display: flex; align-items: center; gap: 8px; }
@@ -488,3 +488,48 @@ button:not(:disabled):active { transform: scale(0.98); }
 .wtSources { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; }
 .wtSources a { color: var(--green); text-decoration: none; display: inline-flex; gap: 4px; align-items: center; }
 @media (max-width: 980px) { .finKpis { grid-template-columns: repeat(2, 1fr); } }
+
+/* app shell: left sidebar plus slim app bar */
+:root { --side: 252px; --bar: 60px; }
+body { padding-left: var(--side); font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif; font-size: 14.5px; letter-spacing: -0.005em; }
+h1, h2, h3, .logo, .insTop h2, .insHead h3, .accessShell h1, .accessCopy h2 { font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif; letter-spacing: -0.025em; font-weight: 700; }
+header.sidebar { position: fixed; inset: 0 auto 0 0; width: var(--side); height: 100dvh; z-index: 40; display: flex; flex-direction: column; gap: 6px; padding: 18px 14px; background: var(--paper); border: 0; border-right: 1px solid var(--line); backdrop-filter: none; overflow-y: auto; }
+.sideTop { padding: 2px 4px 16px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.sideTop .brand { gap: 11px; }
+.sideTop .brandText b { max-width: 150px; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+.sideTop .brandText small { font-size: 11.5px; }
+.sideNav { display: grid; gap: 3px; }
+.sideItem { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: 0; border-radius: 12px; background: none; color: var(--muted); font-weight: 600; font-size: 14px; text-align: left; box-shadow: none; transition: background 0.15s, color 0.15s; }
+.sideItem svg { flex: none; }
+.sideItem:hover { background: var(--soft); color: var(--ink); }
+.sideItem[aria-current="page"] { background: var(--soft); color: var(--green); }
+.sideItem[aria-current="page"]::before { content: ""; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 4px 4px 0; background: var(--green); }
+.sideBottom { margin-top: auto; display: grid; gap: 3px; padding-top: 10px; border-top: 1px solid var(--line); }
+.appbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; height: var(--bar); padding: 0 4%; background: color-mix(in srgb, var(--pearl) 90%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.appTitle { margin: 0; font-size: 18px; font-weight: 700; }
+.appbar .navAccount { background: var(--soft); border-radius: 20px; color: var(--green); font-weight: 700; padding: 8px 14px; border: 0; display: inline-flex; gap: 8px; align-items: center; }
+.appbar .navlink { font-size: 13px; }
+.loadbar, .verifyBar { top: calc(var(--bar) + 8px); }
+main { max-width: 1400px; padding-top: 18px; }
+@media (max-width: 960px) {
+  body { padding-left: 0; }
+  header.sidebar { position: sticky; top: 0; inset: auto; width: 100%; height: auto; flex-direction: row; align-items: center; gap: 8px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; z-index: 45; }
+  .sideTop { border: 0; margin: 0; padding: 0 6px 0 0; flex: none; }
+  .sideTop .brandText small { display: none; }
+  .sideTop .brandText b { max-width: 110px; }
+  .sideNav { display: flex; gap: 2px; flex: none; }
+  .sideItem { width: auto; padding: 9px 10px; gap: 6px; font-size: 13px; }
+  .sideItem[aria-current="page"]::before { display: none; }
+  .sideBottom { margin: 0 0 0 auto; display: flex; border: 0; padding: 0; flex: none; }
+  .sideBottom .sideItem span { display: none; }
+  .appbar { top: 58px; height: 52px; padding: 0 12px; }
+  .appbar .navlink { display: none; }
+  .loadbar, .verifyBar { top: 116px; }
+}
+@media print { header.sidebar, .appbar { display: none !important; } body { padding-left: 0; } }
+.sideItem { justify-content: flex-start; }
+.bulkApp h1, h1, h2 { font-weight: 700; }
+.bulkApp h1 { font-size: clamp(26px, 2.6vw, 34px); }
+.ehead h4, .cscore b { font-weight: 700; }
+@media (max-width: 1100px) { .egrid, .egrid.one { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .egrid { padding: 10px; } .epanel { padding: 12px; } .bulkApp .ehead .actions, .ehead > div:last-child { flex-wrap: wrap; } }

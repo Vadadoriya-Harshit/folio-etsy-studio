@@ -27,6 +27,10 @@ import {
   CircleCheck,
   TriangleAlert,
   LayoutDashboard,
+  Boxes,
+  Flame,
+  ClipboardList,
+  LifeBuoy,
   RefreshCw,
   Search,
   Settings2,
@@ -522,18 +526,59 @@ export default function Page() {
   const modalProps = { close: () => show("") };
   return (
     <>
-      <header inert={!!busy}>
-        <nav>
+      <header className="sidebar" inert={!!busy}>
+        <div className="sideTop">
           <ShopBrand data={data} account={account} checking={checking} />
-          <span className="divider" />
-          {!data.preview&&<>
-            <button className="modeSwitch" aria-pressed={view==="products"} onClick={()=>setView("products")}>Products</button>
-            {data.shop.id&&<button className="modeSwitch" aria-pressed={view==="insights"} onClick={()=>setView("insights")}>Dashboard</button>}
-            {data.shop.id&&<button className="modeSwitch" aria-pressed={view==="trending"} onClick={()=>setView("trending")}>Trends</button>}
-            {data.shop.id&&<button className="modeSwitch" aria-pressed={view==="orders"} onClick={()=>setView("orders")}>Orders</button>}
-            <button className="modeSwitch" aria-pressed={view==="help"} onClick={()=>setView("help")}>Help</button></>}
-          <div className="grow" />
-          {!data.preview&&<button className="navlink" onClick={()=>setView(single?"products":"single")}>{single?"Back to Products":"One product at a time"}</button>}
+        </div>
+        <div className="sideNav" role="navigation" aria-label="Main">
+          {!data.preview && (
+            <>
+              {[["products", "Products", Boxes], ...(data.shop.id ? [["insights", "Dashboard", LayoutDashboard], ["trending", "Trends", Flame], ["orders", "Orders", ClipboardList]] : []), ["help", "Help", LifeBuoy]].map(([k, t, Icon]) => (
+                <button key={k} className="sideItem" aria-current={view === k || (k === "products" && single) ? "page" : undefined} onClick={() => setView(k)}>
+                  <Icon size={18} />
+                  <span>{t}</span>
+                </button>
+              ))}
+            </>
+          )}
+        </div>
+        <div className="sideBottom">
+          <button
+            className="sideItem"
+            aria-label="Settings"
+            onClick={() => show("settings")}
+          >
+            <Settings2 size={18} /><span>Settings</span>
+          </button>
+          {data.preview ? (
+            <button
+              className="navpage"
+              onClick={() => location.reload()}
+            >
+              Sign in
+            </button>
+          ) : (
+            data.gated && (
+              <button
+                className="sideItem"
+                aria-label="Logout"
+                onClick={() =>
+                  run(async () => {
+                    await api("logout", {});
+                    location.reload();
+                  })
+                }
+              >
+                <LogOut size={18} /><span>Sign out</span>
+              </button>
+            )
+          )}
+        </div>
+      </header>
+      <div className="appbar" inert={!!busy}>
+        <h2 className="appTitle">{single ? "One product at a time" : ({ products: "Products", insights: "Dashboard", trending: "Trends", orders: "Orders", help: "Help" }[view] || "Studio")}</h2>
+        <div className="grow" />
+        {!data.preview&&<button className="navlink" onClick={()=>setView(single?"products":"single")}>{single?"Back to Products":"One product at a time"}</button>}
           <button className="navAccount" onClick={() => show("settings")}>
             <Store />
             <span>
@@ -557,38 +602,7 @@ export default function Page() {
                 ? "Live"
                 : "Test mode"}
           </span>
-          <button
-            className="icon"
-            aria-label="Settings"
-            onClick={() => show("settings")}
-          >
-            <Settings2 />
-          </button>
-          {data.preview ? (
-            <button
-              className="navpage"
-              onClick={() => location.reload()}
-            >
-              Sign in
-            </button>
-          ) : (
-            data.gated && (
-              <button
-                className="icon"
-                aria-label="Logout"
-                onClick={() =>
-                  run(async () => {
-                    await api("logout", {});
-                    location.reload();
-                  })
-                }
-              >
-                <LogOut />
-              </button>
-            )
-          )}
-        </nav>
-      </header>
+      </div>
       <main>
         {checking && !data.preview && <div className="verifyBar" role="status"><RefreshCwSpin />Verifying your Etsy shop…<i /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="insights"}><Insights key={data.shop.id} api={api} visible={view==="insights"} /></div>}

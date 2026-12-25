@@ -26,9 +26,9 @@
 }
 .bulkApp h1 {
   font:
-    500 clamp(29px, 3vw, 40px)/1.2 Lora,
+    500 clamp(29px, 3vw, 40px)/1.2 "Plus Jakarta Sans Variable",
     serif;
-  letter-spacing: -1.5px;
+  letter-spacing: -0.03em;
   margin: 7px 0;
 }
 .bulkApp h3 {
@@ -338,7 +338,7 @@
   width: min(1140px, 96vw);
 }
 .bulkDialog h2 {
-  font: 500 24px Lora;
+  font: 500 24px "Plus Jakarta Sans Variable";
   margin: 4px 0 12px;
   overflow-wrap: anywhere;
 }

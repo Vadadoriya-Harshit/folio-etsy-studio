@@ -1,5 +1,4 @@
-import "@fontsource-variable/figtree";
-import "@fontsource-variable/cormorant-garamond";
+import "@fontsource-variable/plus-jakarta-sans";
 import "./style.css";
 import "./theme.css";
 import "./premium.css";

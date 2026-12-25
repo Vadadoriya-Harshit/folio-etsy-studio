@@ -12,7 +12,7 @@ body {
   color: var(--ink);
   background: light-dark(#f6f7f3, #1f2119);
   font:
-    15px "DM Sans Variable",
+    15px "Plus Jakarta Sans Variable",
     sans-serif;
 }
 nav,
@@ -47,8 +47,8 @@ nav {
 }
 .logo {
   color: var(--green);
-  font: 500 29px Lora;
-  letter-spacing: -1.4px;
+  font: 500 29px "Plus Jakarta Sans Variable";
+  letter-spacing: -0.03em;
 }
 .logo svg {
   width: 36px;
@@ -148,9 +148,9 @@ button:disabled {
 h1,
 h2 {
   font:
-    500 38px/1.2 Lora,
+    500 38px/1.2 "Plus Jakarta Sans Variable",
     serif;
-  letter-spacing: -1.4px;
+  letter-spacing: -0.03em;
   margin: 0;
 }
 h2 {
@@ -225,7 +225,7 @@ aside > .row {
   padding: 0 5px 16px;
 }
 em {
-  font: 500 12px "DM Sans Variable";
+  font: 500 12px "Plus Jakarta Sans Variable";
   background: light-dark(#f0f2ef, #20231f);
   color: light-dark(#5e6b64, #969f9a);
   padding: 3px 7px;
@@ -1329,7 +1329,7 @@ dialog:has(.jewel) {
   justify-content: flex-start;
 }
 .salesTitle > b {
-  font: 500 23px Lora;
+  font: 500 23px "Plus Jakarta Sans Variable";
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1447,7 +1447,7 @@ dialog:has(.jewel) {
   margin-top: 17px;
 }
 .leader > span {
-  font: 500 16px Lora;
+  font: 500 16px "Plus Jakarta Sans Variable";
   color: light-dark(#92612d, #c3a07c);
 }
 .leader b {
@@ -1711,7 +1711,7 @@ dialog:has(.jewel) {
 }
 .accessArt h2 {
   font:
-    normal clamp(32px, 4vw, 48px)/1.06 Georgia,
+    normal clamp(32px, 4vw, 48px)/1.06 
     serif;
   letter-spacing: -1px;
   margin: 0;
