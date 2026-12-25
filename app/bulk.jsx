@@ -40,7 +40,7 @@ import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
 import ListEditor from "./editor";
 import { seo } from "../lib/seo.js";
-import { analyse, ringSizes, metalColors } from "../lib/analyse.js";
+import { analyse, ringSizes, metalColors, pickCategory } from "../lib/analyse.js";
 import "./bulk.css";
 import "./theme.css";
 import "./premium.css";
@@ -271,6 +271,8 @@ function Fields({ d, patch, options, keys = masterKeys, disabled = false }) {
             patch({
               chart,
               ...(lowest(chart) ? { price: lowest(chart), sizes: "", colors: "" } : {}),
+              // preset off: every ring size and metal starts on
+              ...(!chart ? { sizes: d.sizes || ringSizes.join(", "), colors: d.colors || metalColors.join(", ") } : {}),
             });
           return (
             <div key={k} className="bfull">
@@ -318,7 +320,10 @@ function Fields({ d, patch, options, keys = masterKeys, disabled = false }) {
                 {k === "sizes" ? "Ring sizes (US)" : "Metal colours"} · {on.length} on
               </summary>
               {d.chart ? (
-                <p>Off while a price preset is used: Metal and Stone take both Etsy option slots.</p>
+                <p>
+                  A price preset uses both Etsy option slots (Metal and Stone), so buyers type their size in the
+                  personalization box. Set the preset to "Off · single price" to offer all {all.length} {k === "sizes" ? "sizes" : "metals"} as options.
+                </p>
               ) : (
                 <div className="bswitches">
                   <button type="button" disabled={disabled} onClick={() => put(on.length ? [] : all)}>
@@ -596,6 +601,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     [unlinked, missing] = useState([]),
     [master, setMaster] = useState({
       ...empty,
+      chart: "auto",
       category: String(data.shop.category || ""),
       shipping: String(data.shop.shipping || ""),
       processing: String(data.shop.processing || ""),
@@ -666,6 +672,32 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       })),
     [rows, options, data.live, currency],
   );
+  // Gemini named a category for a product whose folder name had none: match it to the shop's Etsy list and save it
+  const triedCategory = useRef(new Set());
+  useEffect(() => {
+    const cats = options?.category || [];
+    if (!cats.length) return;
+    const todo = checked
+      .filter((r) => editable(r) && r.keys.length && !r.d.category && !triedCategory.current.has(r._id))
+      .map((r) => ({ r, id: pickCategory(r.suggestions?.category, cats) }))
+      .filter((x) => x.id);
+    if (!todo.length) return;
+    todo.forEach((x) => triedCategory.current.add(x.r._id));
+    (async () => {
+      try {
+        await call({
+          op: "edit",
+          confirm: true,
+          destination: account?.id,
+          member: account?.member,
+          currency,
+          shopName: account?.name,
+          changes: todo.slice(0, 40).map(({ r, id }) => ({ id: r._id, rev: r.rev, d: { ...r.d, category: id }, order: r.keys })),
+        });
+        await refresh();
+      } catch {}
+    })();
+  }, [checked, options]);
   const counts = Object.fromEntries(groupNames.map((n) => [n, 0]));
   const visible = checked
     .filter((r) => {

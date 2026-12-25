@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyse, ringSizes, metalColors, addWeight } from "../lib/analyse.js";
+import { analyse, ringSizes, metalColors, addWeight, pickCategory } from "../lib/analyse.js";
 import { empty } from "../lib/batch.js";
 
 test("folder name fills category, ring size prompt and material", () => {
@@ -37,4 +37,19 @@ test("Gemini's band is written as an approximate weight, once", () => {
   assert.match(out, /• Type: Ring\n• Approx\. weight: 3–4 g \(varies with metal and size\)\n• Care/);
   assert.equal(addWeight(out, "6-7g"), out);
   assert.equal(addWeight("no block", "3-4g"), "no block");
+});
+
+test("no price means the sheet decides, and a preset leaves sizes to personalization", () => {
+  const cats = [{ id: "7", label: "Jewelry / Rings" }];
+  const d = analyse({ ...empty, sizes: "US 5", colors: "Silver" }, "Halo Ring 3-4gm", cats);
+  assert.equal(d.chart, "auto");
+  assert.equal(d.sizes, "");
+  assert.equal(d.colors, "");
+  assert.equal(d.personalization, "Enter your US ring size");
+});
+test("Gemini's category name is matched to the shop's Etsy list", () => {
+  const cats = [{ id: "1", label: "Home & Living / Rings" }, { id: "7", label: "Jewelry / Rings" }, { id: "8", label: "Jewelry / Earrings" }];
+  assert.equal(pickCategory("Rings", cats), "7");
+  assert.equal(pickCategory("Jewelry / Earring", cats), "8");
+  assert.equal(pickCategory("Sofa", cats), "");
 });
