@@ -16,7 +16,7 @@ export default function Orders({ api, visible }) {
     [form, setForm] = useState({}),
     [f, setF] = useState({ status: "open", q: "", country: "", shipDays: 0, sort: "new" }),
     [pick, setPick] = useState([]),
-    [opt, setOpt] = useState({ address: true, buyer: true, total: true, note: true }),
+    [opt, setOpt] = useState({ address: false, buyer: true, total: true, note: true }),
     [shipped, setShipped] = useState([]);
   const put = (p) => setF((x) => ({ ...x, ...p }));
   async function run(fn) {
@@ -151,6 +151,7 @@ export default function Orders({ api, visible }) {
           {typeof navigator !== "undefined" && navigator.share && <button onClick={share} disabled={!chosen.length}><Share2 size={15} /> Share…</button>}
           <button onClick={csv} disabled={!chosen.length}><Download size={15} /> CSV</button>
         </div>
+        <p className="insNote">Buyer name and address are Etsy member data. Add the address only for the person who ships the order, and do not post it in groups.</p>
         <textarea className="oprev" readOnly rows={6} aria-label="Message preview" value={full} />
       </div>
 

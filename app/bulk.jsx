@@ -636,11 +636,11 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     last = useRef(null),
     saved = useRef(new Map());
   const call = (body) => api("bulk", body);
-  const [pledge, setPledge] = useState([false, false, false]);
+  const [pledge, setPledge] = useState([false, false, false, false]);
   const [layout, setLayout] = useState("editor");
   const search = useRef();
   // the safety checklist starts unticked every time a send window opens
-  useEffect(() => setPledge([false, false, false]), [modal]);
+  useEffect(() => setPledge([false, false, false, false]), [modal]);
   useEffect(() => {
     const keys = (e) => {
       if (e.target.closest("input, textarea, select, dialog")) return;
@@ -1859,7 +1859,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               {[
                 "The photos are my own, or I have the right to use them.",
                 "I made these items, or the people who make them are added as production partners in my Etsy shop.",
-                "I read every title and description. If AI helped with the text or the pictures, I have said so where Etsy asks.",
+                "I read every title and description myself. If AI helped with the text or the pictures, I have said so where Etsy asks.",
+                "Each listing has at least one unedited photo of the actual item against a real background, and any edited or AI picture shows the item the buyer will receive.",
               ].map((t, i) => (
                 <label key={i}>
                   <input
