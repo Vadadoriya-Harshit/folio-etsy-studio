@@ -10,6 +10,7 @@ import Help from "./help";
 import CategorySelect from "./category-select";
 import SignIn from "./signin";
 import Working from "./loader";
+import { DashSkeleton } from "./skeleton";
 import { createPreviewSession } from "../lib/preview";
 
 import {
@@ -632,6 +633,7 @@ export default function Page() {
       </div>
       <main>
         {checking && !data.preview && <div className="verifyBar" role="status"><RefreshCwSpin />Verifying your Etsy shop…<i /></div>}
+        {!data.preview && !data.shop.id && view==="insights" && <DashSkeleton />}
         {!data.preview && data.shop.id && <div hidden={view!=="insights"}><Insights key={data.shop.id} api={api} visible={view==="insights"} go={setView} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="trending"}><Trends key={data.shop.id} api={api} visible={view==="trending"} /></div>}
         {!data.preview && <div hidden={view!=="namer"}><Namer api={api} visible={view==="namer"} /></div>}
