@@ -451,6 +451,9 @@ export async function POST(r, { params }) {
         if (!(await limit(db, "photos:" + owner, 1500, 3600)))
           return fail("Upload quota reached. Resume later.", 429);
         // only a few uploads are held in memory at once (a folder can be 30 MB); the rest wait their turn
+        // near the memory limit the server would be restarted by the host: ask the browser to wait instead
+        if (process.memoryUsage().rss / 1048576 > (Number(process.env.MEMORY_GUARD_MB) || 400))
+          return fail("The server is busy. Retrying in a moment.", 503);
         const release = await ingestSlot();
         try {
           stageName = "read multipart data";
