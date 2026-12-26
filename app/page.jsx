@@ -225,12 +225,17 @@ export default function Page() {
       "Opening Etsy…",
     );
   }
-  async function verify() {
+  async function verify(again = true) {
     check(true);
     setAccount(null);
     setIssue("");
     try {
-      const { account: a, shop, options } = await api("verify", {});
+      // a new device or a busy Etsy can fail the first read; one quiet retry fixes most of those
+      const { account: a, shop, options } = await api("verify", {}).catch(async (ex) => {
+        if (!again || /^Sign in|^Reconnect/.test(ex.message)) throw ex;
+        await new Promise((ok) => setTimeout(ok, 2500));
+        return api("verify", {});
+      });
       setProfiles(options);
       set((d) => ({ ...d, shop }));
       if (
