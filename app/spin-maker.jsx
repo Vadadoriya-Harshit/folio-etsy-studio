@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Rotate3D, ArrowLeft, ArrowRight, Pause, Play, Download, Plus, Trash2, ArrowLeftRight } from "lucide-react";
 import s from "./spin.module.css";
 
+import { renderer } from "../lib/spin-motion";
+
 const limit = 72;
 
 async function draw(canvas, file) {
@@ -22,7 +24,7 @@ async function draw(canvas, file) {
   }
 }
 
-async function encode(frames, seconds, signal, progress) {
+async function encode(frames, seconds, mode, depth, signal, progress) {
   const { Output, BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, canEncodeVideo } = await import("mediabunny");
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1080;
@@ -35,17 +37,13 @@ async function encode(frames, seconds, signal, progress) {
   output.addVideoTrack(source, { frameRate: 30 });
   await output.start();
   try {
-    // Place each real angle on a fixed timeline, independent of decoding speed.
+    const paint = renderer(canvas, frames, mode, depth, (canvas, frame) => draw(canvas, frame.file));
     const ticks = seconds * 30;
-    for (let i = 0; i < frames.length; i++) {
+    for (let j = 0; j < ticks; j++) {
       signal.throwIfAborted();
-      await draw(canvas, frames[i].file);
-      const end = Math.round((i + 1) * ticks / frames.length);
-      for (let j = Math.round(i * ticks / frames.length); j < end; j++) {
-        signal.throwIfAborted();
-        await source.add(j / 30, 1 / 30);
-      }
-      progress(i + 1);
+      await paint(j / ticks);
+      await source.add(j / 30, 1 / 30);
+      if (j % 3 === 0) progress(Math.round((j + 1) * 100 / ticks));
     }
     await output.finalize();
   } catch (error) {
@@ -65,21 +63,56 @@ export default function SpinMaker({ visible }) {
   const [error, warn] = useState("");
   const [result, save] = useState(null);
   const input = useRef(null), job = useRef(null), serial = useRef(0);
+  const [choice, choose] = useState("auto");
+  const [depth, setDepth] = useState(6);
+  const stage = useRef(null), phase = useRef(0);
+  const [paused, pause] = useState(false);
+  function resetPlayer() {
+    phase.current = 0;
+    pause(false);
+    play(false);
+  }
   const count = frames.length;
+  const mode = count === 1 ? "model" : choice === "auto" ? (count < 12 ? "sweep" : "original") : choice;
 
   useEffect(() => () => job.current?.abort(), []);
+  useEffect(() => { if (!visible) resetPlayer(); }, [visible]);
   useEffect(() => {
     if (result) return () => URL.revokeObjectURL(result.url);
   }, [result]);
   useEffect(() => {
-    if (!visible || !playing || count < 2) return;
-    const id = setInterval(() => select(i => (i + 1) % count), seconds * 1000 / count);
-    return () => clearInterval(id);
-  }, [visible, playing, count, seconds]);
+    if (!visible || !playing || !count) return;
+    let stopped = false, id, start;
+    const paint = renderer(stage.current, frames, mode, depth, async (canvas, frame) => {
+      const img = new Image();
+      img.src = frame.src;
+      await img.decode();
+      canvas.getContext("2d").drawImage(img, 0, 0);
+    });
+    async function tick(now) {
+      start ??= now - phase.current * seconds * 1000;
+      try {
+        const nextPhase = (now - start) / (seconds * 1000);
+        const at = await paint(nextPhase);
+        if (stopped) return;
+        phase.current = nextPhase % 1;
+        select(at);
+        id = requestAnimationFrame(tick);
+      } catch {
+        if (!stopped) {
+          play(false);
+          warn("Try a clearer photo on a plain white background.");
+        }
+      }
+    }
+    id = requestAnimationFrame(tick);
+    return () => { stopped = true; cancelAnimationFrame(id); };
+  }, [visible, playing, count, seconds, frames, mode, depth]);
 
   function update(next, at = 0) {
-    play(false);
+    resetPlayer();
     save(null);
+    if (!next.length) choose("auto");
     setFrames(next);
     select(at);
   }
@@ -92,7 +125,7 @@ export default function SpinMaker({ visible }) {
     if (!files.length || job.current) return;
     if (files.length + count > limit) return warn("Choose up to 72 photos in total.");
     const controller = job.current = new AbortController();
-    play(false);
+    resetPlayer();
     warn("");
     const accepted = [], rejected = [];
     const canvas = document.createElement("canvas");
@@ -119,16 +152,16 @@ export default function SpinMaker({ visible }) {
     }
   }
   async function render() {
-    if (count < 2 || job.current) return;
+    if (!count || job.current) return;
     const controller = job.current = new AbortController();
     status("Starting encoder…");
     warn("");
-    play(false);
+    resetPlayer();
     try {
-      const { blob, ext } = await encode(frames, seconds, controller.signal, n => status("Encoding " + n + " of " + count));
+      const { blob, ext } = await encode(frames, seconds, mode, depth, controller.signal, n => status("Encoding " + n + "%"));
       if (!controller.signal.aborted) save({ url: URL.createObjectURL(blob), ext });
-    } catch {
-      if (!controller.signal.aborted) warn("Video export failed. Try a current desktop Chrome or Edge browser on HTTPS or localhost.");
+    } catch (e) {
+      if (!controller.signal.aborted) warn(e.message === "matte" ? "No outline found. Use a darker product on white." : "Video export failed. Try a current desktop Chrome or Edge browser on HTTPS or localhost.");
     } finally {
       job.current = null;
       status("");
@@ -142,10 +175,11 @@ export default function SpinMaker({ visible }) {
     <div className={s.grid}>
       <div className={s.panel}>
         {count ? <>
-          <img className={s.stage} src={frames[index].src} alt={"Angle " + (index + 1)} />
+          {playing || paused ? <canvas ref={stage} className={s.stage} width={480} height={480} aria-label="Motion preview" />
+            : <img className={s.stage} src={frames[index].src} alt={"Angle " + (index + 1)} />}
           <div className={s.bar}>
-            <button disabled={count < 2 || !!busy} aria-label={playing ? "Pause" : "Play"} onClick={() => play(!playing)}>{playing ? <Pause/> : <Play/>}</button>
-            <input type="range" aria-label="Preview angle" min={0} max={count-1} value={index} onChange={e => { play(false); select(+e.target.value); }} />
+            <button disabled={!!busy} aria-label={playing ? "Pause" : "Play"} onClick={() => { pause(playing); play(!playing); }}>{playing ? <Pause/> : <Play/>}</button>
+            <input type="range" aria-label="Preview angle" disabled={count===1} min={0} max={count-1} value={index} onChange={e => { resetPlayer(); select(+e.target.value); }} />
             <b>{index + 1} / {count}</b>
           </div>
         </> : <button className={s.drop} disabled={!!busy} onClick={() => input.current.click()}>
@@ -156,10 +190,29 @@ export default function SpinMaker({ visible }) {
       </div>
       <div className={s.panel}>
         <div className={s.head}><h2>Photo sequence</h2><button disabled={!!busy || count === limit} onClick={() => input.current.click()}><Plus/>Add photos</button></div>
-        <p>Keep the camera still and rotate the product in equal steps. Use 24–36 angles for a full turn. Only the views you supply will appear.</p>
-        <small>Each upload is sorted by filename, then added to the end.</small>
+        {!count && <p>Start with one photo on white for a simulated turn, or add several views in angle order. Files are sorted by name per upload.</p>}
+        {count === 1 && <>
+          <p>Simulated 360° · A shallow cutout rotates with a mirrored back. Use a plain white background. Check the edges before sharing.</p>
+          <label className={s.head}>Simulated depth
+            <input type="range" min="2" max="16" value={depth} disabled={!!busy} onChange={e => { if (paused) resetPlayer(); setDepth(+e.target.value); save(null); }} />
+            {depth}%
+          </label>
+        </>}
+        {count > 1 && <>
+          <label className={s.head}>Motion
+            <select value={choice} disabled={!!busy} onChange={e => { resetPlayer(); choose(e.target.value); save(null); }}>
+              <option value="auto">Auto</option>
+              <option value="sweep">Partial sweep</option>
+              <option value="loop">Smooth 360° loop</option>
+              <option value="original">Original frames</option>
+            </select>
+          </label>
+          <small>{mode === "sweep" ? "Partial sweep · Blends views forward and back. Choose Smooth 360° loop if your photos cover the full circle."
+            : mode === "loop" ? "Blends adjacent views, including last to first. Use evenly spaced views around the product. Unseen details cannot be recovered."
+            : "Original frames · Plays each photo in order without blending. For missing angles, try Partial sweep."}</small>
+        </>}
         {count > 0 && <>
-          <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { play(false); select(i); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
+          <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { resetPlayer(); select(i); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
           <div className={s.bar}>
             <button aria-label="Move earlier" disabled={!!busy || !index} onClick={() => move(index-1)}><ArrowLeft/></button>
             <button aria-label="Move later" disabled={!!busy || index===count-1} onClick={() => move(index+1)}><ArrowRight/></button>
@@ -167,14 +220,14 @@ export default function SpinMaker({ visible }) {
             <button aria-label="Remove selected photo" disabled={!!busy} onClick={() => update(frames.filter((_,i) => i!==index), Math.max(0,index-1))}><Trash2/></button>
           </div>
         </>}
-        <label className={s.head}>One rotation<select value={seconds} disabled={!!busy} onChange={e => { duration(+e.target.value); save(null); }}>
+        <label className={s.head}>Duration<select value={seconds} disabled={!!busy} onChange={e => { duration(+e.target.value); save(null); }}>
           {[3,6,9,12,15].map(n => <option key={n} value={n}>{n} seconds</option>)}
         </select></label>
         <small>1080 × 1080 · Silent · MP4 where available, otherwise WebM</small>
         {error && <p role="alert">{error}</p>}
         {busy ? <div className={s.head}><span role="status">{busy}</span><button onClick={() => job.current?.abort()}>Cancel</button></div>
-          : result ? <a className={s.download} href={result.url} download={"product-spin." + result.ext}><Download/> Download {result.ext.toUpperCase()}</a>
-          : <button className="primary" disabled={count < 2} onClick={render}>{count < 2 ? "Add at least 2 photos" : "Create video"}</button>}
+          : result ? <a className={s.download} href={result.url} download={(mode === "model" ? "simulated-turn." : "product-spin.") + result.ext}><Download/> Download {result.ext.toUpperCase()}</a>
+          : <button className="primary" disabled={!count} onClick={render}>{!count ? "Add a photo" : "Create video"}</button>}
         {count > 0 && <button disabled={!!busy} onClick={() => { update([]); warn(""); }}>Clear photos</button>}
       </div>
     </div>
