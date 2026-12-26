@@ -47,3 +47,20 @@ main > div:not([hidden]):not(.toast) { min-height: min-content; }
 .evideo{width:100%;max-height:260px;border-radius:12px;background:#000;display:block}
 .evnote{margin:8px 0 0;font-size:13px;color:var(--muted,#6b7280)}
 .evnote b{color:#16a34a}
+.ordersPro{display:flex;flex-direction:column;gap:12px}
+.ordersPro .obar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ordersPro .ochips{display:flex;gap:6px;flex-wrap:wrap}
+.ordersPro .ochips button[aria-pressed=true]{background:var(--accent,#7c3aed);color:#fff}
+.ordersPro .osearch{flex:1 1 320px;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.ordersPro .osearch input{flex:1;border:0;outline:0;background:transparent;padding:9px 0;min-width:0}
+.ordersPro .owa{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ordersPro .owaHead h3{margin:0;display:flex;align-items:center;gap:6px}
+.ordersPro .owaHead p{margin:4px 0 0;font-size:13px;color:var(--muted,#6b7280)}
+.ordersPro .oopts,.ordersPro .oacts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ordersPro .oacts a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border-radius:10px;padding:8px 12px}
+.ordersPro .oacts button{display:inline-flex;align-items:center;gap:6px}
+.ordersPro .oprev{width:100%;font:13px/1.45 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical;background:transparent;color:inherit}
+.ordersPro .olist article.on{outline:2px solid var(--accent,#7c3aed)}
+.ordersPro .otop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;cursor:pointer}
+.ordersPro .onote{font-style:italic}
+.ordersPro .oall{font-weight:600;padding:4px 0}
