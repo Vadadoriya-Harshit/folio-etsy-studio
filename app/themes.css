@@ -76,3 +76,23 @@ main > div:not([hidden]):not(.toast) { min-height: min-content; }
 @keyframes rowBlink{50%{opacity:.25;transform:scale(.7)}}
 @keyframes rowPulse{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){.rowTime.busy,.rowDot,.rowBar{animation:none}}
+
+.rlOverlay{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:color-mix(in srgb,var(--bg,#f6f5fb) 62%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:rlIn .18s ease-out backwards}
+.rlCard{min-width:260px;max-width:min(420px,88vw);display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 30px 22px;border-radius:22px;background:var(--paper,#fff);border:1px solid var(--line,#e5e7eb);box-shadow:0 24px 60px -18px rgba(20,16,40,.35);text-align:center}
+.rlMsg{font-size:15px}
+.rlSub{margin:0;font-size:12.5px;color:var(--muted,#6b7280);overflow-wrap:anywhere}
+.rlBar{width:100%;height:6px;accent-color:var(--accent,#7c3aed)}
+.rlTime{font:600 13px ui-monospace,monospace;color:var(--accent,#7c3aed);font-variant-numeric:tabular-nums}
+.rlTrack{stroke:color-mix(in srgb,var(--accent,#7c3aed) 14%,transparent)}
+.rlBand{stroke-dasharray:46 92;transform-origin:48px 64px;animation:rlSpin 1.3s cubic-bezier(.5,.1,.5,.9) infinite}
+.rlGem{transform-origin:48px 30px;animation:rlBob 2.2s ease-in-out infinite}
+.rlFacet{fill:var(--accent,#7c3aed);opacity:.15;animation:rlShine 1.8s ease-in-out infinite}
+.rlFacet.f2{animation-delay:.2s}.rlFacet.f3{animation-delay:.4s}.rlFacet.f4{animation-delay:.6s}.rlFacet.f5{animation-delay:.8s}
+.rlSpark{fill:var(--gold,#e8b64c);transform-box:fill-box;transform-origin:center;animation:rlTwinkle 1.6s ease-in-out infinite}
+.rlSpark.s2{animation-delay:.5s}.rlSpark.s3{animation-delay:1s}
+@keyframes rlSpin{to{transform:rotate(360deg)}}
+@keyframes rlBob{50%{transform:translateY(-3px) scale(1.03)}}
+@keyframes rlShine{40%{opacity:.8}}
+@keyframes rlTwinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes rlIn{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.rlBand,.rlGem,.rlFacet,.rlSpark,.rlOverlay{animation:none}.rlFacet{opacity:.45}.rlSpark{opacity:1}}

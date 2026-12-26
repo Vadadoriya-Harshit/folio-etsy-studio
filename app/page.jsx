@@ -8,6 +8,7 @@ import Trends from "./trends";
 import Help from "./help";
 import CategorySelect from "./category-select";
 import SignIn from "./signin";
+import Working from "./loader";
 import { createPreviewSession } from "../lib/preview";
 
 import {
@@ -730,23 +731,7 @@ export default function Page() {
             </button>
           </div>
         )}
-        {busy && (
-          <div className="working" role="status">
-            <div>
-              <LoaderCircle />
-              <b>{busy}</b>
-            </div>
-            {batch && (
-              <p>
-                Folder {batch.current} / {batch.total} · {batch.folder}
-              </p>
-            )}
-            <progress
-              max={batch?.total || 1}
-              value={batch ? batch.current - 1 : undefined}
-            />
-          </div>
-        )}
+        {busy && <Working message={busy} batch={batch} />}
         <fieldset hidden={!single&&!data.preview} disabled={!!busy}>
           <Dashboard
             api={api}
