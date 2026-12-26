@@ -174,3 +174,9 @@ test("unsupported video formats are skipped with a hint", async () => {
   assert.equal(rows[0].video, undefined);
   assert.equal(rows[0].ignored.length, 2);
 });
+test("AI and stock tags are found in plain text, so the browser can check before it shrinks a photo", async () => {
+  const { flagsOfText, AI_FLAG, STOCK_FLAG } = await import("../lib/photocheck.js");
+  assert.deepEqual(flagsOfText("xx trainedAlgorithmicMedia yy"), [AI_FLAG]);
+  assert.deepEqual(flagsOfText("Getty Images"), [STOCK_FLAG]);
+  assert.deepEqual(flagsOfText("plain camera jpeg"), []);
+});

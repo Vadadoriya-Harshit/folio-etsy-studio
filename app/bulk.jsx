@@ -35,7 +35,7 @@ import {
   split,
   settings,
 } from "../lib/batch";
-import { collect, dropped, shrink } from "../lib/folders";
+import { collect, dropped, shrink, flagsOf } from "../lib/folders";
 import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
 import ListEditor from "./editor";
@@ -923,7 +923,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           body.append("settings", JSON.stringify(analyse(master, p.path, options?.category)));
           body.append("path", p.path);
           body.append("batch", batch);
+          const flags = p.error ? [] : [...new Set((await Promise.all(p.images.map(flagsOf))).flat())];
           const imgs = p.error ? [] : await Promise.all(p.images.map(shrink));
+          if (flags.length) body.append("flags", JSON.stringify(flags));
           const photoBytes = imgs.reduce((n, f) => n + f.size, p.pdf?.size || 0);
           if (!p.error && photoBytes > 31 * 1024 * 1024)
             p.error = "Folder exceeds 31 MB even after shrinking the photos";
