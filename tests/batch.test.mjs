@@ -53,6 +53,18 @@ test("ZIP groups folders, chooses cover, sorts naturally and flags unsupported i
   assert.match(rows[1].error, /Unsupported/);
   assert.match(rows[2].error, /Missing/);
 });
+test("a video over 14 MB inside a ZIP is skipped with a note, the rest of the ZIP still imports", async () => {
+  const photo = new Uint8Array([1, 2, 3]);
+  const big = new Uint8Array(15 * 1024 * 1024);
+  big.set([0, 0, 0, 24, 102, 116, 121, 112]);
+  const rows = await collect([
+    new File([zipSync({ "A/1.jpg": photo, "A/clip.mp4": big, "B/1.jpg": photo }, { level: 0 })], "catalog.zip"),
+  ]);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].video, null);
+  assert.match(rows[0].ignored.join(" "), /clip\.mp4.*14 MB/);
+  assert.equal(rows[0].images.length, 1);
+});
 test("Invalid category, incomplete variation, unsupported attribute and weak copy block approval", () => {
   assert.equal(check({}), "Ready");
   for (const p of [
