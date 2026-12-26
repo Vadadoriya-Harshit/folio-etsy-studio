@@ -624,9 +624,11 @@ export default function Page() {
       </header>
       <div className="appbar" inert={!!busy}>
         <button className="sideToggle" onClick={toggleSide} aria-label={mini?"Show menu":"Hide menu"} title={mini?"Show menu":"Hide menu"}><PanelLeft size={19} /></button>
-        <h2 className="appTitle">{single ? "One product at a time" : ({ products: "Products", insights: "Dashboard", trending: "Trends", orders: "Orders", namer: "Folder namer", help: "Help" }[view] || "Studio")}</h2>
+        <h2 className="appTitle">{single ? "Single listing" : ({ products: "Products", insights: "Dashboard", trending: "Trends", orders: "Orders", namer: "Folder namer", help: "Help" }[view] || "Studio")}</h2>
         <div className="grow" />
-        {!data.preview&&<button className="navlink" onClick={()=>setView(single?"products":"single")}>{single?"Back to Products":"Single listing"}</button>}
+        {!data.preview&&<button className="navlink listingSwitch" aria-label={single ? "Back to Products" : "Single listing"} onClick={()=>setView(single?"products":"single")}>
+          {single ? <Boxes size={17} /> : <Gem size={17} />}
+          <span>{single ? "Back to Products" : "Single listing"}</span></button>}
           <button className="navAccount" aria-label={checking ? "Verifying Etsy shop" : account ? "Shop connected" : data.connected ? "Verify shop" : "Connect Etsy"} onClick={() => show("settings")}>
             <Store />
             <span>
@@ -661,14 +663,14 @@ export default function Page() {
         {!data.preview && data.shop.id && <div hidden={view!=="orders"}><Orders key={data.shop.id} api={api} visible={view==="orders"} /></div>}
         {!data.preview && <div hidden={view!=="help"}><Help /></div>}
         {!data.preview&&<div hidden={view!=="products"}><Bulk key={data.seller.id+":"+data.shop.id} api={api} data={data} account={account} options={profiles} settingsOpen={()=>show("settings")}/></div>}
-        <div hidden={!single&&!data.preview}>
+        <div className="singleIntro" hidden={!single&&!data.preview}>
         <div className="row heading" inert={!!busy}>
           <div>
             <h1>Jewellery studio</h1>
-            <p>See what sells, manage Etsy setup, and prepare your next listing.</p>
+            <p>{all.length ? `${items.length} of ${all.length} ${all.length === 1 ? "product" : "products"} · ${all.filter(x => x.status === "approved").length} approved` : "Prepare and preview a listing before publishing."}</p>
           </div>
           <div className="actions">
-            <button onClick={() => show("guide")}>
+            <button aria-label="Folder guide" title="Folder guide" onClick={() => show("guide")}>
               <BookOpen />
               Folder guide
             </button>
@@ -686,7 +688,7 @@ export default function Page() {
               <Gem />
               New jewellery
             </button>
-            <button onClick={() => show("upload")}>
+            <button aria-label="Import folders" title="Import folders" onClick={() => show("upload")}>
               <FolderUp />
               Import folders
             </button>
@@ -699,7 +701,7 @@ export default function Page() {
           !account.active ||
           !data.shop.shipping ||
           !data.shop.processing) && (
-          <div className={"setupBanner " + guide.tone} role="status">
+          <div className={"setupBanner " + guide.tone + (!issue && !data.connected && guide.cta && !data.preview ? " setupPrompt" : "")} role="status">
             <div>
               <strong>{guide.badge}</strong>
               <span>{guide.next}</span>
@@ -758,26 +760,30 @@ export default function Page() {
           </div>
         )}
         {busy && <Working message={busy} batch={batch} />}
-        <fieldset hidden={!single&&!data.preview} disabled={!!busy}>
-          <Dashboard
-            api={api}
-            data={data}
-            account={account}
-            checking={checking}
-            issue={issue}
-            filter={filter}
-            choose={choose}
-            connect={canConnect ? connect : null}
-            onOpen={show}
-          />
-          <div ref={queue} className="workspaceTitle">
-            <h2>Listing workspace</h2>
-            <small>
-              {items.length} of {all.length} products
-            </small>
-          </div>
+        <fieldset className="singleWorkspace" hidden={!single&&!data.preview} disabled={!!busy}>
+          <details className="singleOverview">
+            <summary>Shop overview, sales &amp; activity</summary>
+            <Dashboard
+              api={api}
+              data={data}
+              account={account}
+              checking={checking}
+              issue={issue}
+              filter={filter}
+              choose={choose}
+              connect={canConnect ? connect : null}
+              onOpen={show}
+            />
+          </details>
+          {all.some(x => x.warning || x.status === "check" || x.status === "publishing") && (
+            <button className="attention" onClick={() => show("activity")}>
+              <TriangleAlert /> Check listing activity
+            </button>
+          )}
+          <div ref={queue} className="singleContent">
           {!all.length ? (
             <section className="welcome">
+              <Gem className="welcomeGem" aria-hidden="true" />
               <h2>Create your first piece</h2>
               <p>
                 Add photos, select options and check the preview before
@@ -816,7 +822,7 @@ export default function Page() {
             </section>
           ) : (
             <div className="layout">
-              <aside>
+              <aside className={all.length === 1 && !query && filter === "All" ? "onlyListing" : undefined}>
                 <div className="row">
                   <b>
                     Product queue <em>{all.length}</em>
@@ -1179,6 +1185,7 @@ export default function Page() {
               )}
             </div>
           )}
+          </div>
         </fieldset>
         <footer className="studioFoot">
           <small>
