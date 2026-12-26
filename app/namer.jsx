@@ -154,9 +154,12 @@ export default function Namer({ api, visible }) {
             Gemini looks at two photos of each folder and suggests a name like <b>Oval Halo Moissanite Ring 3-4gm</b>.
             Check the names, then download one ZIP with the renamed folders and drop it into Products.
           </p>
+          <p className="namerHint">
+            Many folders at once: select them all in File Explorer or Finder and <b>drag them here</b>. "Choose folders" opens one folder per click (or one parent folder holding all of them), and every pick is added to the list.
+          </p>
         </div>
         <div className="namerBtns">
-          <button onClick={() => folder.current?.click()}>Choose folders</button>
+          <button onClick={() => folder.current?.click()} title="Your browser lets you pick one folder at a time. Pick a parent folder to get every folder inside it.">Choose folders</button>
           <button onClick={() => pics.current?.click()}>Choose photos</button>
           <button onClick={() => zip.current?.click()}>Choose ZIP</button>
         </div>
