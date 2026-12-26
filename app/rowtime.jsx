@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 
 const BUSY = ["waiting", "writing", "queued", "checking", "publishing"];
+// Timers are shown only when NEXT_PUBLIC_SHOW_TIMERS=true was set when the app was built (default: hidden).
+export const SHOW_TIMERS = process.env.NEXT_PUBLIC_SHOW_TIMERS === "true";
 export const isBusy = (r) => BUSY.includes(r.state);
 export const fmt = (ms) => {
   const s = Math.max(0, ms) / 1000;
@@ -9,7 +11,7 @@ export const fmt = (ms) => {
 };
 // A running second counter while a product is being worked on, and the time it took once it is done.
 export default function RowTime({ r, bar = false }) {
-  const busy = isBusy(r);
+  const busy = isBusy(r) && SHOW_TIMERS;
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (!busy) return;
@@ -27,7 +29,7 @@ export default function RowTime({ r, bar = false }) {
       </span>
     );
   }
-  if (!r.aiMs) return null;
+  if (!SHOW_TIMERS || !r.aiMs) return null;
   const parts = [r.importMs && "photos " + fmt(r.importMs), r.waitMs > 3000 && "queue " + fmt(r.waitMs)].filter(Boolean).join(" · ");
   return (
     <span className="rowTime done" title="photos = reading and saving the photos on the server, queue = waiting for a free AI worker, AI = Gemini writing time">

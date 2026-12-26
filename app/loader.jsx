@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { fmt } from "./rowtime";
+import { fmt, SHOW_TIMERS } from "./rowtime";
 
 // Centered "working" card: an animated ring and diamond (drawn here, no outside file), the message,
 // the seconds that have passed, and the folder progress when there is one.
@@ -45,7 +45,7 @@ export default function Working({ message, batch, since, action }) {
         <b className="rlMsg">{message}</b>
         {batch && <p className="rlSub">Folder {batch.current} of {batch.total} · {batch.folder}</p>}
         <progress className="rlBar" max={batch?.total || 1} value={batch ? batch.current - 1 : undefined} />
-        <span className="rlTime">{fmt(now - t0)}</span>
+        {SHOW_TIMERS && <span className="rlTime">{fmt(now - t0)}</span>}
         {action && <button type="button" className="rlAct" onClick={action.run}>{action.label}</button>}
       </div>
     </div>
