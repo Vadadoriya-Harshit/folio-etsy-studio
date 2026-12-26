@@ -40,7 +40,7 @@ import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
 import ListEditor from "./editor";
 import { seo } from "../lib/seo.js";
-import RowTime from "./rowtime";
+import RowTime, { RowClock } from "./rowtime";
 import { analyse, ringSizes, metalColors, pickCategory } from "../lib/analyse.js";
 import "./bulk.css";
 import "./theme.css";
@@ -894,7 +894,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
   }
   async function receive(input) {
     if (upload || busy || loading) return;
-    progress({ done: 0, total: 0 });
+    const t0 = Date.now();
+    progress({ done: 0, total: 0, t0 });
     paused.current = false;
     fail("");
     tell("");
@@ -908,7 +909,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         localPreview(products);
         return;
       }
-      progress({ done, total: products.length });
+      progress({ done, total: products.length, t0 });
       const existing = new Set(
         rows.filter((r) => r.keys.length).map((r) => r.path),
       );
@@ -956,7 +957,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 );
             }
           }
-          progress({ done: ++done, total: products.length, path: p.path });
+          progress({ done: ++done, total: products.length, path: p.path, t0 });
         }
       }
       await Promise.all(Array.from({ length: 3 }, worker));
@@ -1187,6 +1188,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 : "One folder per product · 1 to 10 photos · put the weight in the folder name, like Ring 6-7gm"}
             </p>
             {upload && <progress value={upload.done} max={upload.total || 1} />}
+            {upload?.t0 && <RowClock t0={upload.t0} />}
           </div>
           <div className="btools">
             {upload ? (

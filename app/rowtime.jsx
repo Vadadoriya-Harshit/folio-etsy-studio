@@ -27,5 +27,26 @@ export default function RowTime({ r, bar = false }) {
       </span>
     );
   }
-  return r.aiMs ? <span className="rowTime done" title="Time Gemini took to write this product">AI ready in <b>{fmt(r.aiMs)}</b></span> : null;
+  if (!r.aiMs) return null;
+  const parts = [r.importMs && "photos " + fmt(r.importMs), r.waitMs > 3000 && "queue " + fmt(r.waitMs)].filter(Boolean).join(" · ");
+  return (
+    <span className="rowTime done" title="photos = reading and saving the photos on the server, queue = waiting for a free AI worker, AI = Gemini writing time">
+      AI ready in <b>{fmt(r.aiMs)}</b>
+      {parts && <small> · {parts}</small>}
+    </span>
+  );
+}
+
+// Seconds since an upload started, ticking every 100 ms.
+export function RowClock({ t0 }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <span className="rowTime busy" role="status" aria-live="off">
+      <i className="rowDot" aria-hidden /> Working <b>{fmt(now - t0)}</b>
+    </span>
+  );
 }
