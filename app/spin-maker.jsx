@@ -4,28 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Rotate3D, ArrowLeft, ArrowRight, Pause, Play, Download, Plus, Trash2, ArrowLeftRight } from "lucide-react";
 import s from "./spin.module.css";
 
-import { sample } from "../lib/product-shape";
-import { renderer } from "../lib/spin-motion";
+import { createPainter } from "../lib/catalog-render";
+import { fit } from "../lib/catalog-media";
 
-const limit = 72;
+const limit=72;
+const defaults={ style:"white", zoom:100, x:0, y:0, clean:false, start:0, end:100, elevation:12 };
 
-async function draw(canvas, file) {
-  const bitmap = await createImageBitmap(file);
-  try {
-    const ctx = canvas.getContext("2d");
-    const side = canvas.width;
-    const scale = side / Math.max(bitmap.width, bitmap.height);
-    const w = bitmap.width * scale, h = bitmap.height * scale;
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, side, side);
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(bitmap, (side - w) / 2, (side - h) / 2, w, h);
-  } finally {
-    bitmap.close();
-  }
-}
-
-async function encode(frames, seconds, mode, depth, signal, progress) {
+async function encode(frames, seconds, mode, settings, signal, progress) {
   const { Output, BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, canEncodeVideo } = await import("mediabunny");
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1080;
@@ -37,12 +22,12 @@ async function encode(frames, seconds, mode, depth, signal, progress) {
   const source = new CanvasSource(canvas, { codec: mp4 ? "avc" : "vp9", bitrate: 6000000 });
   output.addVideoTrack(source, { frameRate: 30 });
   await output.start();
-  const paint = renderer(canvas, frames, mode, depth, (canvas, frame) => draw(canvas, frame.file));
+  const painter = createPainter(canvas, frames, mode, settings);
   try {
     const ticks = seconds * 30;
     for (let j = 0; j < ticks; j++) {
       signal.throwIfAborted();
-      await paint(j / ticks);
+      await painter.paint(j / ticks);
       await source.add(j / 30, 1 / 30);
       if (j % 3 === 0) progress(Math.round((j + 1) * 100 / ticks));
     }
@@ -50,7 +35,7 @@ async function encode(frames, seconds, mode, depth, signal, progress) {
   } catch (error) {
     await output.cancel().catch(() => {});
     throw error;
-  } finally { paint.dispose(); }
+  } finally { painter.dispose(); }
   const ext = mp4 ? "mp4" : "webm";
   return { blob: new Blob([target.buffer], { type: "video/" + ext }), ext };
 }
@@ -64,76 +49,83 @@ export default function SpinMaker({ visible }) {
   const [error, warn] = useState("");
   const [result, save] = useState(null);
   const input = useRef(null), job = useRef(null), serial = useRef(0);
-  const [choice, choose] = useState("auto");
-  const [angle, setAngle] = useState(0);
-  const [loadingModel, loading] = useState(false);
-  const stage = useRef(null), phase = useRef(0);
-  const [paused, pause] = useState(false);
+  const [choice, choose] = useState("original");
+  const [settings, configure] = useState(defaults);
+  const [cursor, setCursor] = useState(0);
+  const [ready, setReady] = useState(false);
+  const stage = useRef(null), phase = useRef(0), painter = useRef(null);
+  const count = frames.length;
+  const special = frames[0]?.kind;
+  const mode = special || (count===1 ? "detail" : choice);
   function resetPlayer() {
     phase.current = 0;
-    setAngle(0);
-    pause(false);
+    setCursor(0);
     play(false);
   }
-  const count = frames.length;
-  const mode = count === 1 ? "model" : choice === "auto" ? (count < 12 ? "sweep" : "original") : choice;
-
-  const depth = frames[0]?.settings;
   function adjust(patch) {
+    setReady(false);
     save(null);
     warn("");
-    setFrames([{...frames[0],settings:{...depth,...patch}}]);
+    play(false);
+    configure({...settings,...patch});
   }
-  const painter = useRef(null);
   useEffect(() => () => job.current?.abort(), []);
   useEffect(() => { if (!visible) resetPlayer(); }, [visible]);
   useEffect(() => {
     if (result) return () => URL.revokeObjectURL(result.url);
   }, [result]);
   useEffect(() => {
-    if (!visible || !count || (mode !== "model" && !playing)) return;
-    let disposed=false;
-    const paint = renderer(stage.current, frames, mode, depth, async (canvas, frame) => {
-      const img = new Image();
-      img.src = frame.src;
-      await img.decode();
-      canvas.getContext("2d").drawImage(img, 0, 0);
+    if (!visible || !count) return;
+    setReady(false);
+    const view=createPainter(stage.current,frames,mode,settings);
+    painter.current=view;
+    stage.current.getContext("2d").clearRect(0,0,480,480);
+    view.paint(phase.current).then(()=>{
+      if(painter.current===view) setReady(true);
+    }).catch(()=>{
+      if(painter.current===view) warn(mode==="model"?"Cannot display this model. Use a self-contained GLB 2.0 with embedded textures and enable WebGL 2.":"Cannot open the media. Use a supported photo or a short H.264 MP4.");
     });
-    painter.current=paint;
-    if (mode === "model") {
-      loading(true);
-      paint(phase.current).catch(e => {
-        if (!disposed) warn(e.message === "webgl" ? "Enable WebGL 2 and hardware acceleration for 3D." : "Use a clear product photo on a white background.");
-      }).finally(() => { if (!disposed) loading(false); });
-    }
-    return () => { disposed=true; painter.current=null; paint.dispose(); loading(false); };
-  }, [visible, frames, mode, depth, count, mode === "model" || playing]);
+    return ()=>{painter.current=null;view.dispose();};
+  },[visible,count,frames,mode,settings]);
 
-  useEffect(() => {
-    if (!visible || !playing || loadingModel || !count) return;
-    let stopped=false,id,start;
-    async function tick(now) {
-      start ??= now - phase.current * seconds * 1000;
-      try {
+  function seek(t){
+    play(false);
+    phase.current=t;
+    setCursor(Math.round(t*1000));
+    const view=painter.current;
+    view?.paint(t).then(i=>{if(view===painter.current && i!=null) select(i);}).catch(()=>warn("Cannot display this frame."));
+  }
+  useEffect(()=>{
+    if(!playing || !ready || !visible) return;
+    const view=painter.current;
+    let id,stopped=false,start;
+    async function tick(now){
+      start ??= now-phase.current*seconds*1000;
+      try{
         const t=((now-start)/(seconds*1000))%1;
-        const at=await painter.current(t);
-        if (stopped) return;
+        const at=await view.paint(t);
+        if(stopped) return;
         phase.current=t;
-        if (mode === "model") setAngle(Math.floor(t*360));
-        else select(at);
+        setCursor(Math.floor(t*1000));
+        if(at!=null) select(at);
         id=requestAnimationFrame(tick);
-      } catch {
-        if (!stopped) { play(false); warn("Could not render this view. Check WebGL support and the photo background."); }
+      }catch{
+        if(!stopped){play(false);warn("Unable to play this frame.");}
       }
     }
     id=requestAnimationFrame(tick);
-    return () => { stopped=true; cancelAnimationFrame(id); };
-  }, [visible, playing, count, seconds, frames, mode, loadingModel]);
+    return ()=>{stopped=true;cancelAnimationFrame(id);};
+  },[visible,playing,ready,seconds]);
 
-  function update(next, at = 0) {
+  function update(next,at=0){
     resetPlayer();
     save(null);
-    if (!next.length) choose("auto");
+    setReady(false);
+    if(!next.length){choose("original");configure(defaults);}
+    if(next.length>1){
+      phase.current=choice==="sweep"?Math.acos(1-2*at/(next.length-1))/(2*Math.PI):at/next.length;
+      setCursor(Math.round(phase.current*1000));
+    }
     setFrames(next);
     select(at);
   }
@@ -144,13 +136,22 @@ export default function SpinMaker({ visible }) {
   }
   async function add(files) {
     if (!files.length || job.current) return;
+    const media=Array.from(files).filter(f=>/\.(glb|mp4|mov|webm)$/i.test(f.name));
+    if(special || (media.length && (count || files.length!==1))) return warn("Use one video, one GLB or a sequence of photos. Clear the current source to switch.");
+    if(media.length){
+      const file=media[0], kind=/\.glb$/i.test(file.name)?"model":"clip";
+      if(file.size>(kind==="clip"?250:40)*1024*1024) return warn("Use a video up to 250 MB or a GLB up to 40 MB.");
+      warn("");
+      update([{file,kind}]);
+      return;
+    }
     if (files.length + count > limit) return warn("Choose up to 72 photos in total.");
     const controller = job.current = new AbortController();
     resetPlayer();
     warn("");
     const accepted = [], rejected = [];
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 480;
+    canvas.width = canvas.height = 112;
     const sorted = Array.from(files).sort((a,b) => a.name.localeCompare(b.name, "en", { numeric: true }));
     try {
       for (const file of sorted) {
@@ -158,11 +159,9 @@ export default function SpinMaker({ visible }) {
         status("Reading photo " + (accepted.length + rejected.length + 1) + " of " + sorted.length);
         try {
           if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 20 * 1024 ** 2) throw Error();
-          await draw(canvas, file);
-          let settings;
-          try { settings=sample(canvas).settings; }
-          catch { settings={shape:"surface",depth:28,band:11,jewel:0,stone:"#228882",metal:"#d0a14a"}; }
-          accepted.push({ settings, file, id: ++serial.current, src: canvas.toDataURL("image/jpeg", 0.88) });
+          const bitmap=await createImageBitmap(file);
+          try { fit(canvas.getContext("2d"),bitmap); } finally {bitmap.close();}
+          accepted.push({file,id:++serial.current,src:canvas.toDataURL("image/png")});
         } catch {
           rejected.push(file.name);
         }
@@ -182,10 +181,10 @@ export default function SpinMaker({ visible }) {
     warn("");
     resetPlayer();
     try {
-      const { blob, ext } = await encode(frames, seconds, mode, depth, controller.signal, n => status("Encoding " + n + "%"));
+      const { blob, ext } = await encode(frames, seconds, mode, settings, controller.signal, n => status("Encoding " + n + "%"));
       if (!controller.signal.aborted) save({ url: URL.createObjectURL(blob), ext });
     } catch (e) {
-      if (!controller.signal.aborted) warn(e.message === "matte" ? "No outline found. Use a darker product on white." : "Video export failed. Try a current desktop Chrome or Edge browser on HTTPS or localhost.");
+      if (!controller.signal.aborted) warn("Video export failed. Try a current desktop Chrome or Edge browser on HTTPS or localhost.");
     } finally {
       job.current = null;
       status("");
@@ -194,70 +193,59 @@ export default function SpinMaker({ visible }) {
 
   if (!visible) return null;
   return <article className={s.maker} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); add(e.dataTransfer.files); }}>
-    <input hidden ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => { add(e.target.files); e.target.value = ""; }} />
+    <input hidden ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,.mp4,.mov,.webm,.glb" onChange={e => { add(e.target.files); e.target.value = ""; }} />
     <div className={s.head}><h1>Product spin</h1><small>Local processing · No AI</small></div>
     <div className={s.grid}>
       <div className={s.panel}>
         {count ? <>
-          {count===1 || playing || paused ? <canvas ref={stage} className={s.stage} width={480} height={480} aria-label="Motion preview" />
-            : <img className={s.stage} src={frames[index].src} alt={"Angle " + (index + 1)} />}
+          <canvas ref={stage} className={s.stage} width={480} height={480} aria-label="Product preview"/>
           <div className={s.bar}>
-            <button disabled={!!busy || loadingModel} aria-label={playing ? "Pause" : "Play"} onClick={() => { pause(playing); play(!playing); }}>{playing ? <Pause/> : <Play/>}</button>
-            {count===1 ? <>
-              <input type="range" aria-label="Rotate 3D model" disabled={loadingModel} min={0} max={359} value={angle} onChange={e=>{
-                play(false);
-                const value=+e.target.value;
-                setAngle(value);
-                phase.current=value/360;
-                painter.current?.(phase.current).catch(()=>warn("3D view unavailable."));
-              }}/>
-              <b>{angle}°</b>
-            </> : <>
-            <input type="range" aria-label="Preview angle" disabled={count===1} min={0} max={count-1} value={index} onChange={e => { resetPlayer(); select(+e.target.value); }} />
-            <b>{index + 1} / {count}</b></>}
+            <button disabled={!!busy || !ready} aria-label={playing?"Pause":"Play"} onClick={()=>play(!playing)}>{playing?<Pause/>:<Play/>}</button>
+            <input type="range" aria-label="Preview position" disabled={!ready || !!busy} min="0" max="999" value={Math.min(999,cursor)} onChange={e=>seek(+e.target.value/1000)}/>
+            <b>{mode==="model"?Math.floor(cursor*.36)+"°":count>1?(index+1)+" / "+count:(cursor*seconds/1000).toFixed(1)+" s"}</b>
           </div>
+          <small>{special?frames[0].file.name:"Original product photography"} · {ready?"Preview":"Preparing preview"}</small>
         </> : <button className={s.drop} disabled={!!busy} onClick={() => input.current.click()}>
-          <Rotate3D size={58}/><strong>Drop product photos here</strong>
-          <span>or click to browse · JPG, PNG, WebP</span>
-          <small>Up to 72 photos · 20 MB each</small>
+          <Rotate3D size={58}/><strong>Drop your product media</strong>
+          <span>Choose a turntable video, GLB or photos</span>
+          <small>MP4 · MOV · WebM · GLB · JPG · PNG · WebP</small>
         </button>}
       </div>
       <div className={s.panel}>
-        <div className={s.head}><h2>Photo sequence</h2><button disabled={!!busy || count === limit} onClick={() => input.current.click()}><Plus/>Add photos</button></div>
-        {!count && <p>Start with one photo on white for a simulated turn, or add several views in angle order. Files are sorted by name per upload.</p>}
-        {count === 1 && <>
-          <label className={s.head}>3D model
-            <select value={depth.shape} disabled={!!busy} onChange={e=>adjust({shape:e.target.value})}>
-              <option value="ring">Ring</option>
-              <option value="surface">Photo shape</option>
-            </select>
-          </label>
-          {loadingModel && <small role="status">Building 3D preview…</small>}
-          <small>{depth.shape==="ring" ? "Estimated ring design. Check the band, setting and colours against your photo. Set stone size to zero for a plain band." : "Rounded mesh from the photo outline. Front details repeat on the reverse. Use a white background."} Unseen details are simulated.</small>
-          {depth.shape==="ring" ? <>
-            <div className={s.head}>
-              <label>Metal <input type="color" disabled={!!busy} value={depth.metal} onChange={e=>adjust({metal:e.target.value})}/></label>
-              <label>Stone <input type="color" disabled={!!busy} value={depth.stone} onChange={e=>adjust({stone:e.target.value})}/></label>
-            </div>
-            <label className={s.bar}>Band width<input type="range" disabled={!!busy} min="5" max="24" value={depth.band} onChange={e=>adjust({band:+e.target.value})}/>{depth.band}%</label>
-            <label className={s.bar}>Stone size<input type="range" disabled={!!busy} min="0" max="65" value={depth.jewel} onChange={e=>adjust({jewel:+e.target.value})}/>{depth.jewel}%</label>
-          </> : <label className={s.bar}>Depth<input type="range" disabled={!!busy} min="5" max="75" value={depth.depth} onChange={e=>adjust({depth:+e.target.value})}/>{depth.depth}%</label>}
+        <div className={s.head}><h2>{!count?"Capture a full turn":mode==="clip"?"Turntable video":mode==="model"?"Your 3D model":count===1?"Photo showcase":"Photo sequence"}</h2>
+          {!special && <button disabled={!!busy || count===limit} onClick={()=>input.current.click()}><Plus/>{count?"Add photos":"Choose media"}</button>}</div>
+        {!count && <>
+          <p>Keep your phone steady and rotate the product once on a plain background. Upload a clip up to 60 seconds and 250 MB.</p>
+          <p>Already have a 3D model? Use a self-contained GLB up to 40 MB. For photos, number up to 72 views in turn order.</p>
+          <small>One photo creates a close-up video. A full rotation needs all sides of the actual product.</small>
+        </>}
+        {count>0 && <>
+          {mode==="detail" && <p>Gentle close-up of your photo. Add views of the other sides or use a full-turn clip for a 360° spin.</p>}
+          {mode==="clip" && <>
+            <small>Trim to one complete turn. Check that the start and end match.</small>
+            <label className={s.bar}>Start<input type="range" disabled={!!busy} min="0" max={settings.end-1} value={settings.start} onChange={e=>{resetPlayer();adjust({start:+e.target.value});}}/>{settings.start}%</label>
+            <label className={s.bar}>End<input type="range" disabled={!!busy} min={settings.start+1} max="100" value={settings.end} onChange={e=>{phase.current=.999;setCursor(999);adjust({end:+e.target.value});}}/>{settings.end}%</label>
+          </>}
+          {mode==="model" && <label className={s.bar}>Camera tilt<input type="range" disabled={!!busy} min="-45" max="60" value={settings.elevation} onChange={e=>adjust({elevation:+e.target.value})}/>{settings.elevation}°</label>}
+          <label className={s.head}>Background<select value={settings.style} disabled={!!busy} onChange={e=>adjust({style:e.target.value})}>
+            <option value="white">Pure white</option><option value="pearl">Studio pearl</option><option value="sand">Warm ivory</option><option value="slate">Charcoal</option>
+          </select></label>
+          {mode!=="model" ? <>
+            <label className={s.head}>Remove white edges<input type="checkbox" checked={settings.clean} disabled={!!busy} onChange={e=>adjust({clean:e.target.checked})}/></label>
+            <small>Background shows through transparent areas and margins. White removal can affect light jewellery. Inspect highlights before export.</small>
+          </> : null}
+          <label className={s.bar}>Zoom<input type="range" disabled={!!busy} min="60" max="200" value={settings.zoom} onChange={e=>adjust({zoom:+e.target.value})}/>{settings.zoom}%</label>
+          <details><summary>Adjust position</summary>
+            {["x","y"].map(axis=><label key={axis} className={s.bar}>{axis==="x"?"Horizontal":"Vertical"}<input type="range" disabled={!!busy} min="-50" max="50" value={settings[axis]} onChange={e=>adjust({[axis]:+e.target.value})}/>{settings[axis]}%</label>)}
+            <button disabled={!!busy} onClick={()=>adjust({x:0,y:0,zoom:100})}>Reset framing</button>
+          </details>
         </>}
         {count > 1 && <>
-          <label className={s.head}>Motion
-            <select value={choice} disabled={!!busy} onChange={e => { resetPlayer(); choose(e.target.value); save(null); }}>
-              <option value="auto">Auto</option>
-              <option value="sweep">Partial sweep</option>
-              <option value="loop">Smooth 360° loop</option>
-              <option value="original">Original frames</option>
-            </select>
-          </label>
-          <small>{mode === "sweep" ? "Partial sweep · Blends views forward and back. Choose Smooth 360° loop if your photos cover the full circle."
-            : mode === "loop" ? "Blends adjacent views, including last to first. Use evenly spaced views around the product. Unseen details cannot be recovered."
-            : "Original frames · Plays each photo in order without blending. For missing angles, try Partial sweep."}</small>
-        </>}
-        {count > 0 && <>
-          <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { resetPlayer(); select(i); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
+          <label className={s.head}>Motion<select value={choice} disabled={!!busy} onChange={e=>{resetPlayer();select(0);choose(e.target.value);save(null);}}>
+            <option value="original">In photo order</option><option value="sweep">Forward and back</option>
+          </select></label>
+          <small>Use a full circle of views for a spin. For partial coverage, choose forward and back.</small>
+          <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { seek(mode==="sweep"?Math.acos(1-2*i/(count-1))/(2*Math.PI):i/count); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
           <div className={s.bar}>
             <button aria-label="Move earlier" disabled={!!busy || !index} onClick={() => move(index-1)}><ArrowLeft/></button>
             <button aria-label="Move later" disabled={!!busy || index===count-1} onClick={() => move(index+1)}><ArrowRight/></button>
@@ -271,9 +259,9 @@ export default function SpinMaker({ visible }) {
         <small>1080 × 1080 · Silent · MP4 where available, otherwise WebM</small>
         {error && <p role="alert">{error}</p>}
         {busy ? <div className={s.head}><span role="status">{busy}</span><button onClick={() => job.current?.abort()}>Cancel</button></div>
-          : result ? <a className={s.download} href={result.url} download={(mode === "model" ? "simulated-turn." : "product-spin.") + result.ext}><Download/> Download {result.ext.toUpperCase()}</a>
-          : <button className="primary" disabled={!count || loadingModel} onClick={render}>{!count ? "Add a photo" : "Create video"}</button>}
-        {count > 0 && <button disabled={!!busy} onClick={() => { update([]); warn(""); }}>Clear photos</button>}
+          : result ? <a className={s.download} href={result.url} download={(mode==="detail"?"product-detail.":"product-view.")+result.ext}><Download/> Download {result.ext.toUpperCase()}</a>
+          : <button className="primary" disabled={!count || !ready} onClick={render}>{!count ? "Choose media first" : "Create video"}</button>}
+        {count > 0 && <button disabled={!!busy} onClick={() => { update([]); warn(""); }}>Clear media</button>}
       </div>
     </div>
   </article>;
