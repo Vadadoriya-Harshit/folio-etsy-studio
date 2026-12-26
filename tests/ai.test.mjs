@@ -4,13 +4,14 @@ import sharp from "sharp";
 process.env.GEMINI_API_KEY = "mock";
 process.env.GEMINI_GAP_MS = "0";
 process.env.GEMINI_MODEL = "m1,m2";
-const { generate } = await import("../lib/services.js");
+const { generate, resetAiSpeed } = await import("../lib/services.js");
 const { empty } = await import("../lib/batch.js");
 const photo = await sharp({ create: { width: 8, height: 8, channels: 3, background: "#888" } }).jpeg().toBuffer();
 const row = { d: { ...empty, name: "Oval Ring 6-7gm", facts: "Silver and moissanite ring, 6-7 g", materials: "silver, moissanite" } };
 const reply = (o) => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] });
 const good = { title: "Oval Silver Ring With Moissanite, Dainty Promise Ring for Her, Gift Idea", description: "An oval ring with a clear centre stone and a slim band. Sits low on the finger for daily wear.", tags: ["oval ring", "Moissanite Ring!", "promise ring", "gift for her"], category: "Rings" };
 test("rejected and failed answers are retried until one is safe", async () => {
+  resetAiSpeed();
   const bodies = [];
   const answers = [
     () => new Response("busy", { status: 503 }),
@@ -30,6 +31,7 @@ test("rejected and failed answers are retried until one is safe", async () => {
   assert.ok(bodies.at(-1).includes("rejected"), "reason was sent back to Gemini");
 });
 test("a wrong key stops straight away", async () => {
+  resetAiSpeed();
   let n = 0;
   globalThis.fetch = async () => (n++, new Response("no", { status: 403 }));
   await assert.rejects(generate(row, [photo], true), /HTTP 403/);
@@ -37,6 +39,7 @@ test("a wrong key stops straight away", async () => {
 });
 
 test("a short 429 is waited out, a daily 429 is handed to the scheduler", async () => {
+  resetAiSpeed();
   let n = 0;
   globalThis.fetch = async () => {
     n++;
@@ -44,11 +47,13 @@ test("a short 429 is waited out, a daily 429 is handed to the scheduler", async 
     return reply(good);
   };
   assert.equal((await generate(row, [photo], true)).tags.split(", ").length, 13);
+  resetAiSpeed();
   globalThis.fetch = async () => new Response('{"error":{"message":"Quota exceeded ... PerDay"}}', { status: 429 });
   await assert.rejects(generate(row, [photo], true), (e) => e.daily === true && e.retryAfter === 3600);
 });
 
 test("thinking is kept light per model, and a 400 about it is retried without it", async () => {
+  resetAiSpeed();
   process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
   const sent = [];
   let first = true;
@@ -65,5 +70,25 @@ test("thinking is kept light per model, and a 400 about it is retried without it
   assert.deepEqual(sent[0].thinkingConfig, { thinkingLevel: "minimal" });
   assert.equal(sent[1].thinkingConfig, undefined, "retry has no thinking setting");
   assert.ok(sent[1].responseSchema, "schema is kept on that retry");
+  process.env.GEMINI_MODEL = "m1,m2";
+});
+
+test("a slow first model is raced by the second, the first good answer wins", async () => {
+  resetAiSpeed();
+  process.env.GEMINI_MODEL = "slow,fast";
+  process.env.GEMINI_HEDGE_MS = "0";
+  const seen = [];
+  globalThis.fetch = async (u, init) => {
+    seen.push(String(u).includes("slow") ? "slow" : "fast");
+    if (String(u).includes("slow"))
+      return new Promise((ok, no) => init.signal.addEventListener("abort", () => no(new Error("aborted"))));
+    return reply(good);
+  };
+  const t = Date.now();
+  const out = await generate(row, [photo], true);
+  assert.equal(out.tags.split(", ").length, 13);
+  assert.ok(Date.now() - t < 2000, "did not wait for the slow model");
+  assert.deepEqual(seen.sort(), ["fast", "slow"]);
+  delete process.env.GEMINI_HEDGE_MS;
   process.env.GEMINI_MODEL = "m1,m2";
 });
