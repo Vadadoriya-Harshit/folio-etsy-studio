@@ -108,6 +108,9 @@ const choices = {
 };
 const working = (r) =>
   ["waiting", "writing", "queued", "checking", "publishing"].includes(r.state);
+// row colour: blue = working, green = ready, amber = needs review, red = failed, grey = published
+const tone = (r) =>
+  working(r) ? "work" : r.state === "failed" ? "bad" : r.state === "published" ? "done" : r.state === "draft" && r.result?.group !== "Ready" ? "review" : "ready";
 const photo = (k) => "/api/photo?key=" + k;
 const batchName = () =>
   new Date().toISOString().slice(0, 16).replace("T", " ") +
@@ -1534,7 +1537,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             </thead>
             <tbody>
               {visible.map((r, i) => (
-                <tr key={r._id} data-on={selected.includes(r._id)}>
+                <tr key={r._id} data-on={selected.includes(r._id)} data-tone={tone(r)}>
                   <td>
                     <input
                       type="checkbox"

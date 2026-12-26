@@ -504,3 +504,14 @@ nav .modeSwitch[aria-pressed="true"] {
     height: 25px;
   }
 }
+
+.bscroll tr[data-tone="work"] td { background: light-dark(#eaf1fd, #15233b); }
+.bscroll tr[data-tone="ready"] td { background: light-dark(#eefaf3, #12281f); }
+.bscroll tr[data-tone="review"] td { background: light-dark(#fff6e3, #33280f); }
+.bscroll tr[data-tone="bad"] td { background: light-dark(#fdeceb, #3a1a1f); }
+.bscroll tr[data-tone="done"] td { background: light-dark(#f2f2f5, #1c1c22); }
+.bscroll tr[data-tone="work"] td:first-child { box-shadow: inset 3px 0 0 #3b82f6; }
+.bscroll tr[data-tone="ready"] td:first-child { box-shadow: inset 3px 0 0 #22a06b; }
+.bscroll tr[data-tone="review"] td:first-child { box-shadow: inset 3px 0 0 #e0a21a; }
+.bscroll tr[data-tone="bad"] td:first-child { box-shadow: inset 3px 0 0 #d1435b; }
+.bscroll tr[data-on="true"] td { filter: brightness(.96); }

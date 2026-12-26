@@ -30,6 +30,8 @@ export default function Namer({ api, visible }) {
     [note, setNote] = useState(""),
     [over, setOver] = useState(false),
     [together, setTogether] = useState(false),
+    [q, setQ] = useState(""),
+    [show, setShow] = useState("all"),
     folder = useRef(null),
     zip = useRef(null),
     pics = useRef(null);
@@ -113,6 +115,21 @@ export default function Namer({ api, visible }) {
     setBusy("");
   }
 
+  const tone = (r) => (r.state === "error" ? "bad" : r.state === "work" ? "work" : r.ai || r.typed ? "ready" : "new");
+  const shown = rows.filter((r) => {
+    const t = q.trim().toLowerCase();
+    if (t && !(r.path + " " + nameOf(r)).toLowerCase().includes(t)) return false;
+    if (show === "all") return true;
+    if (show === "selected") return r.keep;
+    if (show === "unselected") return !r.keep;
+    if (show === "ready") return tone(r) === "ready";
+    if (show === "new") return tone(r) === "new";
+    return tone(r) === show;
+  });
+  const pickAll = (on) => {
+    const ids = new Set(shown.map((r) => r.id));
+    setRows((old) => old.map((r) => (ids.has(r.id) ? { ...r, keep: on } : r)));
+  };
   const kept = rows.filter((r) => r.keep && r.state !== "error");
   const finals = uniqueNames(kept.map((r) => safeName(nameOf(r) || r.path)));
   const finalOf = new Map(kept.map((r, i) => [r.id, finals[i]]));
@@ -194,6 +211,21 @@ export default function Namer({ api, visible }) {
         <button onClick={download} disabled={!!busy || !kept.length}><Download size={15} /> {busy === "Making the ZIP…" ? busy : "Download ZIP (" + kept.length + ")"}</button>
         <button onClick={() => setRows([])} disabled={!!busy || !rows.length}><Trash2 size={15} /> Clear</button>
       </div>
+      <div className="namerBar namerFind">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search old or new name" aria-label="Search folders" />
+        <select value={show} onChange={(e) => setShow(e.target.value)} aria-label="Show">
+          <option value="all">All ({rows.length})</option>
+          <option value="new">Not named yet ({rows.filter((r) => tone(r) === "new").length})</option>
+          <option value="work">Working ({rows.filter((r) => tone(r) === "work").length})</option>
+          <option value="ready">Named ({rows.filter((r) => tone(r) === "ready").length})</option>
+          <option value="bad">Failed ({rows.filter((r) => tone(r) === "bad").length})</option>
+          <option value="selected">Selected ({rows.filter((r) => r.keep).length})</option>
+          <option value="unselected">Not selected ({rows.filter((r) => !r.keep).length})</option>
+        </select>
+        <button onClick={() => pickAll(true)} disabled={!shown.length}>Select all{shown.length !== rows.length ? " shown" : ""}</button>
+        <button onClick={() => pickAll(false)} disabled={!shown.length}>Deselect all{shown.length !== rows.length ? " shown" : ""}</button>
+        <small>{shown.length} of {rows.length} shown</small>
+      </div>
       <p className="insNote">
         The photos tell Gemini the kind of piece, the shape and the style only. The stone is the one you choose above, and the weight
         is a guess from your own price sheet, so check both. Pictures are not kept. Videos and PDFs go into the ZIP too; other files are left out.
@@ -204,8 +236,8 @@ export default function Namer({ api, visible }) {
       {!!rows.length && (
         <div className="namerList">
           <div className="namerRow head"><span /><span>Now</span><span>New name</span><span>Photos</span></div>
-          {rows.map((r) => (
-            <div className={"namerRow" + (r.state === "error" ? " bad" : "")} key={r.id}>
+          {shown.map((r) => (
+            <div className={"namerRow" + (r.state === "error" ? " bad" : "")} data-tone={tone(r)} data-off={!r.keep} key={r.id}>
               <input type="checkbox" checked={r.keep} onChange={(e) => patch(r.id, { keep: e.target.checked })} aria-label={"Include " + r.path} />
               <span className="was">{r.path}</span>
               {r.state === "error" ? (
