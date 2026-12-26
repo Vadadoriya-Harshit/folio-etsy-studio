@@ -293,3 +293,89 @@ main > div:not([hidden]):not(.toast) { min-height: min-content; }
   header.sidebar .sideNav .sideItem { flex: 1 0 0; min-width: 34px; }
   header.sidebar .sideNav .sideItem span { display: none; }
 }
+
+/* Single listing is a document, not a viewport-sized dashboard tab. */
+main > .singleIntro:not([hidden]):not(.toast) {
+  display: block;
+  height: auto;
+  min-height: 0;
+}
+.singleIntro .heading { margin: 4px 0 14px; gap: 12px; flex-wrap: wrap; }
+.singleIntro .heading h1 { font-size: 25px; }
+.singleIntro .heading p { font-size: 13px; margin: 3px 0 0; }
+.singleIntro .actions { flex-wrap: wrap; gap: 8px; }
+.singleIntro .setupBanner { padding: 9px 14px; margin: 0 0 12px; border-radius: 12px; }
+.singleWorkspace { padding: 0; min-inline-size: 0; }
+.singleWorkspace .singleOverview { margin: 0 0 12px; border: 0; padding: 0; }
+.singleOverview > summary {
+  padding: 10px 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--green);
+  cursor: pointer;
+}
+.singleOverview[open] summary { margin-bottom: 12px; }
+.singleWorkspace > .attention { margin: 0 0 12px; }
+.singleContent { scroll-margin-top: 12px; }
+.singleContent .layout { gap: 14px; }
+.singleContent :is(aside,.panel,.welcome,.empty) { background: var(--paper); border-radius: 16px; min-width: 0; }
+.singleContent .welcome { padding: clamp(24px,4vh,44px) 16px; }
+.singleContent .welcomeGem { width: 46px; height: 46px; padding: 10px; background: var(--soft); color: var(--green); border-radius: 14px; margin-bottom: 10px; }
+.singleContent .welcome h2 { font-size: 22px; }
+.singleContent .welcome :is(.actions,small) { margin-top: 16px; }
+.singleContent .panel .bar, .singleContent .panel footer { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
+.singleContent .steps { padding: 10px 16px; margin: 0; }
+.singleContent .detail { padding: 16px; gap: 20px; }
+.singleContent .detail > * { min-width: 0; overflow-wrap: anywhere; }
+.singleContent .hero img { max-height: 42vh; }
+.singleContent .queue { max-height: 46vh; }
+.singleContent .item { padding: 8px; }
+.singleContent .thumbs:has(> button:only-child) { display: none; }
+.appbar .navlink.listingSwitch { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 960px) {
+  .appbar .navlink.listingSwitch { padding: 8px; min-width: 38px; min-height: 38px; justify-content: center; }
+  .appbar .navlink.listingSwitch span { display: none; }
+  .singleContent { scroll-margin-top: 124px; }
+  .singleContent aside { padding: 12px; margin-bottom: 10px; }
+  .singleContent aside > .row { padding-bottom: 8px; }
+  .singleContent .queue { margin-top: 6px; }
+}
+@media (max-width: 660px) {
+  .singleIntro .heading { margin: 0 0 10px; gap: 10px; }
+  .singleIntro .heading h1 { font-size: 21px; }
+  .singleIntro .actions button { padding: 8px; min-height: 38px; font-size: 12px; }
+  .singleIntro .setupBanner { gap: 8px; padding: 10px; }
+  .singleIntro .setupBanner > div:first-child { flex-basis: 100%; gap: 6px; }
+  .singleContent .detail { padding: 12px; gap: 14px; }
+  .singleContent .hero img { max-height: 32vh; }
+  .singleContent .panel .bar, .singleContent .panel footer { padding: 10px; }
+  .singleContent .steps { padding: 8px 10px; }
+  .singleContent .tab { padding: 7px; }
+  .singleContent .item img { height: 48px; width: 48px; }
+  .singleContent .welcome small { display: flex; align-items: center; gap: 6px; }
+  .singleContent .welcome .actions { gap: 8px; }
+}
+@media (max-width: 660px) {
+  .appbar:has(.listingSwitch) { padding-inline: 10px; gap: 5px; }
+  .appbar:has(.listingSwitch) .appTitle { font-size: 15px; line-height: 1.1; min-width: 0; }
+  .appbar:has(.listingSwitch) .mode { font-size: 10px; padding-inline: 7px; }
+  .singleIntro .heading > div:first-child { display: none; }
+  .singleIntro .heading .actions { flex: 1; flex-wrap: nowrap; gap: 6px; }
+  .singleIntro .heading button { flex: 1; white-space: nowrap; }
+  .singleIntro .heading button:not(.primary) { font-size: 0; gap: 0; flex: 0 0 40px; }
+  .singleIntro .heading button[title="Folder guide"] { order: 1; }
+  .singleIntro .heading button[title="Import folders"] { order: 2; }
+  .singleIntro .heading button svg { width: 18px; height: 18px; }
+  .singleIntro .setupPrompt { padding: 6px 10px; }
+  .singleIntro .setupPrompt > div:first-child { flex: 1; }
+  .singleIntro .setupPrompt > div:first-child span { display: none; }
+  .singleContent .onlyListing > :is(.row,.search) { display: none; }
+  .singleContent .onlyListing { padding: 5px; }
+  .singleContent .onlyListing .queue { margin: 0; }
+  .singleContent .onlyListing .item { width: 100%; max-width: none; }
+  .singleContent .onlyListing .item p { display: inline; }
+  .singleContent .onlyListing .item small { display: inline-flex; margin-left: 10px; }
+}
