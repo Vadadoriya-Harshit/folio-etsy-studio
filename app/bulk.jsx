@@ -585,6 +585,11 @@ function Editor({ r, options, close, save, approve }) {
             Review approval
           </button>
         )}
+        {r.state === "draft" && !changed && result.soft && (
+          <button onClick={approve} title="Only style advice is left. You decide.">
+            Approve anyway (my risk)
+          </button>
+        )}
       </div>
     </Dialog>
   );
@@ -641,10 +646,11 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     saved = useRef(new Map());
   const call = (body) => api("bulk", body);
   const [pledge, setPledge] = useState([false, false, false, false]);
+  const [risky, setRisky] = useState(false);
   const [layout, setLayout] = useState("editor");
   const search = useRef();
   // the safety checklist starts unticked every time a send window opens
-  useEffect(() => setPledge([false, false, false, false]), [modal]);
+  useEffect(() => (setPledge([false, false, false, false]), setRisky(false)), [modal]);
   useEffect(() => {
     const keys = (e) => {
       if (e.target.closest("input, textarea, select, dialog")) return;
@@ -843,7 +849,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         .filter((r) => list.some((x) => x._id === r._id))
         .filter((r) =>
           op === "approve"
-            ? r.state === "draft" && r.result.group === "Ready"
+            ? r.state === "draft" && (r.result.group === "Ready" || r.result.soft)
             : op === "publish" || op === "draft"
               ? r.state === "approved"
               : editable(r) && (op === "delete" || r.keys.length),
@@ -1890,6 +1896,21 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               photos, prices and stock. Approval alone will not publish.
             </p>
           )}
+          {modal === "approve" && targets.some((r) => r.result.group !== "Ready") && (
+            <div className="pledge">
+              <b>{targets.filter((r) => r.result.group !== "Ready").length} product(s) still have review notes:</b>
+              <ul>
+                {targets.filter((r) => r.result.group !== "Ready").slice(0, 6).map((r) => (
+                  <li key={r._id}>{r.d.name}: {r.result.reasons.join("; ")}</li>
+                ))}
+              </ul>
+              <small>These are advice only. Anything Etsy would reject, or that breaks its rules, stays blocked.</small>
+              <label>
+                <input type="checkbox" checked={risky} onChange={(e) => setRisky(e.target.checked)} />
+                I have read these notes and I send these products to Etsy at my own risk.
+              </label>
+            </div>
+          )}
           {modal === "publish" && (
             <p>
               {data.live
@@ -1952,7 +1973,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 (data.live &&
                   ["publish", "approve", "draft"].includes(modal) &&
                   !account) ||
-                (data.live && ["draft", "publish"].includes(modal) && !pledge.every(Boolean))
+                (data.live && ["draft", "publish"].includes(modal) && !pledge.every(Boolean)) ||
+                (modal === "approve" && targets.some((r) => r.result.group !== "Ready") && !risky)
               }
               onClick={() =>
                 run(async () => {
@@ -1974,6 +1996,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                   }
                   if (modal === "draft")
                     return change("publish", targets, { draft: true });
+                  if (modal === "approve") return change("approve", targets, { accept: targets.some((r) => r.result.group !== "Ready") });
                   return change(modal, targets);
                 })
               }

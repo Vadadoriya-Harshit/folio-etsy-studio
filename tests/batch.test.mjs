@@ -180,3 +180,15 @@ test("AI and stock tags are found in plain text, so the browser can check before
   assert.deepEqual(flagsOfText("Getty Images"), [STOCK_FLAG]);
   assert.deepEqual(flagsOfText("plain camera jpeg"), []);
 });
+
+test("a seller may accept style advice only; hard problems stay blocked", async () => {
+  const { review, SOFT } = await import("../lib/batch.js");
+  assert.ok(SOFT.test('description: "stunning" is risky (sounds like generic AI copy)'));
+  assert.ok(SOFT.test("Details missing: add the metal to Materials or Confirmed product facts"));
+  assert.ok(!SOFT.test('title: "Rolex" is risky (brand or trademark name)'));
+  assert.ok(!SOFT.test("Missing images"));
+  assert.ok(!SOFT.test("Photo check: file says it was made or edited with AI tools. Confirm the photos are yours."));
+  assert.ok(!SOFT.test('description: "diamond" is risky (say \'lab grown diamond\' or the real stone name)'));
+  const none = review({ keys: [], d: { ...(await import("../lib/batch.js")).empty, name: "x" } }, {});
+  assert.equal(none.soft, false);
+});
