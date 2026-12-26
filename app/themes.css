@@ -282,6 +282,8 @@ main > div:not([hidden]):not(.toast) { min-height: min-content; }
   }
   header.sidebar .sideBottom .sideItem { min-width: 34px; padding-inline: 6px; }
   header.sidebar .sideBottom { gap: 0; }
+  header.sidebar .sideNav .sideItem[title="3D 360° video maker"] span { font-size: 0; }
+  header.sidebar .sideNav .sideItem[title="3D 360° video maker"] span::after { content: "360°"; font-size: 10px; }
   header.sidebar .sideNav .sideItem[title="Folder namer"] span { font-size: 0; }
   header.sidebar .sideNav .sideItem[title="Folder namer"] span::after { content: "Namer"; font-size: 10px; }
 }
