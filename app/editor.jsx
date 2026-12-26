@@ -6,6 +6,7 @@ import { seo, fillTags, suggestTags, autofix, batchChecks } from "../lib/seo.js"
 import { scan } from "../lib/safety.js";
 import { fees } from "../lib/fees.js";
 import CategorySelect from "./category-select";
+import RowTime from "./rowtime";
 
 const photo = (k) => "/api/photo?key=" + k + "&thumb=1";
 
@@ -186,7 +187,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                   <b>{x.d.name}{x.videoName && <span title={"Video attached: " + x.videoName} aria-label="Video attached"> 🎬</span>}</b>
                   <small>
                     <i className={"dot " + (["waiting", "writing", "queued", "checking", "publishing"].includes(x.state) ? "spin" : x.result.group === "Ready" || x.state !== "draft" ? "ok" : "warn")} />
-                    {summary(x)}
+                    {summary(x)} <RowTime r={x} />
                   </small>
                 </span>
                 <span className={"escore " + sc.level.toLowerCase()}>{sc.score}</span>
@@ -200,7 +201,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
           <div>
             <h4>{r.d.name}</h4>
             <small className={"estate " + (r.result.group === "Ready" || r.state !== "draft" ? "ok" : "warn")}>
-              {summary(r)}
+              {summary(r)} <RowTime r={r} bar />
               {why(r, working) ? " · " + why(r, working) : ""}
             </small>
           </div>

@@ -40,6 +40,7 @@ import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
 import ListEditor from "./editor";
 import { seo } from "../lib/seo.js";
+import RowTime from "./rowtime";
 import { analyse, ringSizes, metalColors, pickCategory } from "../lib/analyse.js";
 import "./bulk.css";
 import "./theme.css";
@@ -1566,6 +1567,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                     >
                       {summary(r)}
                     </button>
+                    <RowTime r={r} />
                     <small>
                       {working(r) || (r.state === "failed" && r.message)
                         ? r.message

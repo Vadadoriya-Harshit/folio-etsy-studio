@@ -64,3 +64,15 @@ main > div:not([hidden]):not(.toast) { min-height: min-content; }
 .ordersPro .otop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;cursor:pointer}
 .ordersPro .onote{font-style:italic}
 .ordersPro .oall{font-weight:600;padding:4px 0}
+
+.rowTime{display:inline-flex;align-items:center;gap:5px;font-size:12px;margin-left:6px;color:var(--muted,#6b7280);font-variant-numeric:tabular-nums}
+.rowTime b{color:var(--accent,#7c3aed);font-weight:700;min-width:3ch}
+.rowTime.done b{color:#16a34a}
+.rowTime.busy{padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent,#7c3aed) 12%,transparent);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent,#7c3aed) 40%,transparent);animation:rowPulse 1.6s ease-out infinite}
+.rowDot{width:8px;height:8px;border-radius:50%;background:var(--accent,#7c3aed);animation:rowBlink 1s ease-in-out infinite}
+.rowTime.wide{position:relative;overflow:hidden;display:flex;margin:6px 0 0;padding:6px 10px}
+.rowBar{position:absolute;left:0;bottom:0;height:3px;width:40%;background:linear-gradient(90deg,transparent,var(--accent,#7c3aed),transparent);animation:rowSlide 1.2s linear infinite}
+@keyframes rowSlide{from{transform:translateX(-100%)}to{transform:translateX(350%)}}
+@keyframes rowBlink{50%{opacity:.25;transform:scale(.7)}}
+@keyframes rowPulse{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.rowTime.busy,.rowDot,.rowBar{animation:none}}
