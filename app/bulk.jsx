@@ -919,54 +919,87 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       );
       const queue = products.filter((p) => !existing.has(p.path));
       skipped = done = products.length - queue.length;
-      async function worker() {
+      // Pipeline: while some folders upload, the next ones are already being shrunk, so the
+      // network and the processor are never both waiting. Each saved folder starts its AI job
+      // on the server at once, so the writing is spread over the whole import and not at the end.
+      async function prepare(p) {
+        const body = new FormData();
+        body.append("settings", JSON.stringify(analyse(master, p.path, options?.category)));
+        body.append("path", p.path);
+        body.append("batch", batch);
+        const flags = p.error ? [] : [...new Set((await Promise.all(p.images.map(flagsOf))).flat())];
+        const imgs = p.error ? [] : await Promise.all(p.images.map(shrink));
+        if (flags.length) body.append("flags", JSON.stringify(flags));
+        const photoBytes = imgs.reduce((n, f) => n + f.size, p.pdf?.size || 0);
+        if (!p.error && photoBytes > 31 * 1024 * 1024)
+          p.error = "Folder exceeds 31 MB even after shrinking the photos";
+        let clip = p.video;
+        if (clip && photoBytes + clip.size > 31 * 1024 * 1024) {
+          p.ignored = [...(p.ignored || []), clip.name + " (too large together with the photos)"];
+          clip = null;
+        }
+        if (p.ignored?.length) body.append("ignored", p.ignored.join(", ").slice(0, 300));
+        if (p.error) body.append("error", p.error);
+        else {
+          imgs.forEach((f) => body.append("images", f));
+          if (clip) body.append("video", clip);
+          if (p.pdf) body.append("pdf", p.pdf);
+        }
+        return { p, body };
+      }
+      const ready = [];
+      let preparing = 0,
+        refreshed = 0,
+        refreshing = false;
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      async function feeder() {
         while (queue.length && !paused.current) {
+          if (ready.length + preparing >= 5) {
+            await wait(80);
+            continue;
+          }
           const p = queue.shift();
-          const body = new FormData();
-          body.append("settings", JSON.stringify(analyse(master, p.path, options?.category)));
-          body.append("path", p.path);
-          body.append("batch", batch);
-          const flags = p.error ? [] : [...new Set((await Promise.all(p.images.map(flagsOf))).flat())];
-          const imgs = p.error ? [] : await Promise.all(p.images.map(shrink));
-          if (flags.length) body.append("flags", JSON.stringify(flags));
-          const photoBytes = imgs.reduce((n, f) => n + f.size, p.pdf?.size || 0);
-          if (!p.error && photoBytes > 31 * 1024 * 1024)
-            p.error = "Folder exceeds 31 MB even after shrinking the photos";
-          let clip = p.video;
-          if (clip && photoBytes + clip.size > 31 * 1024 * 1024) {
-            p.ignored = [...(p.ignored || []), clip.name + " (too large together with the photos)"];
-            clip = null;
-          }
-          if (p.ignored?.length) body.append("ignored", p.ignored.join(", ").slice(0, 300));
-          if (p.error) body.append("error", p.error);
-          else {
-            imgs.forEach((f) => body.append("images", f));
-            if (clip) body.append("video", clip);
-            if (p.pdf) body.append("pdf", p.pdf);
-          }
-          for (let n = 0; n < 3; n++) {
-            try {
-              const res = await api("bulk-upload", body);
-              if (res.resumed) skipped++;
-              if (res.state === "failed") invalid++;
-              break;
-            } catch (e) {
-              if (
-                n === 2 ||
-                (e.status && ![502, 503, 504].includes(e.status))
-              ) {
-                failures.push(p.path + " · " + e.message);
-                break;
-              } else
-                await new Promise((resolve) =>
-                  setTimeout(resolve, 800 * (n + 1)),
-                );
-            }
-          }
-          progress({ done: ++done, total: products.length, path: p.path, t0 });
+          preparing++;
+          prepare(p)
+            .then((job) => ready.push(job), () => ready.push({ p, body: null }))
+            .finally(() => preparing--);
         }
       }
-      await Promise.all(Array.from({ length: 3 }, worker));
+      async function worker() {
+        for (;;) {
+          if (paused.current) return;
+          const job = ready.shift();
+          if (!job) {
+            if (!queue.length && !preparing) return;
+            await wait(60);
+            continue;
+          }
+          const { p, body } = job;
+          if (!body) failures.push(p.path + " · could not read the photos");
+          else
+            for (let n = 0; n < 3; n++) {
+              try {
+                const res = await api("bulk-upload", body);
+                if (res.resumed) skipped++;
+                if (res.state === "failed") invalid++;
+                break;
+              } catch (e) {
+                if (n === 2 || (e.status && ![502, 503, 504].includes(e.status))) {
+                  failures.push(p.path + " · " + e.message);
+                  break;
+                } else await wait(800 * (n + 1));
+              }
+            }
+          progress({ done: ++done, total: products.length, path: p.path, t0 });
+          // show the saved products behind the dialog while the rest still upload
+          if (done - refreshed >= 5 && !refreshing) {
+            refreshing = true;
+            refreshed = done;
+            refresh().catch(() => {}).finally(() => (refreshing = false));
+          }
+        }
+      }
+      await Promise.all([feeder(), feeder(), ...Array.from({ length: 3 }, worker)]);
       await refresh();
       tell(
         (paused.current
