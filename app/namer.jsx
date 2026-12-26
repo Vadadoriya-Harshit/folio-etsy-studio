@@ -87,15 +87,29 @@ export default function Namer({ api, visible }) {
           const first = [...r.images].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })).slice(0, 2);
           const body = new FormData();
           for (const f of first) body.append("images", await thumb(f), "p.jpg");
-          const ai = await api("name-folder", body);
+          // Gemini limits are per minute: wait and retry quietly before showing an error
+          let ai = null, last = null;
+          for (let t = 0; t < 4 && !ai; t++) {
+            if (t) {
+              patch(r.id, { msg: "Waiting for Gemini, try " + (t + 1) + " of 4…" });
+              await new Promise((ok) => setTimeout(ok, [0, 6000, 15000, 30000][t]));
+            }
+            try {
+              ai = await api("name-folder", body);
+            } catch (e) {
+              last = e;
+              if (!/busy|limit|could not|no usable|timed out|fetch|network/i.test(e.message || "")) break;
+            }
+          }
+          if (!ai) throw last || new Error("Gemini could not name this folder.");
           patch(r.id, { ai, state: "done", msg: "" });
         } catch (e) {
-          patch(r.id, { state: "error", msg: e.message });
+          patch(r.id, { state: "error", msg: e.message + " Press Name the folders to retry the failed ones." });
         }
         setBusy("Reading photos " + ++done + " of " + todo.length);
       }
     }
-    await Promise.all([lane(), lane(), lane()]);
+    await Promise.all([lane(), lane()]);
     setBusy("");
   }
 
