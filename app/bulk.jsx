@@ -117,7 +117,7 @@ const batchName = () =>
   " · " +
   crypto.randomUUID().slice(0, 4);
 const label = (k) => labels[k] || k[0].toUpperCase() + k.slice(1);
-const summary = (r) => (r.state === "draft" ? r.result.group : r.state);
+const summary = (r) => (r.state === "draft" ? r.result.group : r.state === "published" && r.asDraft ? "Etsy draft" : r.state);
 function Dialog({ title, close, children }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -600,6 +600,7 @@ const groupNames = [
   "Needs review",
   "Failed",
   "Approved",
+  "Etsy draft",
   "Published",
 ];
 export default function Bulk({ api, data, account, options, settingsOpen }) {
@@ -723,7 +724,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         ...(r.state === "approved"
           ? ["Approved"]
           : r.state === "published"
-            ? ["Published"]
+            ? [r.asDraft ? "Etsy draft" : "Published"]
             : []),
       ];
       names.forEach((n) => counts[n]++);
@@ -1277,7 +1278,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           <progress max={rows.length || 1} value={rows.length - active} />
           <small>
             {counts.Ready} ready · {counts.Approved} approved ·{" "}
-            {rows.filter((r) => r.state === "published").length} published
+            {rows.filter((r) => r.state === "published" && !r.asDraft).length} published · {counts["Etsy draft"]} Etsy drafts
           </small>
           {!data.connected && (
             <small>Connect a shop to load Etsy categories and shipping.</small>
