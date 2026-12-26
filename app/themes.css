@@ -134,3 +134,162 @@ main > div:not([hidden]):not(.toast) { min-height: min-content; }
 .namerRow[data-tone="ready"]{background:light-dark(#c9efdb,#174a35);box-shadow:inset 5px 0 0 #22a06b}
 .namerRow[data-tone="bad"]{background:light-dark(#fbc7cb,#5c2230);box-shadow:inset 5px 0 0 #d1435b}
 .namerRow[data-off="true"]{opacity:.55}
+
+/* Session and shop checks share a small animated gemstone. */
+.studioOpening {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  padding: clamp(14px, 4vw, 56px);
+}
+.studioOpening .skDash { opacity: .52; }
+.folioCheck {
+  position: fixed;
+  inset: 46% auto auto 50%;
+  translate: -50% -50%;
+  z-index: 46;
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  width: min(344px, calc(100vw - 32px));
+  padding: 23px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 14px 50px -15px color-mix(in srgb, var(--green) 32%, transparent);
+  pointer-events: none;
+}
+.folioCheck > div { flex: 1; min-width: 0; }
+.folioCheck small { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--green); }
+.folioCheck strong { display: block; margin: 4px 0 12px; font-size: 17px; letter-spacing: -.025em; }
+.checkJewel {
+  flex: none;
+  position: relative;
+  width: 58px;
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 40% 28%, var(--paper), var(--soft) 80%);
+  color: var(--green);
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  display: grid;
+  place-items: center;
+}
+.checkJewel > svg:first-child { animation: jewelFloat 1.9s ease-in-out infinite; }
+.checkJewel > svg:last-child { position: absolute; top: 3px; right: 2px; color: var(--gold); animation: jewelGlint 1.9s ease-in-out infinite; }
+.checkTrack { height: 4px; display: block; overflow: hidden; border-radius: 8px; background: var(--soft); }
+.checkTrack::after { content: ""; display: block; height: 100%; width: 54%; background: linear-gradient(90deg,var(--green),var(--gold)); border-radius: inherit; animation: checkSweep 1.55s ease-in-out infinite; }
+@keyframes jewelFloat { 50% { transform: translateY(-3px) scale(1.06); } }
+@keyframes jewelGlint { 0%, 100% { opacity: .25; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.15); } }
+@keyframes checkSweep { from { transform: translateX(-105%); } to { transform: translateX(190%); } }
+.folioCheck.shopCheck {
+  position: relative;
+  inset: auto;
+  translate: none;
+  z-index: auto;
+  width: auto;
+  flex: none;
+  margin: 10px 24px 0;
+  padding: 8px 14px;
+  gap: 12px;
+  border-radius: 14px;
+  background: linear-gradient(108deg, var(--paper), var(--soft));
+  box-shadow: none;
+}
+.shopCheck .checkJewel { width: 38px; border-radius: 12px; }
+.shopCheck .checkJewel svg:first-child { width: 21px; }
+.shopCheck .checkJewel svg:last-child { width: 10px; top: 0; }
+.shopCheck small { display: none; }
+.shopCheck > div { display: flex; align-items: center; gap: 18px; }
+.shopCheck strong { margin: 0; font-size: 14px; }
+.shopCheck .checkTrack { width: min(22vw, 200px); background: var(--line); }
+@media (prefers-reduced-motion: reduce) {
+  .checkJewel > svg, .checkTrack::after { animation: none !important; }
+  .checkTrack::after { width: 100%; }
+}
+
+/* Studio navigation and work surfaces */
+.appbar { padding-inline: 24px; background: color-mix(in srgb,var(--paper) 92%,transparent); }
+.appbar .navlink { text-decoration: none; font-weight: 650; color: var(--green); border: 1px solid var(--line); border-radius: 11px; padding: 9px 14px; }
+.appbar .navlink:hover, .insTabs button:hover { background: var(--soft); }
+.appbar .navAccount, .appbar .themeBtn { border-radius: 11px; min-height: 38px; }
+.appbar .mode, .appbar .navAccount { white-space: nowrap; }
+.sideNav .sideItem { justify-content: flex-start; }
+.sideNav .sideItem[aria-current="page"] { font-weight: 750; }
+.insTabs button { white-space: nowrap; border-radius: 10px 10px 0 0; }
+.insCard, .insKpi, .bulkApp .bsheet, .bulkApp .bsummary { box-shadow: 0 3px 12px -6px color-mix(in srgb,var(--ink) 12%,transparent); }
+.bulkApp .bdrop { border-color: color-mix(in srgb,var(--green) 48%,var(--paper)); }
+.bulkApp .bdrop p { max-width: 52ch; line-height: 1.55; }
+.bulkApp .bfilters button[aria-pressed="true"] b { color: inherit; background: #80808040; }
+.bulkApp .bempty svg { color: var(--green); padding: 12px; width: 54px; height: 54px; background: var(--soft); border-radius: 16px; }
+.bulkApp .bempty p { max-width: 55ch; margin-inline: auto; line-height: 1.6; }
+:where(.appbar,.sidebar,main) button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+@media (min-width: 961px) {
+  .bulkApp .bsheet > .bpad:first-child { align-items: center; gap: 10px; }
+  .bulkApp .bsheet > .bpad:first-child > .btools:nth-child(2) { flex: 1 1 600px; justify-content: flex-end; }
+  .bulkApp .bsheet .bflat { justify-content: flex-end; }
+  .bulkApp .bsheet .bsearch input { width: clamp(170px, 16vw, 280px); }
+  .bulkApp .bfilters { gap: 5px; }
+}
+@media (max-width: 960px) {
+  header.sidebar { position: sticky; top: 0; height: 60px; padding: 8px 12px; gap: 10px; }
+  header.sidebar .brandText { display: none; }
+  header.sidebar .sideNav { flex: 1; overflow-x: auto; scrollbar-width: none; }
+  header.sidebar .sideItem { flex: none; white-space: nowrap; }
+  .sideBottom .sideItem { padding-inline: 7px; }
+  .appbar { top: 60px; padding-inline: 14px; gap: 8px; }
+  .folioCheck.shopCheck { margin: 12px 14px 0; }
+  main:not(.accessShell) { padding: 14px; }
+  main .insights, main .bulkApp { padding: 0; margin: 0; min-width: 0; }
+  .insights .insTabs { overflow-x: auto; gap: 2px; scrollbar-width: thin; }
+  .insights .insTabs button { font-size: 12px; padding-inline: 9px; flex: none; }
+  .insOverview > .insTop { align-items: center; gap: 8px; }
+  .insOverview > .insTop h2 { display: none; }
+  .insOverview > .insTop p { margin: 0; }
+  .insOverview, .insights, .skDash, .skTwo, .skKpis { gap: 10px; min-width: 0; }
+  .skCard { min-width: 0; padding: 12px; }
+  .bulkApp .btop { margin-block: 10px; gap: 10px; }
+  .bulkApp .bsummary, .bulkApp .bdrop { padding: 14px; }
+  .bulkApp .bfilters { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+  .bulkApp .bfilters button { flex: none; }
+}
+@media (max-width: 600px) {
+  .appbar .navAccount { padding: 0; width: 40px; justify-content: center; min-height: 40px; }
+  .appbar .navAccount span { display: none; }
+  .appbar .mode { padding: 7px 9px; font-size: 11px; }
+  .appbar .themePop { position: fixed; top: 50px; right: 12px; }
+  .bulkApp .bsheet > .bpad:first-child > .btools { width: 100%; }
+  .bulkApp .bsheet .bsearch { flex: 1 1 100%; min-width: 0; }
+  .bulkApp .bsheet .bsearch input { width: 100%; }
+  .bulkApp .bsheet .bflat { width: 100%; gap: 6px; }
+  .bulkApp .bsheet .bflat select { max-width: 100%; }
+  .bulkApp .bdrop .btools { width: 100%; }
+  .bulkApp .bdrop .btools .primary { flex: 1; }
+  .bulkApp .bpad { padding: 12px; }
+}
+@media (max-width: 760px) {
+  header.sidebar { padding-inline: 8px; gap: 4px; }
+  header.sidebar:has(.sideNav button) .sideTop { display: none; }
+  header.sidebar .sideNav { gap: 2px; }
+  header.sidebar .sideNav .sideItem {
+    flex: 1 0 44px;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4px 2px;
+    font-size: 10px;
+    gap: 4px;
+    min-height: 46px;
+  }
+  header.sidebar .sideBottom .sideItem { min-width: 34px; padding-inline: 6px; }
+  header.sidebar .sideBottom { gap: 0; }
+  header.sidebar .sideNav .sideItem[title="Folder namer"] span { font-size: 0; }
+  header.sidebar .sideNav .sideItem[title="Folder namer"] span::after { content: "Namer"; font-size: 10px; }
+}
+@media (max-width: 369px) {
+  .shopCheck > div { align-items: stretch; flex-direction: column; gap: 6px; }
+  .shopCheck .checkTrack { width: 100%; }
+  .insights .insTabs { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .insights .insTabs button[aria-selected="true"] { background: var(--soft); }
+  header.sidebar .sideNav .sideItem { flex: 1 0 0; min-width: 34px; }
+  header.sidebar .sideNav .sideItem span { display: none; }
+}
