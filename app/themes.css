@@ -130,7 +130,7 @@ main > div:not([hidden]):not(.toast) { min-height: min-content; }
 .namerFind{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .namerFind input[type=search]{flex:1;min-width:180px;padding:8px 10px;border:1px solid var(--line,#e5e7eb);border-radius:8px;background:transparent;color:inherit}
 .namerFind select{padding:8px;border:1px solid var(--line,#e5e7eb);border-radius:8px;background:transparent;color:inherit}
-.namerRow[data-tone="work"]{background:light-dark(#eaf1fd,#15233b);box-shadow:inset 3px 0 0 #3b82f6}
-.namerRow[data-tone="ready"]{background:light-dark(#eefaf3,#12281f);box-shadow:inset 3px 0 0 #22a06b}
-.namerRow[data-tone="bad"]{background:light-dark(#fdeceb,#3a1a1f);box-shadow:inset 3px 0 0 #d1435b}
+.namerRow[data-tone="work"]{background:light-dark(#d3e4ff,#1f3a66);box-shadow:inset 5px 0 0 #3b82f6}
+.namerRow[data-tone="ready"]{background:light-dark(#c9efdb,#174a35);box-shadow:inset 5px 0 0 #22a06b}
+.namerRow[data-tone="bad"]{background:light-dark(#fbc7cb,#5c2230);box-shadow:inset 5px 0 0 #d1435b}
 .namerRow[data-off="true"]{opacity:.55}
