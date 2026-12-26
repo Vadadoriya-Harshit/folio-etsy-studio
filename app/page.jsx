@@ -127,6 +127,22 @@ function Modal({ children, close, title }) {
     </dialog>
   );
 }
+function Verification({ shop = false }) {
+  return (
+    <div role="status" className={shop ? "folioCheck shopCheck" : "folioCheck"}>
+      <span className="checkJewel" aria-hidden="true">
+        <Gem size={28} strokeWidth={1.65} />
+        <Sparkles size={14} />
+      </span>
+      <div>
+        <small><ShieldCheck size={14} /> Folio Studio</small>
+        <strong>{shop ? "Verifying your Etsy shop" : "Checking your session"}</strong>
+        <span className="checkTrack" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
 function Logo() {
   return (
     <strong className="logo">
@@ -136,7 +152,7 @@ function Logo() {
 }
 // The connected Etsy shop's logo and name. Before a shop is connected, a plain initial stands in.
 function ShopBrand({ data, account, checking }) {
-  const name = account?.name || (data.preview ? "Studio demo" : "Your Etsy shop");
+  const name = account?.name || (data.shop?.id && data.shop.name) || (data.preview ? "Studio demo" : "Your Etsy shop");
   return (
     <div className="brand">
       {account?.icon ? (
@@ -503,12 +519,9 @@ export default function Page() {
   }
   if (!data && !startup?.missing && !err)
     return (
-      <div
-        role="status"
-        aria-label="Opening your studio"
-        style={{ position: "fixed", inset: 0, overflow: "auto", padding: "clamp(14px, 4vw, 56px)" }}
-      >
+      <div className="studioOpening">
         <DashSkeleton />
+        <Verification />
       </div>
     );
   if (!data || data.locked)
@@ -568,7 +581,7 @@ export default function Page() {
           {!data.preview && (
             <>
               {[["products", "Products", Boxes], ...(data.shop.id ? [["insights", "Dashboard", LayoutDashboard], ["trending", "Trends", Flame], ["orders", "Orders", ClipboardList]] : []), ["namer", "Folder namer", Wand2], ["help", "Help", LifeBuoy]].map(([k, t, Icon]) => (
-                <button key={k} className="sideItem" title={t} aria-current={view === k || (k === "products" && single) ? "page" : undefined} onClick={() => setView(k)}>
+                <button key={k} className="sideItem" aria-label={t} title={t} aria-current={view === k || (k === "products" && single) ? "page" : undefined} onClick={() => setView(k)}>
                   <Icon size={18} />
                   <span>{t}</span>
                 </button>
@@ -613,8 +626,8 @@ export default function Page() {
         <button className="sideToggle" onClick={toggleSide} aria-label={mini?"Show menu":"Hide menu"} title={mini?"Show menu":"Hide menu"}><PanelLeft size={19} /></button>
         <h2 className="appTitle">{single ? "One product at a time" : ({ products: "Products", insights: "Dashboard", trending: "Trends", orders: "Orders", namer: "Folder namer", help: "Help" }[view] || "Studio")}</h2>
         <div className="grow" />
-        {!data.preview&&<button className="navlink" onClick={()=>setView(single?"products":"single")}>{single?"Back to Products":"One product at a time"}</button>}
-          <button className="navAccount" onClick={() => show("settings")}>
+        {!data.preview&&<button className="navlink" onClick={()=>setView(single?"products":"single")}>{single?"Back to Products":"Single listing"}</button>}
+          <button className="navAccount" aria-label={checking ? "Verifying Etsy shop" : account ? "Shop connected" : data.connected ? "Verify shop" : "Connect Etsy"} onClick={() => show("settings")}>
             <Store />
             <span>
               {checking ? "Verifying…" : account ? "Shop connected" : data.connected ? "Verify shop" : "Connect Etsy"}
@@ -639,6 +652,7 @@ export default function Page() {
                 : "Test mode"}
           </span>
       </div>
+      {checking && !data.preview && <Verification shop />}
       <main>
         {!data.preview && !data.shop.id && view==="insights" && <section><DashSkeleton /></section>}
         {!data.preview && data.shop.id && <div hidden={view!=="insights"}><Insights key={data.shop.id} api={api} visible={view==="insights"} go={setView} /></div>}
