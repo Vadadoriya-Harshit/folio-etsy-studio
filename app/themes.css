@@ -102,3 +102,8 @@ main > div:not([hidden]):not(.toast) { min-height: min-content; }
 .etxt small .esum{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .etxt small .rowTime{margin-left:0;flex:0 0 auto;white-space:nowrap}
 .rowTime{white-space:nowrap}
+
+.eopts ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.eopts li{padding-left:18px;position:relative;line-height:1.35}
+.eopts li::before{content:"✓";position:absolute;left:0;color:#16a34a;font-weight:700}
+.eopts li.warn::before{content:"!";color:#d97706}

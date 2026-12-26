@@ -60,3 +60,35 @@ test("stock and option labels are filled for made-to-order rings", () => {
   assert.equal(d.sizeLabel, "Ring size");
   assert.equal(analyse({ ...empty, quantity: "25" }, "Plain Ring", []).quantity, "25");
 });
+
+test("each kind of piece turns on the options that fit it, and the summary says so", async () => {
+  const { optionSummary } = await import("../lib/option-summary.js");
+  const { makeListing } = await import("../lib/batch.js");
+  const cats = [
+    { id: "7", label: "Jewelry / Rings" }, { id: "8", label: "Jewelry / Earrings" },
+    { id: "9", label: "Jewelry / Necklaces" }, { id: "10", label: "Jewelry / Bracelets" },
+  ];
+  const pri = { ...empty, price: "100", sku: "X1", title: "t", tags: "a" };
+  const neck = analyse(pri, "Heart Pendant Necklace", cats);
+  assert.equal(neck.category, "9");
+  assert.equal(neck.sizes, "14 in, 16 in, 18 in, 20 in, 22 in, 24 in");
+  assert.equal(neck.sizeLabel, "Chain length");
+  assert.equal(neck.colors, "Yellow Gold, White Gold, Rose Gold, Silver");
+  assert.doesNotThrow(() => makeListing({ ...neck, description: "x".repeat(60) }, {}), "6 lengths × 4 metals is a valid variation set");
+  const brace = analyse(pri, "Tennis Bracelet", cats);
+  assert.equal(brace.category, "10");
+  assert.equal(brace.sizes.split(", ").length, 5);
+  const ear = analyse(pri, "Stud Earrings", cats);
+  assert.equal(ear.category, "8");
+  assert.equal(ear.sizes, "");
+  assert.equal(ear.colors.split(", ").length, 4);
+  // with the price preset on, the size is typed by the buyer
+  const preset = analyse({ ...empty, chart: "auto" }, "Heart Pendant Necklace 1-2gm", cats);
+  assert.equal(preset.personalization, "Enter your chain length (inches)");
+  const lines = optionSummary(neck, cats).map((l) => l.text).join("\n");
+  assert.match(lines, /Chain length: 6 options on/);
+  assert.match(lines, /Metal colour: 4 options on/);
+  assert.match(lines, /24 variations · stock 10 each · 240 units/);
+  assert.match(lines, /Category: Jewelry \/ Necklaces/);
+  assert.match(optionSummary({ ...neck, category: "999" }, cats).map((l) => l.text).join("\n"), /not in your Etsy list/);
+});

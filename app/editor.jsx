@@ -7,6 +7,7 @@ import { scan } from "../lib/safety.js";
 import { fees } from "../lib/fees.js";
 import CategorySelect from "./category-select";
 import RowTime, { SHOW_TIMERS, isBusy } from "./rowtime";
+import { optionSummary } from "../lib/option-summary.js";
 
 const photo = (k) => "/api/photo?key=" + k + "&thumb=1";
 
@@ -285,6 +286,10 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 <ul>{checks.map((c) => <li key={c}>{c}</li>)}</ul>
               </div>
             )}
+            <div className="epanel eopts">
+              <h5>What is turned on</h5>
+              <ul>{optionSummary(r.d, options?.category || []).map((o, i) => <li key={i} className={o.ok ? "ok" : "warn"}>{o.text}</li>)}</ul>
+            </div>
             <div className="epanel escoreBox">
               <Score n={s.score} level={s.level} />
               <b>Listing checklist score</b>
