@@ -1382,9 +1382,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           >
             <SlidersHorizontal /> Default settings
           </button>
-            <details className="bmore">
-              <summary>More</summary>
-              <div className="bmenu">
+            <div className="bflat">
             <button
               title="Refresh"
               aria-label="Refresh batch"
@@ -1440,7 +1438,6 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           </button>
 
               </div>
-            </details>
           </div>
         </div>
         <div className="bline bpad">
@@ -1477,9 +1474,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               <X />
               Clear
             </button>
-            <details className="bmore">
-              <summary>More</summary>
-              <div className="bmenu">
+            <div className="bflat">
             <button
               disabled={!rowsEditable}
               onClick={() => {
@@ -1527,7 +1522,6 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               <Trash2 />
             </button>
               </div>
-            </details>
             <button className="primary" onClick={() => ask("approve")}>
               <Check /> Approve
             </button>

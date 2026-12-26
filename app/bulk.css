@@ -527,3 +527,6 @@ nav .modeSwitch[aria-pressed="true"] {
 .bulkApp .eitem[data-tone="done"] { background: light-dark(#e3e3ea, #2a2a33); }
 .bulkApp .eitem[data-cur="true"] { outline: 2px solid light-dark(#5b3fd0, #a99bff); outline-offset: -2px; }
 .etimers { display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin-bottom: 8px; opacity: .85; cursor: pointer; }
+
+.bflat { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bflat select { max-width: 200px; }

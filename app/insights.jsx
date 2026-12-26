@@ -194,9 +194,7 @@ function Overview({ api, visible, go, setTab }) {
           <RefreshCw size={16} className={busy ? "spin" : ""} /> {busy ? "Refreshing" : "Refresh"}
         </button>
       </div>
-      {busy && !data && (
-<DashSkeleton />
-      )}
+      {!data && !err && <DashSkeleton />}
       {err && <div className="insNote bad" role="alert">{err}</div>}
       {data && (
         <>
