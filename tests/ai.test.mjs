@@ -4,7 +4,7 @@ import sharp from "sharp";
 process.env.GEMINI_API_KEY = "mock";
 process.env.GEMINI_GAP_MS = "0";
 process.env.GEMINI_MODEL = "m1,m2";
-const { generate, resetAiSpeed } = await import("../lib/services.js");
+const { generate, resetAiSpeed, nameFolder } = await import("../lib/services.js");
 const { empty } = await import("../lib/batch.js");
 const photo = await sharp({ create: { width: 8, height: 8, channels: 3, background: "#888" } }).jpeg().toBuffer();
 const row = { d: { ...empty, name: "Oval Ring 6-7gm", facts: "Silver and moissanite ring, 6-7 g", materials: "silver, moissanite" } };
@@ -106,4 +106,20 @@ test("before any timing, lite models are tried first", async () => {
   assert.equal(first, "gemini-3.5-flash-lite");
   delete process.env.GEMINI_HEDGE_MS;
   process.env.GEMINI_MODEL = "m1,m2";
+});
+
+test("folder namer asks for kind, shape, style and a band only, and cleans the answer", async () => {
+  resetAiSpeed();
+  const bodies = [];
+  globalThis.fetch = async (u, init) => {
+    bodies.push(JSON.parse(init.body));
+    return reply({ kind: "Ring", shape: "Oval!!", style: "Halo", band: "3-4g", metal: "gold" });
+  };
+  const out = await nameFolder([photo, photo, photo]);
+  assert.deepEqual(out, { kind: "Ring", shape: "Oval", style: "Halo", band: "3-4g" });
+  assert.equal(bodies[0].contents[0].parts.length, 3, "prompt and two photos only");
+  assert.match(bodies[0].contents[0].parts[0].text, /Never name a metal, a gemstone/);
+  globalThis.fetch = async () => new Response("no", { status: 429 });
+  resetAiSpeed();
+  await assert.rejects(nameFolder([photo]), (e) => e.expose === true && /busy|limit/.test(e.message));
 });

@@ -3,6 +3,7 @@ import ThemeMenu from "./theme-menu";
 import EtsySetup from "./etsy-setup";
 import Bulk from "./bulk";
 import Orders from "./orders";
+import Namer from "./namer";
 import Insights from "./insights";
 import Trends from "./trends";
 import Help from "./help";
@@ -54,6 +55,7 @@ import {
   Store,
   LoaderCircle,
   Copy,
+  Wand2,
 } from "lucide-react";
 const labels = {
   review: "Needs review",
@@ -556,7 +558,7 @@ export default function Page() {
         <div className="sideNav" role="navigation" aria-label="Main">
           {!data.preview && (
             <>
-              {[["products", "Products", Boxes], ...(data.shop.id ? [["insights", "Dashboard", LayoutDashboard], ["trending", "Trends", Flame], ["orders", "Orders", ClipboardList]] : []), ["help", "Help", LifeBuoy]].map(([k, t, Icon]) => (
+              {[["products", "Products", Boxes], ...(data.shop.id ? [["insights", "Dashboard", LayoutDashboard], ["trending", "Trends", Flame], ["orders", "Orders", ClipboardList]] : []), ["namer", "Folder namer", Wand2], ["help", "Help", LifeBuoy]].map(([k, t, Icon]) => (
                 <button key={k} className="sideItem" title={t} aria-current={view === k || (k === "products" && single) ? "page" : undefined} onClick={() => setView(k)}>
                   <Icon size={18} />
                   <span>{t}</span>
@@ -600,7 +602,7 @@ export default function Page() {
       </header>
       <div className="appbar" inert={!!busy}>
         <button className="sideToggle" onClick={toggleSide} aria-label={mini?"Show menu":"Hide menu"} title={mini?"Show menu":"Hide menu"}><PanelLeft size={19} /></button>
-        <h2 className="appTitle">{single ? "One product at a time" : ({ products: "Products", insights: "Dashboard", trending: "Trends", orders: "Orders", help: "Help" }[view] || "Studio")}</h2>
+        <h2 className="appTitle">{single ? "One product at a time" : ({ products: "Products", insights: "Dashboard", trending: "Trends", orders: "Orders", namer: "Folder namer", help: "Help" }[view] || "Studio")}</h2>
         <div className="grow" />
         {!data.preview&&<button className="navlink" onClick={()=>setView(single?"products":"single")}>{single?"Back to Products":"One product at a time"}</button>}
           <button className="navAccount" onClick={() => show("settings")}>
@@ -632,6 +634,7 @@ export default function Page() {
         {checking && !data.preview && <div className="verifyBar" role="status"><RefreshCwSpin />Verifying your Etsy shop…<i /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="insights"}><Insights key={data.shop.id} api={api} visible={view==="insights"} go={setView} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="trending"}><Trends key={data.shop.id} api={api} visible={view==="trending"} /></div>}
+        {!data.preview && <div hidden={view!=="namer"}><Namer api={api} visible={view==="namer"} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="orders"}><Orders key={data.shop.id} api={api} visible={view==="orders"} /></div>}
         {!data.preview && <div hidden={view!=="help"}><Help /></div>}
         {!data.preview&&<div hidden={view!=="products"}><Bulk key={data.seller.id+":"+data.shop.id} api={api} data={data} account={account} options={profiles} settingsOpen={()=>show("settings")}/></div>}

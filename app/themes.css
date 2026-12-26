@@ -107,3 +107,21 @@ main > div:not([hidden]):not(.toast) { min-height: min-content; }
 .eopts li{padding-left:18px;position:relative;line-height:1.35}
 .eopts li::before{content:"✓";position:absolute;left:0;color:#16a34a;font-weight:700}
 .eopts li.warn::before{content:"!";color:#d97706}
+
+.namerPage{display:flex;flex-direction:column;gap:12px;padding:20px 24px}
+.namerDrop{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;border:1.5px dashed var(--line,#d1d5db);border-radius:16px;background:color-mix(in srgb,var(--accent,#7c3aed) 5%,transparent)}
+.namerDrop.over{border-color:var(--accent,#7c3aed);background:color-mix(in srgb,var(--accent,#7c3aed) 12%,transparent)}
+.namerDrop h3{margin:0 0 4px}.namerDrop p{margin:0;font-size:13px;color:var(--muted,#6b7280);max-width:640px}
+.namerDrop>div:nth-child(2){flex:1 1 320px}
+.namerBtns{display:flex;gap:8px}
+.namerBar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.namerBar label{display:flex;gap:6px;align-items:center;font-size:13px}
+.namerBar button{display:inline-flex;align-items:center;gap:6px}
+.namerList{display:flex;flex-direction:column;border:1px solid var(--line,#e5e7eb);border-radius:14px;overflow:hidden}
+.namerRow{display:grid;grid-template-columns:28px minmax(120px,1fr) minmax(200px,1.6fr) 110px;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line,#e5e7eb)}
+.namerRow.head{border-top:0;font-size:12px;color:var(--muted,#6b7280);font-weight:600}
+.namerRow .was{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted,#6b7280)}
+.namerRow input:not([type=checkbox]){width:100%;padding:7px 9px;border:1px solid var(--line,#e5e7eb);border-radius:8px;background:transparent;color:inherit}
+.namerRow.bad .msg{color:#b91c1c;font-size:13px}
+.namerRow small{color:var(--muted,#6b7280);font-size:12px}
+@media (max-width:760px){.namerRow{grid-template-columns:24px 1fr}.namerRow .was,.namerRow small{grid-column:2}}

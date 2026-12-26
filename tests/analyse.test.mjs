@@ -92,3 +92,17 @@ test("each kind of piece turns on the options that fit it, and the summary says 
   assert.match(lines, /Category: Jewelry \/ Necklaces/);
   assert.match(optionSummary({ ...neck, category: "999" }, cats).map((l) => l.text).join("\n"), /not in your Etsy list/);
 });
+
+test("folder namer builds safe, unique names the importer can read", async () => {
+  const { buildName, uniqueNames, safeName } = await import("../lib/namer.js");
+  const { detect } = await import("../lib/pricing.js");
+  const n = buildName({ kind: "Ring", shape: "Oval", style: "Halo", band: "3-4g" }, { stone: "Moissanite" });
+  assert.equal(n, "Oval Halo Moissanite Ring 3-4gm");
+  assert.equal(detect(n), "3-4g", "the weight in the name is the weight the importer reads");
+  assert.equal(buildName({ kind: "Ring Set", shape: "", style: "Bridal", band: "set" }), "Bridal Ring Set");
+  assert.equal(detect("Bridal Ring Set"), "set");
+  assert.equal(buildName({ kind: "Ring", shape: "Pear", style: "", band: "7-10g" }, { weight: false }), "Pear Ring");
+  assert.equal(buildName({ kind: "Other", shape: "", style: "", band: "" }), "Jewellery");
+  assert.deepEqual(uniqueNames(["A Ring", "a ring", "B"]), ["A Ring", "a ring 2", "B"]);
+  assert.equal(safeName('Bad:/\\*?"<>| name. '), "Bad name");
+});

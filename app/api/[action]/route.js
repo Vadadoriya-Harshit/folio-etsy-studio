@@ -36,6 +36,7 @@ import {
   authorize,
   generate,
   push,
+  nameFolder,
 } from "../../../lib/services";
 export const runtime = "nodejs";
 import {
@@ -373,7 +374,9 @@ export async function POST(r, { params }) {
         ? 32 * 1024 * 1024
         : action === "bulk"
           ? 4 * 1024 * 1024
-          : 64000)
+          : action === "name-folder"
+            ? 8 * 1024 * 1024
+            : 64000)
   )
     return fail("Request too large or missing length.", 413);
   try {
@@ -443,6 +446,14 @@ export async function POST(r, { params }) {
     }
     if (!(await limit(db, "actions:" + owner, 200, 60)))
       return fail("Too many actions. Try again in a minute.", 429);
+    if (action === "name-folder") {
+      if (!(await limit(db, "namer:" + owner, 300, 3600)))
+        return fail("Too many folders named this hour. Try again later.", 429);
+      const form = await r.formData();
+      const files = form.getAll("images").filter((f) => typeof f !== "string" && f.size && f.size <= 3 * 1024 * 1024).slice(0, 2);
+      if (!files.length) return fail("Send one or two photos.", 400);
+      return json(await nameFolder(await Promise.all(files.map(async (f) => Buffer.from(await f.arrayBuffer())))));
+    }
     if (action === "categories") {
       const ctx = await currentWorkspace();
       if (!ctx.custom && !configured()) return fail("Set up Etsy first.");
