@@ -30,8 +30,9 @@ export function RingLoader({ size = 110 }) {
   );
 }
 
-export default function Working({ message, batch }) {
-  const [t0] = useState(Date.now());
+export default function Working({ message, batch, since, action }) {
+  const [mounted] = useState(Date.now());
+  const t0 = since || mounted;
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 100);
@@ -45,6 +46,7 @@ export default function Working({ message, batch }) {
         {batch && <p className="rlSub">Folder {batch.current} of {batch.total} · {batch.folder}</p>}
         <progress className="rlBar" max={batch?.total || 1} value={batch ? batch.current - 1 : undefined} />
         <span className="rlTime">{fmt(now - t0)}</span>
+        {action && <button type="button" className="rlAct" onClick={action.run}>{action.label}</button>}
       </div>
     </div>
   );

@@ -40,7 +40,8 @@ import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
 import ListEditor from "./editor";
 import { seo } from "../lib/seo.js";
-import RowTime, { RowClock } from "./rowtime";
+import RowTime from "./rowtime";
+import Working from "./loader";
 import { analyse, ringSizes, metalColors, pickCategory } from "../lib/analyse.js";
 import "./bulk.css";
 import "./theme.css";
@@ -1078,17 +1079,22 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
   }
   return (
     <div className="bulkApp">
-      {(busy || loading || active > 0 || !!upload) && (
+      {upload && (
+        <Working
+          message={upload.total ? "Importing " + Math.min(upload.done + 1, upload.total) + " of " + upload.total : "Reading folders…"}
+          batch={upload.total ? { current: Math.min(upload.done + 1, upload.total), total: upload.total, folder: upload.path || "Preparing your images…" } : null}
+          since={upload.t0}
+          action={{ label: "Pause", run: () => (paused.current = true) }}
+        />
+      )}
+      {!upload && busy && <Working message="Working…" />}
+      {!busy && !upload && (loading || active > 0) && (
         <div className="loadbar" role="status" aria-live="polite">
           <i aria-hidden="true" />
           <span>
-            {upload
-              ? "Uploading photos…"
-              : busy
-                ? "Working…"
-                : loading
-                  ? "Loading your products…"
-                  : "Gemini is writing text for " + active + (active === 1 ? " product" : " products") + ". You can keep editing the others."}
+            {loading
+              ? "Loading your products…"
+              : "Gemini is writing text for " + active + (active === 1 ? " product" : " products") + ". You can keep editing the others."}
           </span>
         </div>
       )}
@@ -1188,7 +1194,6 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 : "One folder per product · 1 to 10 photos · put the weight in the folder name, like Ring 6-7gm"}
             </p>
             {upload && <progress value={upload.done} max={upload.total || 1} />}
-            {upload?.t0 && <RowClock t0={upload.t0} />}
           </div>
           <div className="btools">
             {upload ? (

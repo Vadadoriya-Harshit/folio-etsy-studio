@@ -96,3 +96,4 @@ main > div:not([hidden]):not(.toast) { min-height: min-content; }
 @keyframes rlTwinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
 @keyframes rlIn{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.rlBand,.rlGem,.rlFacet,.rlSpark,.rlOverlay{animation:none}.rlFacet{opacity:.45}.rlSpark{opacity:1}}
+.rlAct{margin-top:4px;padding:6px 16px;border-radius:10px;border:1px solid var(--line,#e5e7eb);background:transparent;color:inherit;cursor:pointer}
