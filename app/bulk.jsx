@@ -40,7 +40,7 @@ import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
 import ListEditor from "./editor";
 import { seo } from "../lib/seo.js";
-import RowTime from "./rowtime";
+import RowTime, { useTimers, setTimers } from "./rowtime";
 import Working from "./loader";
 import { analyse, ringSizes, metalColors, pickCategory } from "../lib/analyse.js";
 import "./bulk.css";
@@ -603,6 +603,7 @@ const groupNames = [
   "Published",
 ];
 export default function Bulk({ api, data, account, options, settingsOpen }) {
+  const timersOn = useTimers();
   const sheetF = useFull();
   const [rows, setRows] = useState([]),
     [selected, select] = useState([]),
@@ -1357,6 +1358,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 Table
               </button>
             </div>
+            <label className="etimers" title="Show how long each product took" style={{ marginBottom: 0 }}>
+              <input type="checkbox" checked={timersOn} onChange={(e) => setTimers(e.target.checked)} /> Show timers
+            </label>
             <label className="bsearch">
               <Search />
               <input
