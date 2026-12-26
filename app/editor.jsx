@@ -183,7 +183,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
               <button onClick={() => { setCur(x._id); top.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }} aria-current={x._id === r._id}>
                 {x.keys.length ? <img loading="lazy" src={photo(x.keys[0])} alt="" /> : <span className="eph"><Images /></span>}
                 <span className="etxt">
-                  <b>{x.d.name}</b>
+                  <b>{x.d.name}{x.videoName && <span title={"Video attached: " + x.videoName} aria-label="Video attached"> 🎬</span>}</b>
                   <small>
                     <i className={"dot " + (["waiting", "writing", "queued", "checking", "publishing"].includes(x.state) ? "spin" : x.result.group === "Ready" || x.state !== "draft" ? "ok" : "warn")} />
                     {summary(x)}
@@ -238,6 +238,16 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 ))}
               </div>
             </div>
+            {r.videoName && (
+              <div className="epanel">
+                <h5>Video</h5>
+                <video className="evideo" controls preload="metadata" src={"/api/video?id=" + encodeURIComponent(r._id)} />
+                <p className="evnote">
+                  <b>Attached</b> · {r.videoName}
+                  {" · goes to Etsy after the photos"}
+                </p>
+              </div>
+            )}
             <div className="epanel">
               <h5>Title and tags</h5>
               <label className="efield">

@@ -221,6 +221,28 @@ export async function GET(r, { params }) {
         },
       });
     }
+    if (action === "video") {
+      const id = r.nextUrl.searchParams.get("id") || "";
+      const row = /^[\w-]{6,64}$/.test(id)
+        ? await db.collection("bulk").findOne({ owner, shop: ctx.shop.id, _id: id }, { projection: { video: 1 } })
+        : null;
+      if (!row?.video) return fail("No video", 404);
+      const bytes = Buffer.from(row.video.buffer || row.video);
+      const mov = bytes.subarray(8, 12).toString() === "qt  ";
+      const range = /bytes=(\d*)-(\d*)/.exec(r.headers.get("range") || "");
+      const start = range?.[1] ? Math.min(+range[1], bytes.length - 1) : 0;
+      const end = range?.[2] ? Math.min(+range[2], bytes.length - 1) : bytes.length - 1;
+      return new Response(range ? bytes.subarray(start, end + 1) : bytes, {
+        status: range ? 206 : 200,
+        headers: {
+          "Content-Type": mov ? "video/quicktime" : "video/mp4",
+          "Accept-Ranges": "bytes",
+          ...(range ? { "Content-Range": "bytes " + start + "-" + end + "/" + bytes.length } : {}),
+          "Cache-Control": "private, no-store",
+          "Cross-Origin-Resource-Policy": "same-origin",
+        },
+      });
+    }
     if (action !== "list") return fail("Unknown route", 404);
     return json({
       templates:

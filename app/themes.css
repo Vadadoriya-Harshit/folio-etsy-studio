@@ -43,3 +43,7 @@
 main > div:not([hidden]):not(.toast) { min-height: min-content; }
 .studioFoot { position: static; clear: both; padding: 14px 0 6px; }
 .studioFoot small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+
+.evideo{width:100%;max-height:260px;border-radius:12px;background:#000;display:block}
+.evnote{margin:8px 0 0;font-size:13px;color:var(--muted,#6b7280)}
+.evnote b{color:#16a34a}
