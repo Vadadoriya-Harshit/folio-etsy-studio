@@ -135,7 +135,6 @@ function Logo() {
   );
 }
 // The connected Etsy shop's logo and name. Before a shop is connected, a plain initial stands in.
-function RefreshCwSpin() { return <span className="dot spin" aria-hidden="true" />; }
 function ShopBrand({ data, account, checking }) {
   const name = account?.name || (data.preview ? "Studio demo" : "Your Etsy shop");
   return (
@@ -186,11 +185,6 @@ export default function Page() {
     [query, search] = useState(""),
     [batch, setBatch] = useState(null),
     [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (landed.current || !data?.shop?.id || data.preview) return;
-    landed.current = true;
-    setView("insights");
-  }, [data]);
   useEffect(() => {
     if (!data?.seller) return;
     function checkSession() {
@@ -294,6 +288,10 @@ export default function Page() {
   async function refresh() {
     try {
       const result = await api("list");
+      if (!landed.current && result.shop?.id && !result.preview) {
+        landed.current = true;
+        setView("insights");
+      }
       set(result);
       if (!result.connected) setAccount(null);
       return result;
@@ -503,6 +501,16 @@ export default function Page() {
       }[action],
     );
   }
+  if (!data && !startup?.missing && !err)
+    return (
+      <div
+        role="status"
+        aria-label="Opening your studio"
+        style={{ position: "fixed", inset: 0, overflow: "auto", padding: "clamp(14px, 4vw, 56px)" }}
+      >
+        <DashSkeleton />
+      </div>
+    );
   if (!data || data.locked)
     return (
       <SignIn
@@ -632,8 +640,7 @@ export default function Page() {
           </span>
       </div>
       <main>
-        {checking && !data.preview && <div className="verifyBar" role="status"><RefreshCwSpin />Verifying your Etsy shop…<i /></div>}
-        {!data.preview && !data.shop.id && view==="insights" && <DashSkeleton />}
+        {!data.preview && !data.shop.id && view==="insights" && <section><DashSkeleton /></section>}
         {!data.preview && data.shop.id && <div hidden={view!=="insights"}><Insights key={data.shop.id} api={api} visible={view==="insights"} go={setView} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="trending"}><Trends key={data.shop.id} api={api} visible={view==="trending"} /></div>}
         {!data.preview && <div hidden={view!=="namer"}><Namer api={api} visible={view==="namer"} /></div>}
