@@ -92,3 +92,18 @@ test("a slow first model is raced by the second, the first good answer wins", as
   delete process.env.GEMINI_HEDGE_MS;
   process.env.GEMINI_MODEL = "m1,m2";
 });
+
+test("before any timing, lite models are tried first", async () => {
+  resetAiSpeed();
+  process.env.GEMINI_MODEL = "gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.6-flash,gemini-3.1-flash-lite";
+  process.env.GEMINI_HEDGE_MS = "60000";
+  let first = "";
+  globalThis.fetch = async (u) => {
+    first ||= decodeURIComponent(String(u).split("/models/")[1].split(":")[0]);
+    return reply(good);
+  };
+  await generate(row, [photo], true);
+  assert.equal(first, "gemini-3.5-flash-lite");
+  delete process.env.GEMINI_HEDGE_MS;
+  process.env.GEMINI_MODEL = "m1,m2";
+});
