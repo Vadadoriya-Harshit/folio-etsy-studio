@@ -38,6 +38,23 @@ import {
   push,
   nameFolder,
 } from "../../../lib/services";
+// a small server has little memory: a 30 MB folder upload costs about three times that while it is decoded
+let ingestBusy = 0;
+const ingestWaiting = [];
+const ingestMax = Math.max(1, Math.min(4, Number(process.env.INGEST_PARALLEL) || 2));
+async function ingestSlot() {
+  if (ingestBusy >= ingestMax) await new Promise((ok) => ingestWaiting.push(ok));
+  else ingestBusy++;
+  let once = false;
+  return () => {
+    if (once) return;
+    once = true;
+    const next = ingestWaiting.shift();
+    if (next) next();
+    else ingestBusy--;
+  };
+}
+
 export const runtime = "nodejs";
 import {
   database,
@@ -433,14 +450,20 @@ export async function POST(r, { params }) {
       if (action === "bulk-upload") {
         if (!(await limit(db, "photos:" + owner, 1500, 3600)))
           return fail("Upload quota reached. Resume later.", 429);
-        stageName = "read multipart data";
-        const form = await r.formData();
-        stageName = "read batch";
-        return json(
-          await ingest(db, { owner, shop: ctx.shop.id }, form, (stage) => {
-            stageName = stage;
-          }),
-        );
+        // only a few uploads are held in memory at once (a folder can be 30 MB); the rest wait their turn
+        const release = await ingestSlot();
+        try {
+          stageName = "read multipart data";
+          const form = await r.formData();
+          stageName = "read batch";
+          return json(
+            await ingest(db, { owner, shop: ctx.shop.id }, form, (stage) => {
+              stageName = stage;
+            }),
+          );
+        } finally {
+          release();
+        }
       }
       return json(await bulkAction(db, owner, ctx, await r.json()));
     }

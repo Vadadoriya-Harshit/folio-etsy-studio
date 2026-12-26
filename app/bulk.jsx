@@ -977,17 +977,18 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           const { p, body } = job;
           if (!body) failures.push(p.path + " · could not read the photos");
           else
-            for (let n = 0; n < 3; n++) {
+            // 502/503/504 mean the server is restarting or busy: wait longer each time (about a minute in all)
+            for (let n = 0; n < 6; n++) {
               try {
                 const res = await api("bulk-upload", body);
                 if (res.resumed) skipped++;
                 if (res.state === "failed") invalid++;
                 break;
               } catch (e) {
-                if (n === 2 || (e.status && ![502, 503, 504].includes(e.status))) {
+                if (n === 5 || (e.status && ![502, 503, 504].includes(e.status))) {
                   failures.push(p.path + " · " + e.message);
                   break;
-                } else await wait(800 * (n + 1));
+                } else await wait([1500, 4000, 8000, 15000, 25000][n]);
               }
             }
           progress({ done: ++done, total: products.length, path: p.path, t0 });
@@ -999,7 +1000,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           }
         }
       }
-      await Promise.all([feeder(), feeder(), ...Array.from({ length: 3 }, worker)]);
+      await Promise.all([feeder(), feeder(), ...Array.from({ length: 2 }, worker)]);
       await refresh();
       tell(
         (paused.current
