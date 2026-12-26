@@ -29,13 +29,25 @@ export default function Namer({ api, visible }) {
     [busy, setBusy] = useState(""),
     [note, setNote] = useState(""),
     [over, setOver] = useState(false),
+    [together, setTogether] = useState(false),
     folder = useRef(null),
-    zip = useRef(null);
+    zip = useRef(null),
+    pics = useRef(null);
 
-  async function add(input) {
-    setNote("");
+  // loose photos: each one is its own product, or all of them are one product when "together" is ticked
+  async function addPhotos(files) {
+    const list = files.filter((f) => /\.(png|jpe?g|jfif|webp)$/i.test(f.name));
+    const skipped = files.length - list.length;
+    if (!list.length) return setNote("Choose JPG, PNG or WEBP photos.");
+    if (skipped) setNote(skipped + " files were not JPG, PNG or WEBP photos and were left out.");
+    await add(together ? [] : list, together ? list : null);
+  }
+  async function add(input, joined = null) {
+    if (!joined) setNote("");
     try {
-      const found = await collect(await input);
+      const found = joined
+        ? [{ path: "Product " + (rows.length + 1), images: joined, ignored: [], error: "" }]
+        : await collect(await input);
       setRows((old) => [
         ...old,
         ...found.filter((p) => !old.some((o) => o.path === p.path)).map((p, i) => ({
@@ -145,9 +157,11 @@ export default function Namer({ api, visible }) {
         </div>
         <div className="namerBtns">
           <button onClick={() => folder.current?.click()}>Choose folders</button>
+          <button onClick={() => pics.current?.click()}>Choose photos</button>
           <button onClick={() => zip.current?.click()}>Choose ZIP</button>
         </div>
         <input hidden type="file" ref={folder} webkitdirectory="" multiple onChange={(e) => { add([...e.target.files]); e.target.value = ""; }} />
+        <input hidden type="file" ref={pics} accept="image/png,image/jpeg,image/webp,.jfif" multiple onChange={(e) => { addPhotos([...e.target.files]); e.target.value = ""; }} />
         <input hidden type="file" ref={zip} accept=".zip" multiple onChange={(e) => { add([...e.target.files]); e.target.value = ""; }} />
       </div>
 
@@ -157,6 +171,7 @@ export default function Namer({ api, visible }) {
             {STONES.map((s) => <option key={s} value={s}>{s || "Do not add a stone"}</option>)}
           </select>
         </label>
+        <label className="insCheck" title="Tick this when the photos you choose are all of one product"><input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} /> Chosen photos are one product</label>
         <label className="insCheck"><input type="checkbox" checked={weight} onChange={(e) => setWeight(e.target.checked)} /> Add a weight guess (3-4gm)</label>
         <button className="primary" onClick={analyse} disabled={!!busy || !rows.length}><Wand2 size={15} /> {busy.startsWith("Reading") ? busy : "Name the folders"}</button>
         <button onClick={download} disabled={!!busy || !kept.length}><Download size={15} /> {busy === "Making the ZIP…" ? busy : "Download ZIP (" + kept.length + ")"}</button>
