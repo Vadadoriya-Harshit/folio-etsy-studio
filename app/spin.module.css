@@ -1,0 +1,32 @@
+.maker { max-width: 1200px; margin: 0 auto; padding: 6px 0 24px; }
+.maker h1, .maker h2, .maker p { margin: 0; }
+.maker h1 { font-size: 25px; }
+.maker h2 { font-size: 17px; }
+.maker p, .maker small { color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+.maker p { font-size: 14px; }
+.maker [role=alert] { color: light-dark(#9f3018,#ffa690); }
+.maker button, .download { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 12px; min-height: 39px; }
+.maker button svg, .download svg { width: 17px; height: 17px; }
+.head, .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.maker > .head small { background: var(--soft); color: var(--green); padding: 6px 12px; border-radius: 99px; }
+.grid { display: grid; grid-template-columns: 1.25fr 1fr; align-items: start; gap: 16px; margin-top: 14px; }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.maker .drop { background: radial-gradient(ellipse,var(--soft),var(--paper)); border: 1px dashed var(--green); min-height: clamp(320px,54vh,560px); flex-direction: column; gap: 12px; color: var(--green); }
+.maker .drop svg { width: 58px; height: 58px; margin-bottom: 10px; }
+.drop strong { font-size: 20px; }
+.stage { width: min(100%, 55vh); aspect-ratio: 1; margin: auto; border-radius: 10px; border: 1px solid var(--line); }
+.bar { justify-content: center; font-size: 13px; }
+.bar input { min-width: 60px; flex: 1; padding: 0; accent-color: var(--green); }
+.strip { display: grid; grid-template-columns: repeat(auto-fill,minmax(56px,1fr)); gap: 6px; max-height: 168px; overflow: auto; padding: 3px; }
+.strip button { flex-direction: column; padding: 3px; font-size: 11px; }
+.strip img { width: 100%; aspect-ratio: 1; border-radius: 6px; }
+.strip [aria-pressed=true] { background: var(--soft); border-color: var(--green); }
+.panel label { border-top: 1px solid var(--line); padding-top: 12px; font-weight: 650; }
+.panel select { width: auto; padding: 8px; }
+.download { text-decoration: none; font-weight: bold; border-radius: 10px; color: var(--paper); background: var(--green); }
+@media(max-width:960px) {
+  .grid { grid-template-columns: minmax(0,1fr); }
+  .maker .drop { min-height: 230px; }
+  .panel { padding: 12px; }
+  .stage { width: min(100%,40vh); }
+}
