@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { fmt, SHOW_TIMERS } from "./rowtime";
+import { fmt, useTimers } from "./rowtime";
 
 // Centered "working" card: an animated ring and diamond (drawn here, no outside file), the message,
 // the seconds that have passed, and the folder progress when there is one.
@@ -38,6 +38,7 @@ export default function Working({ message, batch, since, action }) {
     const t = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(t);
   }, []);
+  const timers = useTimers();
   return (
     <div className="rlOverlay" role="status" aria-live="polite">
       <div className="rlCard">
@@ -45,7 +46,7 @@ export default function Working({ message, batch, since, action }) {
         <b className="rlMsg">{message}</b>
         {batch && <p className="rlSub">Folder {batch.current} of {batch.total} · {batch.folder}</p>}
         <progress className="rlBar" max={batch?.total || 1} value={batch ? batch.current - 1 : undefined} />
-        {SHOW_TIMERS && <span className="rlTime">{fmt(now - t0)}</span>}
+        {timers && <span className="rlTime">{fmt(now - t0)}</span>}
         {action && <button type="button" className="rlAct" onClick={action.run}>{action.label}</button>}
       </div>
     </div>

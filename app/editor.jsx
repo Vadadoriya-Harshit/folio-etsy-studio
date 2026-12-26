@@ -6,7 +6,7 @@ import { seo, fillTags, suggestTags, autofix, batchChecks } from "../lib/seo.js"
 import { scan } from "../lib/safety.js";
 import { fees } from "../lib/fees.js";
 import CategorySelect from "./category-select";
-import RowTime, { SHOW_TIMERS, isBusy } from "./rowtime";
+import RowTime, { useTimers, setTimers, rowTone, isBusy } from "./rowtime";
 import { optionSummary } from "../lib/option-summary.js";
 
 const photo = (k) => "/api/photo?key=" + k + "&thumb=1";
@@ -107,6 +107,7 @@ function Tags({ r, can, inline }) {
 const why = (r, working) => (working(r) || (r.state === "failed" && r.message) ? r.message : r.result.reasons[0] || r.message);
 export default function Editor({ rows, selected, select, inline, editable, busy, show, working, summary, options, ask, ai, Fields }) {
   const [cur, setCur] = useState(null);
+  const timers = useTimers();
   const stack = useRef([]);
   const [cost, setCost] = useState({});
   const [tab, setTab] = useState("listing");
@@ -168,6 +169,9 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
     <div className="editor" ref={top}>
       <div className="elist" role="group" aria-label="Products">
         <div className="efixall">
+          <label className="etimers" title="Show how long each product took">
+            <input type="checkbox" checked={timers} onChange={(e) => setTimers(e.target.checked)} /> Show timers
+          </label>
           <button disabled={busy || !weak.length} onClick={() => weak.forEach((x) => put(x, autofix(x.d)))}>
             <Sparkles /> Fix tags and titles ({weak.length})
           </button>
@@ -175,7 +179,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
         {rows.map((x) => {
           const sc = seo({ ...x.d, description: renderDescription(x.d) }, x.keys.length);
           return (
-            <div key={x._id} className="eitem" data-cur={x._id === r._id}>
+            <div key={x._id} className="eitem" data-cur={x._id === r._id} data-tone={rowTone(x)}>
               <input
                 type="checkbox"
                 aria-label={"Select " + x.d.name}
@@ -188,7 +192,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                   <b>{x.d.name}{x.videoName && <span title={"Video attached: " + x.videoName} aria-label="Video attached"> 🎬</span>}</b>
                   <small>
                     <i className={"dot " + (["waiting", "writing", "queued", "checking", "publishing"].includes(x.state) ? "spin" : x.result.group === "Ready" || x.state !== "draft" ? "ok" : "warn")} />
-                    {SHOW_TIMERS && isBusy(x) ? null : <span className="esum">{summary(x)}</span>}<RowTime r={x} />
+                    {timers && isBusy(x) ? null : <span className="esum">{summary(x)}</span>}<RowTime r={x} />
                   </small>
                 </span>
                 <span className={"escore " + sc.level.toLowerCase()}>{sc.score}</span>
@@ -202,7 +206,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
           <div>
             <h4>{r.d.name}</h4>
             <small className={"estate " + (r.result.group === "Ready" || r.state !== "draft" ? "ok" : "warn")}>
-              {SHOW_TIMERS && isBusy(r) ? null : summary(r)}<RowTime r={r} bar />
+              {timers && isBusy(r) ? null : summary(r)}<RowTime r={r} bar />
               {why(r, working) ? " · " + why(r, working) : ""}
             </small>
           </div>

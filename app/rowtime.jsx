@@ -1,9 +1,39 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 const BUSY = ["waiting", "writing", "queued", "checking", "publishing"];
 // Timers are shown only when NEXT_PUBLIC_SHOW_TIMERS=true was set when the app was built (default: hidden).
-export const SHOW_TIMERS = process.env.NEXT_PUBLIC_SHOW_TIMERS === "true";
+const ENV_ON = process.env.NEXT_PUBLIC_SHOW_TIMERS === "true";
+// A switch in the product list turns timers on and off (remembered in this browser). Hidden by default.
+let timersOn = ENV_ON;
+let loaded = false;
+const listeners = new Set();
+const load = () => {
+  if (loaded || typeof window === "undefined") return;
+  loaded = true;
+  try {
+    const v = localStorage.getItem("folio.timers");
+    if (v === "1" || v === "0") timersOn = v === "1";
+  } catch {}
+};
+export const setTimers = (v) => {
+  timersOn = !!v;
+  try {
+    localStorage.setItem("folio.timers", v ? "1" : "0");
+  } catch {}
+  listeners.forEach((f) => f());
+};
+export const useTimers = () =>
+  useSyncExternalStore(
+    (f) => (listeners.add(f), () => listeners.delete(f)),
+    () => (load(), timersOn),
+    () => ENV_ON,
+  );
+// kept for older imports: the build-time default
+export const SHOW_TIMERS = ENV_ON;
+// row colour: blue = working, green = ready, amber = needs review, red = failed, grey = published
+export const rowTone = (r) =>
+  BUSY.includes(r.state) ? "work" : r.state === "failed" ? "bad" : ["published", "simulated"].includes(r.state) ? "done" : r.state === "draft" && r.result?.group !== "Ready" ? "review" : "ready";
 export const isBusy = (r) => BUSY.includes(r.state);
 export const fmt = (ms) => {
   const s = Math.max(0, ms) / 1000;
@@ -11,7 +41,8 @@ export const fmt = (ms) => {
 };
 // A running second counter while a product is being worked on, and the time it took once it is done.
 export default function RowTime({ r, bar = false }) {
-  const busy = isBusy(r) && SHOW_TIMERS;
+  const show = useTimers();
+  const busy = isBusy(r) && show;
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (!busy) return;
@@ -29,7 +60,7 @@ export default function RowTime({ r, bar = false }) {
       </span>
     );
   }
-  if (!SHOW_TIMERS || !r.aiMs) return null;
+  if (!show || !r.aiMs) return null;
   const parts = [r.importMs && "photos " + fmt(r.importMs), r.waitMs > 3000 && "queue " + fmt(r.waitMs)].filter(Boolean).join(" · ");
   return (
     <span className="rowTime done" title="photos = reading and saving the photos on the server, queue = waiting for a free AI worker, AI = Gemini writing time">
