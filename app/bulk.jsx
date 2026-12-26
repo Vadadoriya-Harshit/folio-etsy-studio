@@ -619,6 +619,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     [error, fail] = useState(""),
     [busy, wait] = useState(false),
     [upload, progress] = useState(null),
+    [lost, setLost] = useState([]),
     [previewOnly, previewMode] = useState(false),
     [localProducts, localPreview] = useState([]),
     [q, query] = useState(""),
@@ -896,7 +897,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     library(templates);
     tell("Settings saved");
   }
-  async function receive(input) {
+  async function receive(input, again = null) {
     if (upload || busy || loading) return;
     const t0 = Date.now();
     progress({ done: 0, total: 0, t0 });
@@ -904,11 +905,13 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     fail("");
     tell("");
     let failures = [],
+      lostNow = [],
       done = 0,
       skipped = 0,
       invalid = 0;
     try {
-      const products = await collect(await input);
+      setLost([]);
+      const products = again || (await collect(await input));
       if (previewOnly) {
         localPreview(products);
         return;
@@ -975,7 +978,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             continue;
           }
           const { p, body } = job;
-          if (!body) failures.push(p.path + " · could not read the photos");
+          if (!body) (failures.push(p.path + " · could not read the photos"), lostNow.push({ p, why: "could not read the photos" }));
           else
             // 502/503/504 mean the server is restarting or busy: wait longer each time (about a minute in all)
             for (let n = 0; n < 6; n++) {
@@ -987,6 +990,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               } catch (e) {
                 if (n === 5 || (e.status && ![502, 503, 504].includes(e.status))) {
                   failures.push(p.path + " · " + e.message);
+                  lostNow.push({ p, why: e.message });
                   break;
                 } else await wait([1500, 4000, 8000, 15000, 25000][n]);
               }
@@ -1001,6 +1005,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         }
       }
       await Promise.all([feeder(), feeder(), ...Array.from({ length: 2 }, worker)]);
+      setLost(lostNow);
       await refresh();
       tell(
         (paused.current
@@ -1277,6 +1282,16 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           </button>
         </div>
       </div>
+      {lost.length > 0 && !upload && (
+        <div className="blost" role="alert">
+          <div>
+            <b>{lost.length} folder{lost.length > 1 ? "s" : ""} did not upload</b>
+            <small>Nothing was lost: the photos are still on your computer. {lost.slice(0, 6).map((x) => x.p.path.split("/").pop()).join(", ")}{lost.length > 6 ? " and " + (lost.length - 6) + " more" : ""}</small>
+          </div>
+          <button className="primary" disabled={disabled} onClick={() => receive(null, lost.map((x) => x.p))}>Retry these {lost.length}</button>
+          <button onClick={() => setLost([])}>Dismiss</button>
+        </div>
+      )}
       <input
         hidden
         type="file"
