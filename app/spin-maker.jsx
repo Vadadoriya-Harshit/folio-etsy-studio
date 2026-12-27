@@ -5,10 +5,11 @@ import { Rotate3D, ArrowLeft, ArrowRight, Pause, Play, Download, Plus, Trash2, A
 import s from "./spin.module.css";
 
 import { createPainter } from "../lib/catalog-render";
+import {inspectRing,ringFit} from "../lib/ring-fit";
 import { fit } from "../lib/catalog-media";
 
 const limit=72;
-const defaults={ style:"pearl", cinematic:true, travel:70, focus:20, white:239, zoom:100, x:0, y:0, clean:false, start:0, end:100, elevation:12 };
+const defaults={headSize:100,bandSize:100, style:"pearl", cinematic:true, travel:70, focus:20, white:239, zoom:100, x:0, y:0, clean:false, start:0, end:100, elevation:12 };
 
 async function encode(frames, seconds, mode, settings, signal, progress) {
   const { Output, BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, canEncodeVideo } = await import("mediabunny");
@@ -57,7 +58,8 @@ export default function SpinMaker({ visible }) {
   const count = frames.length;
   const special = frames[0]?.kind;
   const mode = special || (count===1 ? "detail" : choice);
-  const spatial=mode==="model" || mode==="hull";
+  const match=ringFit(frames);
+  const spatial=mode==="cluster" || mode==="model" || mode==="hull";
   const [building,buildingState]=useState(false);
   function resetPlayer() {
     phase.current = 0;
@@ -125,6 +127,7 @@ export default function SpinMaker({ visible }) {
     resetPlayer();
     save(null);
     setReady(false);
+    if(choice==="cluster" && !ringFit(next))choose("original");
     if(next.length<8 && choice==="hull")choose("original");
     if(!next.length){choose("original");configure(defaults);}
     if(next.length>1){
@@ -165,14 +168,24 @@ export default function SpinMaker({ visible }) {
         try {
           if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 20 * 1024 ** 2) throw Error();
           const bitmap=await createImageBitmap(file);
-          try { fit(canvas.getContext("2d"),bitmap); } finally {bitmap.close();}
-          accepted.push({file,id:++serial.current,src:canvas.toDataURL("image/png")});
+          let measurement;
+          try {
+            const probe=document.createElement("canvas");
+            probe.width=320;
+            probe.height=Math.min(640,Math.max(1,Math.round(320*bitmap.height/bitmap.width)));
+            const ctx=probe.getContext("2d");
+            ctx.drawImage(bitmap,0,0,320,probe.height);
+            measurement=inspectRing(ctx.getImageData(0,0,320,probe.height).data,320,probe.height);
+            fit(canvas.getContext("2d"),bitmap);
+          } finally { bitmap.close(); }
+          accepted.push({measurement,file,id:++serial.current,src:canvas.toDataURL("image/png")});
         } catch {
           rejected.push(file.name);
         }
       }
       if (controller.signal.aborted) return;
       if (accepted.length) {
+        if(count+accepted.length<8 && ringFit([...frames,...accepted]))choose("cluster");
         if (count < 8 && accepted.length + count >= 8 && !rejected.length) choose("hull");
         update([...frames, ...accepted]);
       }
@@ -225,7 +238,7 @@ export default function SpinMaker({ visible }) {
         {!count && <>
           <p>Keep your phone steady and rotate the product once on a plain background. Upload a clip up to 60 seconds and 250 MB.</p>
           <p>Already have a 3D model? Use a self-contained GLB up to 40 MB. For photo reconstruction, capture 8–72 evenly spaced views around a full circle. Use a fixed level camera, white background and centred product. Number files in rotation order.</p>
-          <small>One photo creates a close-up video. A full rotation needs all sides of the actual product.</small>
+          <small>For a rectangular coloured cluster ring, try a straight face photo and a side photo showing the entire band. One photo creates a close-up video. A full rotation needs all sides of the actual product.</small>
         </>}
         {count>0 && <>
           {mode==="detail" && <p>Gentle close-up of your photo. Add views of the other sides or use a full-turn clip for a 360° spin.</p>}
@@ -243,6 +256,11 @@ export default function SpinMaker({ visible }) {
               <label className={s.bar}>Camera travel<input type="range" disabled={!!busy} value={settings.travel} onChange={e=>adjust({travel:+e.target.value})}/>{settings.travel}%</label>
               <label className={s.bar}>Focus height<input type="range" disabled={!!busy} min="-40" max="40" value={settings.focus} onChange={e=>adjust({focus:+e.target.value})}/>{settings.focus}%</label>
             </>}
+          </>}
+          {mode==="cluster" && match && <>
+            <small>Estimated cluster ring · Face photo {match.front.index+1}, profile photo {match.side.index+1}. Uses a rectangular centre with paired side clusters. Compare the setting and unseen surfaces with your item before listing.</small>
+            <label className={s.bar}>Setting scale<input type="range" min="85" max="110" disabled={!!busy} value={settings.headSize} onChange={e=>adjust({headSize:+e.target.value})}/>{settings.headSize}%</label>
+            <label className={s.bar}>Band thickness<input type="range" min="70" max="130" disabled={!!busy} value={settings.bandSize} onChange={e=>adjust({bandSize:+e.target.value})}/>{settings.bandSize}%</label>
           </>}
           {mode==="hull" && <>
             <small>Estimated 3D surface from your photos. Inspect the setting and openings before export. If the shape is wrong, switch Motion to original views.</small>
@@ -264,10 +282,11 @@ export default function SpinMaker({ visible }) {
         </>}
         {count > 1 && <>
           <label className={s.head}>Motion<select value={choice} disabled={!!busy} onChange={e=>{resetPlayer();select(0);choose(e.target.value);warn("");save(null);}}>
+            {match && <option value="cluster">Cluster ring · estimated 3D</option>}
             <option value="hull" disabled={count<8}>3D from photos (8+)</option>
             <option value="original">Original views</option><option value="sweep">Forward and back</option>
           </select></label>
-          <small>For 3D use 8+ equally spaced, centred views, without repeating the first photo. For partial coverage use forward and back.</small>
+          {mode!=="cluster" && <small>For full reconstruction use 8+ equally spaced, centred views, without repeating the first photo. For partial coverage use forward and back.</small>}
           <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { seek(mode==="sweep"?Math.acos(1-2*i/(count-1))/(2*Math.PI):i/count); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
           <div className={s.bar}>
             <button aria-label="Move earlier" disabled={!!busy || !index} onClick={() => move(index-1)}><ArrowLeft/></button>
