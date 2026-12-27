@@ -76,13 +76,14 @@ function enterPreview(initial) {
   preview = createPreviewSession(initial);
   return preview.list();
 }
-async function api(action, body, job) {
+async function api(action, body, job, signal) {
   if (preview) return preview.call(action, body);
   let r = await fetch(
     "/api/" + action,
     body
       ? {
           method: "POST",
+          signal,
           headers: {
             "x-folio": "1",
             "x-seller": sellerId,
@@ -661,7 +662,7 @@ export default function Page() {
         {!data.preview && !data.shop.id && view==="insights" && <section><DashSkeleton /></section>}
         {!data.preview && data.shop.id && <div hidden={view!=="insights"}><Insights key={data.shop.id} api={api} visible={view==="insights"} go={setView} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="trending"}><Trends key={data.shop.id} api={api} visible={view==="trending"} /></div>}
-        {!data.preview && <SpinMaker key={data.seller.id} visible={view==="spin"} />}
+        {!data.preview && <SpinMaker key={data.seller.id} visible={view==="spin"} analyze={data.ai || data.config?.gemini ? (form,signal)=>api("spin-guide",form,null,signal) : null} />}
         {!data.preview && <div hidden={view!=="namer"}><Namer api={api} visible={view==="namer"} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="orders"}><Orders key={data.shop.id} api={api} visible={view==="orders"} /></div>}
         {!data.preview && <div hidden={view!=="help"}><Help /></div>}
