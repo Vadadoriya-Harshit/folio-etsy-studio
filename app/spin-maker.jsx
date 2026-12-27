@@ -34,8 +34,9 @@ const defaults = {
   category: "pendant",
   face: 0,
   rear: 0,
-  thickness: 10,
-  relief: 60,
+  backMode: "mirror",
+  thickness: 12,
+  relief: 65,
   bend: 45,
   tolerance: 24,
   edgeColor: "#e8ce96",
@@ -949,6 +950,15 @@ export default function SpinMaker({ visible }) {
                           </select>
                         </label>
                       </>
+                    )}
+                    {!settings.rear && (
+                      <label className={s.fieldRow}>
+                        <span>Back surface</span>
+                        <select disabled={!!busy} value={settings.backMode || "mirror"} onChange={e => adjust({ backMode: e.target.value })}>
+                          <option value="mirror">Mirror front photo</option>
+                          <option value="metal">Plain metal</option>
+                        </select>
+                      </label>
                     )}
                     <label className={s.sliderRow}>
                       <span>Depth</span>
