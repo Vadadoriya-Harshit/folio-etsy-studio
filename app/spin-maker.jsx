@@ -43,7 +43,7 @@ async function encode(frames, seconds, mode, settings, signal, progress) {
   return { blob: new Blob([target.buffer], { type: "video/" + ext }), ext };
 }
 
-export default function SpinMaker({ visible }) {
+export default function SpinMaker({ visible, analyze }) {
   const [frames, setFrames] = useState([]);
   const [index, select] = useState(0);
   const [playing, play] = useState(false);
@@ -52,6 +52,7 @@ export default function SpinMaker({ visible }) {
   const [error, warn] = useState("");
   const [result, save] = useState(null);
   const input = useRef(null), job = useRef(null), serial = useRef(0);
+  const [backup,remember]=useState(null);
   const [choice, choose] = useState("jewellery");
   const [settings, configure] = useState(defaults);
   const [cursor, setCursor] = useState(0);
@@ -76,6 +77,47 @@ export default function SpinMaker({ visible }) {
     warn("");
     play(false);
     configure({...settings,...patch});
+  }
+  async function assist(){
+    if(!analyze || job.current || special || !count)return;
+    const frame=frames[index], controller=job.current=new AbortController();
+    status("Gemini is tracing photo "+(index+1)+"…");
+    warn("");
+    play(false);
+    try{
+      const image=await createImageBitmap(frame.file);
+      const canvas=document.createElement("canvas");
+      try{
+        const scale=Math.min(1,768/Math.max(image.width,image.height));
+        canvas.width=Math.max(1,Math.round(image.width*scale));
+        canvas.height=Math.max(1,Math.round(image.height*scale));
+        const ctx=canvas.getContext("2d");
+        ctx.fillStyle="#fff";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      }finally{image.close();}
+      const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.88));
+      if(!jpeg)throw Error("Could not read this photo.");
+      controller.signal.throwIfAborted();
+      const form=new FormData();
+      form.append("image",jpeg,"product.jpg");
+      const guide=await analyze(form,controller.signal);
+      controller.signal.throwIfAborted();
+      remember({settings,choice});
+      const tone={yellow:"#edc47c",white:"#dadde1",rose:"#e4ab93"};
+      resetPlayer();
+      choose("jewellery");
+      adjust({guide:{id:frame.id,contours:guide.contours},face:frame.id,rear:0,
+        category:guide.category,thickness:guide.depth,edgeColor:tone[guide.tone]||settings.edgeColor});
+    }catch(e){
+      if(!controller.signal.aborted)warn(e.message||"Analysis failed. Your local settings are unchanged.");
+    }finally{job.current=null;status("");}
+  }
+  function restore(){
+    resetPlayer();
+    choose(backup.choice);
+    adjust({...backup.settings,guide:null});
+    remember(null);
   }
   function changeMode(value){
     resetPlayer();
@@ -147,6 +189,7 @@ export default function SpinMaker({ visible }) {
   },[visible,playing,ready,seconds]);
 
   function update(next,at=0){
+    if(!next.length)remember(null);
     warn("");
     resetPlayer();
     save(null);
@@ -180,6 +223,7 @@ export default function SpinMaker({ visible }) {
   }
   async function add(files) {
     if (!files.length || job.current) return;
+    if(backup)return warn("Restore local 3D before changing the photo set.");
     if(Array.from(files).some(f=>f.type?.startsWith("video/") || /\.(mp4|mov|webm)$/i.test(f.name)))
       return warn("Use jewellery photos or a GLB model to create a 3D spin.");
     const media=Array.from(files).filter(f=>/\.glb$/i.test(f.name));
@@ -271,7 +315,7 @@ export default function SpinMaker({ visible }) {
   if (!visible) return null;
   return <article className={s.maker} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); add(e.dataTransfer.files); }}>
     <input hidden ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,.glb" onChange={e => { add(e.target.files); e.target.value = ""; }} />
-    <div className={s.head}><h1>3D 360° video</h1><small>Local processing · No AI</small></div>
+    <div className={s.head}><h1>3D 360° video</h1><small>{settings.guide?"Gemini-assisted fit":"Local 3D"} · Browser render</small></div>
     <div className={s.grid}>
       <div className={s.viewer}>
       <div className={s.panel}>
@@ -314,14 +358,23 @@ export default function SpinMaker({ visible }) {
       </div>
       <div className={s.panel}>
         <div className={s.head}><h2>{!count?"Create a 360° spin":special?"Your 3D model":"Jewellery studio"}</h2>
-          {!special && <button disabled={!!busy || count===limit} onClick={()=>input.current.click()}><Plus/>{count?"Add photos":"Choose media"}</button>}</div>
+          {!special && <button disabled={!!busy || count===limit || !!backup} onClick={()=>input.current.click()}><Plus/>{count?"Add photos":"Choose media"}</button>}</div>
         {!count && <>
           <p>For rings, earrings, bracelets, necklaces and pendants, start with a clear front view. Add a matching reverse view for back detail. Name files front, back and side for automatic selection.</p>
           <p>Already have a 3D model? Use a self-contained GLB up to 40 MB. For photo reconstruction, capture 8–72 evenly spaced views around a full circle. Use a fixed level camera, white background and centred product. Number files in rotation order.</p>
           <small>For a rectangular coloured cluster ring, try a straight face photo and a side photo showing the entire band. Single-photo 3D views have estimated depth and a plain reverse.</small>
         </>}
         {count>0 && <>
-          {!special && (match || count>=8) && <>
+          {!special && <>
+            {backup ? <>
+              <small>Gemini-assisted outline · Photo {frames.findIndex(f=>f.id===settings.guide.id)+1}. Check the edges, holes and estimated depth before export.</small>
+              <button disabled={!!busy} onClick={restore}>Restore local 3D</button>
+            </> : analyze ? <>
+              <button disabled={!!busy} onClick={assist}>Fit photo {index+1} with Gemini</button>
+              <small>Sends this resized photo to Gemini for outline and depth suggestions. Video frames are rendered locally. Choose a full view with openings visible.</small>
+            </> : <small>Optional Gemini fitting is off. Set GEMINI_API_KEY on the server to enable it.</small>}
+          </>}
+          {!special && !backup && (match || count>=8) && <>
             <label className={s.head}>3D model<select value={choice} disabled={!!busy} onChange={e=>changeMode(e.target.value)}>
               <option value="jewellery">Jewellery · estimated 3D</option>
               {match && <option value="cluster">Cluster ring · estimated 3D</option>}
@@ -334,7 +387,7 @@ export default function SpinMaker({ visible }) {
             </select></label>
             <small>{profiles[settings.category].tip} Check the suggested category and depth. Hidden surfaces are estimated.</small>
             {count>1 && <>
-              <label className={s.head}>Front photo<select disabled={!!busy} value={settings.face} onChange={e=>adjust({face:+e.target.value,rear:settings.rear===+e.target.value?0:settings.rear})}>
+              <label className={s.head}>Front photo<select disabled={!!busy || !!backup} value={settings.face} onChange={e=>adjust({face:+e.target.value,rear:settings.rear===+e.target.value?0:settings.rear})}>
                 {frames.map((f,i)=><option key={f.id} value={f.id}>{i+1} · {f.file.name.slice(0,18)}</option>)}
               </select></label>
               <label className={s.head}>Back photo<select disabled={!!busy} value={settings.rear} onChange={e=>adjust({rear:+e.target.value})}>
@@ -346,7 +399,7 @@ export default function SpinMaker({ visible }) {
             <label className={s.bar}>Depth<input type="range" min="2" max="35" disabled={!!busy} value={settings.thickness} onChange={e=>adjust({thickness:+e.target.value})}/>{settings.thickness}%</label>
             {["necklace","bracelet","earrings"].includes(settings.category) && <label className={s.bar}>Curve<input type="range" min="0" max="100" disabled={!!busy} value={settings.bend} onChange={e=>adjust({bend:+e.target.value})}/>{settings.bend}%</label>}
             <label className={s.head}>Edge colour<input type="color" disabled={!!busy} value={settings.edgeColor} onChange={e=>adjust({edgeColor:e.target.value})}/></label>
-            <label className={s.bar}>Background tolerance<input type="range" min="6" max="100" disabled={!!busy} value={settings.tolerance} onChange={e=>adjust({tolerance:+e.target.value})}/>{settings.tolerance}</label>
+            {(!backup || !!settings.rear) && <label className={s.bar}>Background tolerance<input type="range" min="6" max="100" disabled={!!busy} value={settings.tolerance} onChange={e=>adjust({tolerance:+e.target.value})}/>{settings.tolerance}</label>}
           </>}
             <label className={s.head}>Camera path<select disabled={!!busy} value={settings.cinematic?"cinematic":"steady"} onChange={e=>adjust({cinematic:e.target.value==="cinematic"})}>
               <option value="cinematic">Cinematic orbit</option>
@@ -376,8 +429,8 @@ export default function SpinMaker({ visible }) {
 
           </details>
         </>}
-        {count > 1 && <>
-          <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { if(mode!=="hull"){select(i);return;} seek(i/count); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
+        {count > 1 && !backup && <>
+          <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} disabled={!!busy} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { if(mode!=="hull"){select(i);return;} seek(i/count); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
           <div className={s.bar}>
             <button aria-label="Move earlier" disabled={!!busy || !index} onClick={() => move(index-1)}><ArrowLeft/></button>
             <button aria-label="Move later" disabled={!!busy || index===count-1} onClick={() => move(index+1)}><ArrowRight/></button>
