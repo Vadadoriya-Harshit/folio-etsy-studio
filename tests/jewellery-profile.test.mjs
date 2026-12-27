@@ -48,3 +48,48 @@ test("recovers a gold hoop against a shaded studio background without filling th
   assert.equal(hoop.mask[5080],1);
   assert.equal(hoop.mask[0],0);
 });
+
+test("stray pieces above the item do not become geometry or enlarge the camera bounds",()=>{
+  for(const alpha of [true,false]){
+    const product=(x,y)=>Math.hypot(x-50,y-72)<19;
+    const specks=(x,y)=>[8,18,28,38].some(row=>Math.abs(y-row)<2 && Math.abs(x-50)<6);
+    const clean=shape(product,alpha);
+    const noisy=shape((x,y)=>product(x,y)||specks(x,y),alpha);
+    assert.deepEqual(noisy,clean);
+  }
+});
+test("matching earrings survive stray highlights without filling either opening",()=>{
+  const item=shape((x,y)=>[25,75].some(cx=>Math.abs(Math.hypot(x-cx,y-60)-16)<3) ||
+    (x>40 && x<49 && y>6 && y<13));
+  assert.equal(item.category,"earrings");
+  assert.equal(item.mask[1044],0);
+  for(const cx of [25,75]){
+    assert.equal(item.mask[6000+cx],0);
+    assert.equal(item.mask[6000+cx+16],1);
+  }
+});
+test("a one-pixel light streak does not break an opaque band in two",()=>{
+  const item=shape((x,y)=>x>12 && x<88 && y>45 && y<55 && x!==50);
+  assert.equal(item.mask[5050],1);
+  assert.equal(item.width,75);
+});
+
+test("reject an ambiguous broken chain rather than rendering an isolated bead",()=>{
+  assert.throws(()=>shape((x,y)=>[15,32,49,66,83].some(cx=>Math.hypot(x-cx,y-50)<6),true),/outline/);
+});
+
+test("all five profile outlines and camera bounds ignore detached background patches",()=>{
+  const items={
+    ring:(x,y)=>Math.abs(Math.hypot(x-50,y-60)-24)<4,
+    earrings:(x,y)=>[26,74].some(cx=>Math.hypot(x-cx,y-60)<13),
+    pendant:(x,y)=>Math.hypot(x-50,y-60)<22,
+    necklace:(x,y)=>Math.abs(Math.hypot((x-50)/18,(y-58)/32)-1)<.08,
+    bracelet:(x,y)=>Math.abs(Math.hypot((x-50)/35,(y-60)/20)-1)<.12
+  };
+  for(const [name,item] of Object.entries(items)){
+    const clean=shape(item);
+    assert.equal(clean.category,name);
+    const dirty=shape((x,y)=>item(x,y)||(x>=30&&x<41&&y>=6&&y<9));
+    assert.deepEqual(dirty,clean);
+  }
+});
