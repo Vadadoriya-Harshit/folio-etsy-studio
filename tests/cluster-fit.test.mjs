@@ -31,3 +31,13 @@ test("does not fit the preset without both a face and a band profile",()=>{
   assert.equal(ringFit([view("front"),view("front")]),null);
   assert.equal(ringFit([view("side"),{}]),null);
 });
+
+test("estimated mode uses a centred face and upgrades to measured band when a side is added",()=>{
+  const front=view("front");
+  const estimate=ringFit([front],true);
+  assert.equal(estimate.side,undefined);
+  assert.ok(estimate.width>0 && estimate.shank>0);
+  assert.equal(ringFit([front,view("side")],true).side.index,1);
+  assert.equal(ringFit([{measurement:{...front.measurement,score:.55}}],true),null);
+  assert.equal(ringFit([view("hand")],true),null);
+});
