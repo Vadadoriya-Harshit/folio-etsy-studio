@@ -43,7 +43,7 @@ async function encode(frames, seconds, mode, settings, signal, progress) {
   return { blob: new Blob([target.buffer], { type: "video/" + ext }), ext };
 }
 
-export default function SpinMaker({ visible, analyze }) {
+export default function SpinMaker({ visible }) {
   const [frames, setFrames] = useState([]);
   const [index, select] = useState(0);
   const [playing, play] = useState(false);
@@ -52,7 +52,6 @@ export default function SpinMaker({ visible, analyze }) {
   const [error, warn] = useState("");
   const [result, save] = useState(null);
   const input = useRef(null), job = useRef(null), serial = useRef(0);
-  const [fitNote,note]=useState("");
   const [choice, choose] = useState("jewellery");
   const [settings, configure] = useState(defaults);
   const [cursor, setCursor] = useState(0);
@@ -77,28 +76,6 @@ export default function SpinMaker({ visible, analyze }) {
     warn("");
     play(false);
     configure({...settings,...patch});
-  }
-  async function measure(views,signal){
-    const form=new FormData();
-    for(const frame of views){
-      signal.throwIfAborted();
-      const image=await createImageBitmap(frame.file);
-      const canvas=document.createElement("canvas");
-      try{
-        const scale=Math.min(1,768/Math.max(image.width,image.height));
-        canvas.width=Math.max(1,Math.round(image.width*scale));
-        canvas.height=Math.max(1,Math.round(image.height*scale));
-        const ctx=canvas.getContext("2d");
-        ctx.fillStyle="#fff";
-        ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.drawImage(image,0,0,canvas.width,canvas.height);
-      }finally{image.close();}
-      const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.86));
-      if(!jpeg)throw Error("photo");
-      form.append("image",jpeg,"product.jpg");
-    }
-    signal.throwIfAborted();
-    return analyze(form,AbortSignal.any([signal,AbortSignal.timeout(22000)]));
   }
   function changeMode(value){
     resetPlayer();
@@ -128,11 +105,6 @@ export default function SpinMaker({ visible, analyze }) {
       if(painter.current===view) setReady(true);
     }).catch(e=>{
       if(painter.current!==view) return;
-      if(settings.guide && mode==="jewellery" && e.message==="outline"){
-        note("The suggested outline did not fit. Using local edge detection.");
-        configure(previous=>({...previous,guide:null}));
-        return;
-      }
       if(/webgl|context lost/i.test(e.message)) warn("WebGL 2 is unavailable. Enable browser graphics acceleration and restart your browser.");
       else if(e.message==="outline") warn("Could not separate the product from the background. Choose a clearer front photo or adjust background tolerance.");
       else if(e.message==="rear-outline") warn("Could not separate the back photo. Select Plain metal under Back photo or use a clearer reverse view.");
@@ -175,11 +147,6 @@ export default function SpinMaker({ visible, analyze }) {
   },[visible,playing,ready,seconds]);
 
   function update(next,at=0){
-    if(!next.length)note("");
-    else if(next.length<frames.length && settings.guide?.sources.some(id=>!next.some(f=>f.id===id))){
-      configure(prev=>({...prev,guide:null,edgeColor:defaults.edgeColor}));
-      note("Source changed. Check the fit and depth.");
-    }
     warn("");
     resetPlayer();
     save(null);
@@ -274,33 +241,9 @@ export default function SpinMaker({ visible, analyze }) {
         const local=suggest(combined);
         const face=fit ? combined[fit.front.index] :
           combined.find(f=>f.id===local?.face) || combined[0];
-        const reference=(fit?.side && combined[fit.side.index]) ||
-          combined.find(f=>f!==face && (f.measurement?.kind==="side" || /side|profile|back|rear/i.test(f.file.name))) ||
-          combined.find(f=>f!==face && f.outline);
-        const views=reference?[face,reference]:[face];
-        const next={...settings,...local,face:face.id,rear:local?.rear===face.id?0:local?.rear||0,
-          guide:null,edgeColor:defaults.edgeColor};
-        let message="";
-        if(analyze && !fullTurn){
-          status("Measuring the shape and fitting the 3D model…");
-          try{
-            const previous=settings.guide;
-            const same=previous?.sources.length===views.length && views.every((v,i)=>v.id===previous.sources[i]);
-            const guide=same?previous:await measure(views,controller.signal);
-            if(fit && guide.category!=="ring")throw Error("category");
-            next.guide={...guide,id:face.id,sources:views.map(f=>f.id)};
-            next.category=guide.category;
-            next.thickness=guide.depth;
-            next.edgeColor=({yellow:"#ffce93",white:"#dadde1",rose:"#e4ab93"})[guide.tone]||defaults.edgeColor;
-          }catch{
-            message="Photo analysis unavailable. Using local measurements.";
-          }
-        }
-        if(controller.signal.aborted)return;
         update(combined);
-        configure(next);
+        configure({...settings,...local,face:face.id,rear:local?.rear===face.id?0:local?.rear||0});
         choose(nextMode);
-        note(message);
       }
       if (rejected.length) warn("Skipped " + rejected.length + " unreadable or unsupported file(s) including " + rejected[0] + ". Use JPG, PNG or WebP up to 20 MB each.");
     } finally {
@@ -328,7 +271,7 @@ export default function SpinMaker({ visible, analyze }) {
   if (!visible) return null;
   return <article className={s.maker} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); add(e.dataTransfer.files); }}>
     <input hidden ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,.glb" onChange={e => { add(e.target.files); e.target.value = ""; }} />
-    <div className={s.head}><h1>3D 360° video</h1><small>{settings.guide?"Gemini-assisted fit":"Local 3D"} · Browser render</small></div>
+    <div className={s.head}><h1>3D 360° video</h1><small>On-device 3D · Photos stay in your browser</small></div>
     <div className={s.grid}>
       <div className={s.viewer}>
       <div className={s.panel}>
@@ -355,7 +298,6 @@ export default function SpinMaker({ visible, analyze }) {
           <Rotate3D size={58}/><strong>Drop your product media</strong>
           <span>Choose jewellery photos or a GLB model</span>
           <small>GLB · JPG · PNG · WebP</small>
-          {analyze && <small>Up to two resized photos are sent to Gemini for automatic fitting. Video renders on this device.</small>}
         </button>}
       </div>
       <div className={s.exportRow}>
@@ -379,12 +321,10 @@ export default function SpinMaker({ visible, analyze }) {
           <small>For a rectangular coloured cluster ring, try a straight face photo and a side photo showing the entire band. Single-photo 3D views have estimated depth and a plain reverse.</small>
         </>}
         {count>0 && <>
-          {fitNote && <small role="status">{fitNote}</small>}
-          {settings.guide && <small>Photo {frames.findIndex(f=>f.id===settings.guide.id)+1} · Estimated dimensions. Check the fit before exporting.</small>}
           {!special && (match || count>=8) && <>
             <label className={s.head}>3D model<select value={choice} disabled={!!busy} onChange={e=>changeMode(e.target.value)}>
               <option value="jewellery">Jewellery · estimated 3D</option>
-              {match && <option value="cluster">Cluster ring · estimated 3D</option>}
+              {match && <option value="cluster">Photo-fitted ring · estimated 3D</option>}
               {count>=8 && <option value="hull">3D from a full turn</option>}
             </select></label>
           </>}
@@ -394,7 +334,7 @@ export default function SpinMaker({ visible, analyze }) {
             </select></label>
             <small>{profiles[settings.category].tip} Check the suggested category and depth. Hidden surfaces are estimated.</small>
             {count>1 && <>
-              <label className={s.head}>Front photo<select disabled={!!busy} value={settings.face} onChange={e=>adjust({guide:null,face:+e.target.value,rear:settings.rear===+e.target.value?0:settings.rear})}>
+              <label className={s.head}>Front photo<select disabled={!!busy} value={settings.face} onChange={e=>adjust({face:+e.target.value,rear:settings.rear===+e.target.value?0:settings.rear})}>
                 {frames.map((f,i)=><option key={f.id} value={f.id}>{i+1} · {f.file.name.slice(0,18)}</option>)}
               </select></label>
               <label className={s.head}>Back photo<select disabled={!!busy} value={settings.rear} onChange={e=>adjust({rear:+e.target.value})}>
@@ -406,7 +346,7 @@ export default function SpinMaker({ visible, analyze }) {
             <label className={s.bar}>Depth<input type="range" min="2" max="35" disabled={!!busy} value={settings.thickness} onChange={e=>adjust({thickness:+e.target.value})}/>{settings.thickness}%</label>
             {["necklace","bracelet","earrings"].includes(settings.category) && <label className={s.bar}>Curve<input type="range" min="0" max="100" disabled={!!busy} value={settings.bend} onChange={e=>adjust({bend:+e.target.value})}/>{settings.bend}%</label>}
             <label className={s.head}>Edge colour<input type="color" disabled={!!busy} value={settings.edgeColor} onChange={e=>adjust({edgeColor:e.target.value})}/></label>
-            {(!settings.guide || !!settings.rear) && <label className={s.bar}>Background tolerance<input type="range" min="6" max="100" disabled={!!busy} value={settings.tolerance} onChange={e=>adjust({tolerance:+e.target.value})}/>{settings.tolerance}</label>}
+            <label className={s.bar}>Background tolerance<input type="range" min="6" max="100" disabled={!!busy} value={settings.tolerance} onChange={e=>adjust({tolerance:+e.target.value})}/>{settings.tolerance}</label>
           </>}
             <label className={s.head}>Camera path<select disabled={!!busy} value={settings.cinematic?"cinematic":"steady"} onChange={e=>adjust({cinematic:e.target.value==="cinematic"})}>
               <option value="cinematic">Cinematic orbit</option>
@@ -417,7 +357,7 @@ export default function SpinMaker({ visible, analyze }) {
               <label className={s.bar}>Focus height<input type="range" disabled={!!busy} min="-40" max="40" value={settings.focus} onChange={e=>adjust({focus:+e.target.value})}/>{settings.focus}%</label>
             </>}
           {mode==="cluster" && match && <>
-            <small>Estimated cluster ring · Face photo {match.front.index+1}, {match.side ? "profile photo "+(match.side.index+1)+"." : "band estimated. Add a side view showing the full band for a closer fit."} Uses a rectangular centre with paired side clusters. Compare the setting and unseen surfaces with your item before listing.</small>
+            <small>Estimated cluster ring · Face photo {match.front.index+1}, {match.side ? "profile photo "+(match.side.index+1)+"." : "band estimated. Add a side view showing the full band for a closer fit."} The front texture comes from your photo. Check the estimated depth and reverse before listing.</small>
             <label className={s.head}>Metal colour<input type="color" disabled={!!busy} value={settings.edgeColor} onChange={e=>adjust({edgeColor:e.target.value})}/></label>
             <label className={s.bar}>Setting scale<input type="range" min="85" max="110" disabled={!!busy} value={settings.headSize} onChange={e=>adjust({headSize:+e.target.value})}/>{settings.headSize}%</label>
             <label className={s.bar}>Band thickness<input type="range" min="70" max="130" disabled={!!busy} value={settings.bandSize} onChange={e=>adjust({bandSize:+e.target.value})}/>{settings.bandSize}%</label>
