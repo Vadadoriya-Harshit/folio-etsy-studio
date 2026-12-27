@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {inspectRing,ringFit,settingFit} from "../lib/ring-fit.js";
+import {inspectRing,ringFit,settingFit,measureSetting} from "../lib/ring-fit.js";
 
 function view(kind){
   const w=320,h=400, pixels=new Uint8ClampedArray(w*h*4).fill(255);
@@ -68,4 +68,21 @@ test("three-quarter ring accepts a single slim shoulder but rejects a wide slab"
   assert.ok(settingFit(shape,100,100,guide).diameter>80);
   mask.fill(1);
   assert.equal(settingFit(shape,100,100,guide),null);
+});
+
+test("local ring measurements recover the actual crown and leave open loops intact",()=>{
+  const shape={left:10,right:89,top:30,bottom:69,width:80,height:40,mask:new Uint8Array(10000)};
+  for(let i=0;i<10000;i++){
+    const x=i%100,y=Math.floor(i/100);
+    shape.mask[i]=x>=10 && x<90 && y>=30 && y<70 && ((x>=35&&x<65)||(y>=46&&y<54));
+  }
+  const guide=measureSetting(shape,100,100);
+  assert.deepEqual(guide.settingBox,[350,300,650,700]);
+  assert.equal(guide.bandPercent,10);
+  assert.ok(settingFit(shape,100,100,guide));
+  for(let i=0;i<10000;i++){
+    const x=i%100,y=Math.floor(i/100);
+    shape.mask[i]=Math.abs(Math.hypot((x-50)/36,(y-50)/18)-1)<.1;
+  }
+  assert.equal(measureSetting(shape,100,100),null);
 });
