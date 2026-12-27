@@ -28,3 +28,12 @@ test("multiple views carve a closed thin object with an opening",()=>{
 test("blank and unisolated product frames are rejected",()=>{
   for(const color of [255,110])assert.throws(()=>silhouette(new Uint8Array(48*48*4).fill(color),48,239),/background/);
 });
+
+test("a detached silhouette above a solid product cannot produce floating triangles",()=>{
+  const n=44;
+  const views=noisy=>[0,Math.PI/2].map(angle=>({angle,mask:Uint8Array.from({length:n*n},(_,i)=>{
+    const x=i%n,y=Math.floor(i/n);
+    return (x>=12&&x<32&&y>=18&&y<38) || (noisy&&x>=20&&x<24&&y>=4&&y<8);
+  })}));
+  assert.deepEqual(reconstruct(views(true),n),reconstruct(views(false),n));
+});
