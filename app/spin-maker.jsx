@@ -106,7 +106,7 @@ export default function SpinMaker({ visible }) {
     }).catch(e=>{
       if(painter.current!==view) return;
       if(/webgl|context lost/i.test(e.message)) warn("WebGL 2 is unavailable. Enable browser graphics acceleration and restart your browser.");
-      else if(e.message==="outline") warn("Could not separate the product from the background. Choose a clearer front photo or adjust background tolerance.");
+      else if(e.message==="outline") warn("Could not get a continuous outline. Adjust background tolerance or use a clear front photo on a plain background.");
       else if(e.message==="rear-outline") warn("Could not separate the back photo. Select Plain metal under Back photo or use a clearer reverse view.");
       else if(e.message==="background") warn("Use a white or transparent background with space around the product. Try adjusting the white threshold.");
       else if(e.message==="alignment") warn("Check photo order, camera height and centre of rotation.");
@@ -366,7 +366,7 @@ export default function SpinMaker({ visible }) {
             <small>Estimated 3D surface from your photos. Inspect the setting and openings before export. If the shape is wrong, check the angle order or select Jewellery.</small>
             <label className={s.bar}>White threshold<input type="range" disabled={!!busy} min="185" max="255" value={settings.white} onChange={e=>adjust({white:+e.target.value})}/>{settings.white}</label>
           </>}
-          <label className={s.bar}>Camera tilt<input type="range" disabled={!!busy} min="-45" max="60" value={settings.elevation} onChange={e=>adjust({elevation:+e.target.value})}/>{settings.elevation}°</label>
+          <label className={s.bar}>Tilt adjustment<input type="range" disabled={!!busy} min="-57" max="48" value={settings.elevation-defaults.elevation} onChange={e=>adjust({elevation:defaults.elevation+Number(e.target.value)})}/>{settings.elevation-defaults.elevation}°</label>
           <label className={s.head}>Background<select value={settings.style} disabled={!!busy} onChange={e=>adjust({style:e.target.value})}>
             <option value="white">Pure white</option><option value="pearl">Studio pearl</option><option value="sand">Warm ivory</option><option value="slate">Charcoal</option>
           </select></label>
