@@ -597,6 +597,15 @@ export async function POST(r, { params }) {
       try {
         const out = await manage(access, account, client, body);
         if (body.op === "update") await audit(db, owner, "listing-edited").catch(() => {});
+        if (body.op === "delete") {
+          await audit(db, owner, "draft-deleted").catch(() => {});
+          // the same product may sit in Products as "Etsy draft": drop that record too
+          const gone = await db.collection("bulk").find({ owner, shop: { $in: [account.id, String(account.id), Number(account.id)] }, asDraft: true, etsyId: { $in: [out.deleted, Number(out.deleted)] } }, { projection: { keys: 1 } }).toArray().catch(() => []);
+          for (const g of gone) {
+            await db.collection("bulk").deleteOne({ _id: g._id }).catch(() => {});
+            await removePhotos(db, owner, g.keys || []).catch(() => {});
+          }
+        }
         return json(out);
       } catch (e) {
         if (e.risks) return json({ error: e.message, risks: e.risks }, 422);

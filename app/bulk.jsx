@@ -1549,6 +1549,33 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 Back to draft
               </button>
             )}
+            {checked.some((r) => r.state === "published" && r.asDraft && r.etsyId && selected.includes(r._id)) && (
+              <button
+                title="Delete the draft from Etsy and remove it here"
+                onClick={() =>
+                  run(async () => {
+                    const pick = checked.filter((r) => selected.includes(r._id) && r.state === "published" && r.asDraft && r.etsyId);
+                    if (!window.confirm("Delete " + pick.length + " draft(s) from Etsy? This cannot be undone. Live listings are never deleted.")) return;
+                    let done = 0;
+                    const bad = [];
+                    for (const r of pick) {
+                      try {
+                        await api("manage", { op: "delete", id: String(r.etsyId), confirm: true });
+                        done++;
+                      } catch (e) {
+                        bad.push(r.d.name + " · " + e.message);
+                      }
+                    }
+                    select([]);
+                    await refresh();
+                    if (bad.length) fail(bad.length + " not deleted · " + bad.slice(0, 2).join(" · "));
+                    else tell(done + " Etsy draft(s) deleted");
+                  })
+                }
+              >
+                Delete Etsy draft
+              </button>
+            )}
             {checked.some((r) => ["published", "simulated", "check", "failed"].includes(r.state) && selected.includes(r._id)) && (
               <button
                 title="Remove only the record in this app. Nothing changes on Etsy."

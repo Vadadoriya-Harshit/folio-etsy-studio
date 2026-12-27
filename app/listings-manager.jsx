@@ -1,7 +1,7 @@
 "use client";
 import { useFull } from "./full";
 import { useEffect, useMemo, useState } from "react";
-import { Download, Printer, Search, X, ShieldCheck, ExternalLink, Pencil } from "lucide-react";
+import { Download, Printer, Search, X, ShieldCheck, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { downloadCsv, day, toTs } from "./csv";
 import { riskFix } from "../lib/risk.js";
 import { scan } from "../lib/safety.js";
@@ -191,6 +191,25 @@ export default function Listings({ api, visible, currency }) {
                 <div className={"insScore " + (l.g.score >= 80 ? "ok" : l.g.score >= 60 ? "mid" : "low")} title="Checklist score"><b>{l.g.score}</b></div>
                 <div className="insActions noprint">
                   <button className="insIcon" aria-label={"Edit " + l.title} onClick={() => setOpen(l)}><Pencil size={15} /></button>
+                  {l.state === "draft" && (
+                    <button
+                      className="insIcon"
+                      aria-label={"Delete draft " + l.title}
+                      title="Delete this draft from Etsy"
+                      disabled={busy}
+                      onClick={() => {
+                        if (!window.confirm("Delete this draft from Etsy?\n\n" + l.title + "\n\nThis cannot be undone. Live listings are never deleted here.")) return;
+                        wait(true);
+                        fail("");
+                        api("manage", { op: "delete", id: l.id, confirm: true })
+                          .then(() => set((d) => ({ ...d, listings: d.listings.filter((x) => x.id !== l.id) })))
+                          .catch((e) => fail(e.message))
+                          .finally(() => wait(false));
+                      }}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  )}
                   {l.url && <a href={l.url} target="_blank" rel="noreferrer" aria-label="Open on Etsy"><ExternalLink size={15} /></a>}
                 </div>
               </article>
