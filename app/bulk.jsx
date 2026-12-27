@@ -1531,6 +1531,41 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             <button onClick={() => ask("delete")} aria-label="Remove selected">
               <Trash2 />
             </button>
+            {checked.some((r) => ["failed", "simulated", "check"].includes(r.state) && selected.includes(r._id)) && (
+              <button
+                title="Move failed, test-run or interrupted products back to draft"
+                onClick={() =>
+                  run(async () => {
+                    const pick = checked.filter((r) => selected.includes(r._id) && ["failed", "simulated", "check"].includes(r.state));
+                    const risky = pick.some((r) => r.state === "check" || r.etsyId);
+                    if (risky && !window.confirm("Some of these were interrupted while sending. Open Etsy Shop Manager and make sure they are NOT there yet. Continue?")) return;
+                    const res = await call({ op: "reset", ids: pick.map((r) => r._id), checked: risky });
+                    select([]);
+                    await refresh();
+                    tell(res.reset + " product(s) are back in draft");
+                  })
+                }
+              >
+                Back to draft
+              </button>
+            )}
+            {checked.some((r) => ["published", "simulated", "check", "failed"].includes(r.state) && selected.includes(r._id)) && (
+              <button
+                title="Remove only the record in this app. Nothing changes on Etsy."
+                onClick={() =>
+                  run(async () => {
+                    const pick = checked.filter((r) => selected.includes(r._id) && ["published", "simulated", "check", "failed"].includes(r.state));
+                    if (!window.confirm("Remove " + pick.length + " record(s) from this app? Nothing is deleted on Etsy.")) return;
+                    const res = await call({ op: "forget", ids: pick.map((r) => r._id) });
+                    select([]);
+                    await refresh();
+                    tell(res.removed + " record(s) removed from this app");
+                  })
+                }
+              >
+                Remove record
+              </button>
+            )}
               </div>
             <button className="primary" onClick={() => ask("approve")}>
               <Check /> Approve
