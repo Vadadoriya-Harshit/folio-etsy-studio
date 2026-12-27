@@ -63,7 +63,7 @@ export default function SpinMaker({ visible }) {
   const previewScale=720/Math.max(width,height);
   const special = frames[0]?.kind;
   const mode = special || choice;
-  const match=ringFit(frames);
+  const match=ringFit(frames,true);
   const [building,buildingState]=useState(false);
   function resetPlayer() {
     phase.current = 0;
@@ -104,8 +104,15 @@ export default function SpinMaker({ visible }) {
     view.paint(phase.current).then(()=>{
       if(painter.current===view) setReady(true);
     }).catch(e=>{
-      if(painter.current===view) warn(mode==="jewellery" ? "Could not isolate the jewellery. Try a plain contrasting background or transparent PNG, check both selected photos and adjust background tolerance. WebGL 2 is required." : mode==="hull" ?
-        (e.message==="background"?"Use a white or transparent background, with space around the product. Try adjusting the white threshold.":e.message==="alignment"?"The silhouettes do not line up. Check angle order, camera height and the centre of rotation.":"3D preview failed. Check WebGL 2 support and your photo set.") : mode==="model"?"Cannot display this model. Use a self-contained GLB 2.0 with embedded textures and enable WebGL 2.":"Cannot build the ring. Try a clear front and side photo or select Jewellery.");
+      if(painter.current!==view) return;
+      if(/webgl|context lost/i.test(e.message)) warn("WebGL 2 is unavailable. Enable browser graphics acceleration and restart your browser.");
+      else if(e.message==="outline") warn("Could not separate the product from the background. Choose a clearer front photo or adjust background tolerance.");
+      else if(e.message==="rear-outline") warn("Could not separate the back photo. Select Plain metal under Back photo or use a clearer reverse view.");
+      else if(e.message==="background") warn("Use a white or transparent background with space around the product. Try adjusting the white threshold.");
+      else if(e.message==="alignment") warn("Check photo order, camera height and centre of rotation.");
+      else if(mode==="model") warn("Use a self-contained GLB 2.0 with embedded textures.");
+      else if(e.name==="ChunkLoadError") warn("The 3D tools failed to load. Refresh the page and retry.");
+      else warn("Could not build the 3D preview. Try a clear front photo with the entire product visible.");
     }).finally(()=>{if(painter.current===view) buildingState(false);});
     return ()=>{painter.current=null;view.dispose();};
   },[visible,count,frames,mode,settings]);
@@ -140,6 +147,7 @@ export default function SpinMaker({ visible }) {
   },[visible,playing,ready,seconds]);
 
   function update(next,at=0){
+    warn("");
     resetPlayer();
     save(null);
     setReady(false);
@@ -147,7 +155,7 @@ export default function SpinMaker({ visible }) {
       choose("jewellery");
       configure(defaults);
     } else if(!next[0].kind){
-      const lostModel=(choice==="cluster" && !ringFit(next)) || (choice==="hull" && next.length<8);
+      const lostModel=(choice==="cluster" && !ringFit(next,true)) || (choice==="hull" && next.length<8);
       if(lostModel) choose("jewellery");
       if(lostModel || choice==="jewellery"){
         configure(previous=>{
@@ -209,8 +217,12 @@ export default function SpinMaker({ visible }) {
             const data=ctx.getImageData(0,0,320,probe.height).data;
             measurement=inspectRing(data,320,probe.height);
             try{
-              const {category,width,height,coverage}=outline(data,320,probe.height);
-              shape={category,width,height,coverage};
+              const scale=320/Math.max(bitmap.width,bitmap.height);
+              probe.width=Math.max(1,Math.round(bitmap.width*scale));
+              probe.height=Math.max(1,Math.round(bitmap.height*scale));
+              ctx.drawImage(bitmap,0,0,probe.width,probe.height);
+              const {category,width,height,coverage}=outline(ctx.getImageData(0,0,probe.width,probe.height).data,probe.width,probe.height,settings.tolerance);
+              shape={category:measurement ? "ring" : category,width,height,coverage};
             }catch{ /* On-hand or lifestyle photos can still be used in other modes. */ }
             fit(canvas.getContext("2d"),bitmap);
           } finally { bitmap.close(); }
@@ -222,12 +234,12 @@ export default function SpinMaker({ visible }) {
       if (controller.signal.aborted) return;
       if (accepted.length) {
         const combined=[...frames,...accepted];
-        if(combined.length<8 && ringFit(combined)) choose("cluster");
+        if(combined.length<8 && ringFit(combined,true)) choose("cluster");
         else if(combined.length<8 && (!count || choice==="jewellery")){
           const result=suggest(combined);
           if(result){
             choose("jewellery");
-            configure({...settings,...result,...(count?{category:settings.category,thickness:settings.thickness,face:settings.face,rear:settings.rear||result.rear}:{})});
+            configure({...settings,...result,...(count && frames.find(f=>f.id===settings.face)?.outline?{category:settings.category,thickness:settings.thickness,face:settings.face,rear:settings.rear||result.rear}:{})});
           }
         }
         if (count < 8 && accepted.length + count >= 8 && !rejected.length) choose("hull");
@@ -345,7 +357,7 @@ export default function SpinMaker({ visible }) {
               <label className={s.bar}>Focus height<input type="range" disabled={!!busy} min="-40" max="40" value={settings.focus} onChange={e=>adjust({focus:+e.target.value})}/>{settings.focus}%</label>
             </>}
           {mode==="cluster" && match && <>
-            <small>Estimated cluster ring · Face photo {match.front.index+1}, profile photo {match.side.index+1}. Uses a rectangular centre with paired side clusters. Compare the setting and unseen surfaces with your item before listing.</small>
+            <small>Estimated cluster ring · Face photo {match.front.index+1}, {match.side ? "profile photo "+(match.side.index+1)+"." : "band estimated. Add a side view showing the full band for a closer fit."} Uses a rectangular centre with paired side clusters. Compare the setting and unseen surfaces with your item before listing.</small>
             <label className={s.bar}>Setting scale<input type="range" min="85" max="110" disabled={!!busy} value={settings.headSize} onChange={e=>adjust({headSize:+e.target.value})}/>{settings.headSize}%</label>
             <label className={s.bar}>Band thickness<input type="range" min="70" max="130" disabled={!!busy} value={settings.bandSize} onChange={e=>adjust({bandSize:+e.target.value})}/>{settings.bandSize}%</label>
           </>}
