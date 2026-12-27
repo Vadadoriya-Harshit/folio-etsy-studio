@@ -23,11 +23,11 @@ const aspects = [
 ];
 
 const lookRecipes = [
-  { id: "auto", label: "Auto Luxury", patch: { style: "auto", sparkle: 45, pedestal: true, vignette: true, preset: "hero", cinematic: true, travel: 72, music: "luxury" } },
+  { id: "pearl", label: "Studio Pearl", patch: { style: "pearl", sparkle: 0, pedestal: false, vignette: false, preset: "classic", cinematic: true, travel: 70, music: "luxury" } },
+  { id: "auto", label: "Auto Luxury", patch: { style: "auto", sparkle: 25, pedestal: false, vignette: true, preset: "hero", cinematic: true, travel: 72, music: "luxury" } },
   { id: "etsy", label: "Bright Etsy", patch: { style: "white", sparkle: 0, pedestal: false, vignette: false, preset: "classic", cinematic: false, travel: 40, music: "none" } },
-  { id: "gold", label: "Dark Gold", patch: { style: "obsidian", sparkle: 60, pedestal: true, vignette: true, preset: "hero", cinematic: true, travel: 78, music: "luxury" } },
-  { id: "blush", label: "Rose Blush", patch: { style: "blush", sparkle: 45, pedestal: true, vignette: true, preset: "float", cinematic: true, travel: 60, music: "royal" } },
-  { id: "emerald", label: "Royal Emerald", patch: { style: "emerald", sparkle: 55, pedestal: true, vignette: true, preset: "tilt", cinematic: true, travel: 70, music: "sparkle" } }
+  { id: "gold", label: "Dark Gold", patch: { style: "obsidian", sparkle: 45, pedestal: true, vignette: true, preset: "hero", cinematic: true, travel: 78, music: "luxury" } },
+  { id: "blush", label: "Rose Blush", patch: { style: "blush", sparkle: 25, pedestal: false, vignette: true, preset: "float", cinematic: true, travel: 60, music: "royal" } }
 ];
 
 const defaults = {
@@ -39,14 +39,14 @@ const defaults = {
   relief: 65,
   bend: 45,
   tolerance: 24,
-  edgeColor: "#e8ce96",
+  edgeColor: "#ffce93",
   headSize: 100,
   bandSize: 100,
-  style: "auto",
+  style: "pearl",
   cinematic: true,
-  preset: "hero",
+  preset: "classic",
   travel: 70,
-  focus: 16,
+  focus: 20,
   white: 239,
   zoom: 100,
   x: 0,
@@ -55,9 +55,9 @@ const defaults = {
   start: 0,
   end: 100,
   elevation: 12,
-  sparkle: 45,
-  pedestal: true,
-  vignette: true,
+  sparkle: 0,
+  pedestal: false,
+  vignette: false,
   aspect: "1:1",
   music: "luxury",
   volume: 65,
@@ -407,7 +407,6 @@ export default function SpinMaker({ visible }) {
       const rear = next.some(f => f.id === settings.rear && f.id !== face) ? settings.rear : 0;
       if (face !== settings.face || rear !== settings.rear) configure(prev => ({ ...prev, face, rear }));
     }
-    if (choice === "cluster" && !ringFit(next)) choose("original");
     if (next.length < 8 && choice === "hull") choose("original");
     if (!next.length) {
       choose("original");
@@ -835,8 +834,8 @@ export default function SpinMaker({ visible }) {
                   <div className={s.group}>
                     <div className={s.groupHead}><h3>Spin mode</h3></div>
                     <select value={count === 1 && mode === "detail" ? "original" : choice} disabled={!!busy} onChange={e => changeMode(e.target.value)}>
+                      <option value="cluster">Cluster ring · 3D</option>
                       <option value="jewellery">Jewellery · estimated 3D</option>
-                      {match && <option value="cluster">Cluster ring · estimated 3D</option>}
                       {count >= 8 && <option value="hull">3D from a full turn</option>}
                       <option value="original">{count === 1 ? "Photo close-up" : "Original views"}</option>
                       {count > 1 && <option value="sweep">Forward and back</option>}
@@ -989,13 +988,21 @@ export default function SpinMaker({ visible }) {
                   </div>
                 )}
 
-                {count > 0 && mode === "cluster" && match && (
+                {count > 0 && mode === "cluster" && (
                   <div className={s.group}>
-                    <div className={s.groupHead}><h3>Cluster ring fit</h3></div>
-                    <small className={s.hint}>Face photo {match.front.index + 1}, profile photo {match.side.index + 1}. Verify hidden surfaces before listing.</small>
+                    <div className={s.groupHead}><h3>Cluster ring 3D</h3></div>
+                    <small className={s.hint}>
+                      {match
+                        ? `Auto-matched face photo ${match.front.index + 1}, profile photo ${match.side.index + 1}.`
+                        : "Using classic band proportions with your photo mapped onto the step-cut crown & accent stones."}
+                    </small>
+                    <label className={s.fieldRow}>
+                      <span>Metal colour</span>
+                      <input type="color" disabled={!!busy} value={settings.edgeColor} onChange={e => adjust({ edgeColor: e.target.value })} />
+                    </label>
                     <label className={s.sliderRow}>
                       <span>Setting scale</span>
-                      <input type="range" min="85" max="110" disabled={!!busy} value={settings.headSize} onChange={e => adjust({ headSize: +e.target.value })} />
+                      <input type="range" min="85" max="115" disabled={!!busy} value={settings.headSize} onChange={e => adjust({ headSize: +e.target.value })} />
                       <b>{settings.headSize}%</b>
                     </label>
                     <label className={s.sliderRow}>
