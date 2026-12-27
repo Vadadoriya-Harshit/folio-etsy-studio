@@ -5,11 +5,12 @@ import { Rotate3D, ArrowLeft, ArrowRight, Pause, Play, Download, Plus, Trash2, A
 import s from "./spin.module.css";
 
 import { createPainter } from "../lib/catalog-render";
+import {outline,profiles,suggest} from "../lib/jewellery-profile";
 import {inspectRing,ringFit} from "../lib/ring-fit";
 import { fit } from "../lib/catalog-media";
 
 const limit=72;
-const defaults={headSize:100,bandSize:100, style:"pearl", cinematic:true, travel:70, focus:20, white:239, zoom:100, x:0, y:0, clean:false, start:0, end:100, elevation:12 };
+const defaults={category:"pendant",face:0,rear:0,thickness:8,bend:45,tolerance:24,edgeColor:"#e8ce96",headSize:100,bandSize:100, style:"pearl", cinematic:true, travel:70, focus:20, white:239, zoom:100, x:0, y:0, clean:false, start:0, end:100, elevation:12 };
 
 async function encode(frames, seconds, mode, settings, signal, progress) {
   const { Output, BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, canEncodeVideo } = await import("mediabunny");
@@ -57,9 +58,9 @@ export default function SpinMaker({ visible }) {
   const stage = useRef(null), phase = useRef(0), painter = useRef(null);
   const count = frames.length;
   const special = frames[0]?.kind;
-  const mode = special || (count===1 ? "detail" : choice);
+  const mode = special || (count===1 && choice!=="jewellery" ? "detail" : choice);
   const match=ringFit(frames);
-  const spatial=mode==="cluster" || mode==="model" || mode==="hull";
+  const spatial=mode==="jewellery" || mode==="cluster" || mode==="model" || mode==="hull";
   const [building,buildingState]=useState(false);
   function resetPlayer() {
     phase.current = 0;
@@ -73,6 +74,18 @@ export default function SpinMaker({ visible }) {
     play(false);
     configure({...settings,...patch});
   }
+  function changeMode(value){
+    resetPlayer();
+    select(0);
+    choose(value);
+    setReady(false);
+    warn("");
+    save(null);
+    if(value==="jewellery" && !frames.some(f=>f.id===settings.face)){
+      configure({...settings,...(suggest(frames)||{face:frames[0].id,rear:0})});
+    }
+  }
+
   useEffect(() => () => job.current?.abort(), []);
   useEffect(() => { if (!visible) resetPlayer(); }, [visible]);
   useEffect(() => {
@@ -88,7 +101,7 @@ export default function SpinMaker({ visible }) {
     view.paint(phase.current).then(()=>{
       if(painter.current===view) setReady(true);
     }).catch(e=>{
-      if(painter.current===view) warn(mode==="hull" ?
+      if(painter.current===view) warn(mode==="jewellery" ? "Could not isolate the jewellery. Try a plain contrasting background or transparent PNG, check both selected photos and adjust background tolerance. WebGL 2 is required." : mode==="hull" ?
         (e.message==="background"?"Use a white or transparent background, with space around the product. Try adjusting the white threshold.":e.message==="alignment"?"The silhouettes do not line up. Check angle order, camera height and the centre of rotation.":"3D preview failed. Check WebGL 2 support and your photo set.") : mode==="model"?"Cannot display this model. Use a self-contained GLB 2.0 with embedded textures and enable WebGL 2.":"Cannot open the media. Use a supported photo or a short H.264 MP4.");
     }).finally(()=>{if(painter.current===view) buildingState(false);});
     return ()=>{painter.current=null;view.dispose();};
@@ -113,7 +126,7 @@ export default function SpinMaker({ visible }) {
         if(stopped) return;
         phase.current=t;
         setCursor(Math.floor(t*1000));
-        if(at!=null) select(at);
+        if(at!=null && mode!=="jewellery") select(at);
         id=requestAnimationFrame(tick);
       }catch{
         if(!stopped){play(false);warn("Unable to play this frame.");}
@@ -127,10 +140,15 @@ export default function SpinMaker({ visible }) {
     resetPlayer();
     save(null);
     setReady(false);
+    if(next.length && choice==="jewellery"){
+      const face=next.some(f=>f.id===settings.face)?settings.face:next[0].id;
+      const rear=next.some(f=>f.id===settings.rear && f.id!==face)?settings.rear:0;
+      if(face!==settings.face || rear!==settings.rear) configure({...settings,face,rear});
+    }
     if(choice==="cluster" && !ringFit(next))choose("original");
     if(next.length<8 && choice==="hull")choose("original");
     if(!next.length){choose("original");configure(defaults);}
-    if(next.length>1){
+    if(next.length>1 && choice!=="jewellery"){
       phase.current=choice==="sweep"?Math.acos(1-2*at/(next.length-1))/(2*Math.PI):at/next.length;
       setCursor(Math.round(phase.current*1000));
     }
@@ -168,24 +186,37 @@ export default function SpinMaker({ visible }) {
         try {
           if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 20 * 1024 ** 2) throw Error();
           const bitmap=await createImageBitmap(file);
-          let measurement;
+          let measurement,shape;
           try {
             const probe=document.createElement("canvas");
             probe.width=320;
             probe.height=Math.min(640,Math.max(1,Math.round(320*bitmap.height/bitmap.width)));
             const ctx=probe.getContext("2d");
             ctx.drawImage(bitmap,0,0,320,probe.height);
-            measurement=inspectRing(ctx.getImageData(0,0,320,probe.height).data,320,probe.height);
+            const data=ctx.getImageData(0,0,320,probe.height).data;
+            measurement=inspectRing(data,320,probe.height);
+            try{
+              const {category,width,height,coverage}=outline(data,320,probe.height);
+              shape={category,width,height,coverage};
+            }catch{ /* On-hand or lifestyle photos can still be used in other modes. */ }
             fit(canvas.getContext("2d"),bitmap);
           } finally { bitmap.close(); }
-          accepted.push({measurement,file,id:++serial.current,src:canvas.toDataURL("image/png")});
+          accepted.push({measurement,outline:shape,file,id:++serial.current,src:canvas.toDataURL("image/png")});
         } catch {
           rejected.push(file.name);
         }
       }
       if (controller.signal.aborted) return;
       if (accepted.length) {
-        if(count+accepted.length<8 && ringFit([...frames,...accepted]))choose("cluster");
+        const combined=[...frames,...accepted];
+        if(combined.length<8 && ringFit(combined)) choose("cluster");
+        else if(combined.length<8 && (!count || choice==="jewellery")){
+          const result=suggest(combined);
+          if(result){
+            choose("jewellery");
+            configure({...settings,...result,...(count?{category:settings.category,thickness:settings.thickness,face:settings.face,rear:settings.rear||result.rear}:{})});
+          }
+        }
         if (count < 8 && accepted.length + count >= 8 && !rejected.length) choose("hull");
         update([...frames, ...accepted]);
       }
@@ -233,14 +264,44 @@ export default function SpinMaker({ visible }) {
         </button>}
       </div>
       <div className={s.panel}>
-        <div className={s.head}><h2>{!count?"Capture a full turn":mode==="clip"?"Turntable video":mode==="model"?"Your 3D model":count===1?"Photo showcase":"Photo sequence"}</h2>
+        <div className={s.head}><h2>{!count?"Capture a full turn":mode==="clip"?"Turntable video":mode==="model"?"Your 3D model":mode==="jewellery"?"Jewellery studio":count===1?"Photo showcase":"Photo sequence"}</h2>
           {!special && <button disabled={!!busy || count===limit} onClick={()=>input.current.click()}><Plus/>{count?"Add photos":"Choose media"}</button>}</div>
         {!count && <>
+          <p>For rings, earrings, bracelets, necklaces and pendants, start with a clear front view. Add a matching reverse view for back detail. Name files front, back and side for automatic selection.</p>
           <p>Keep your phone steady and rotate the product once on a plain background. Upload a clip up to 60 seconds and 250 MB.</p>
           <p>Already have a 3D model? Use a self-contained GLB up to 40 MB. For photo reconstruction, capture 8–72 evenly spaced views around a full circle. Use a fixed level camera, white background and centred product. Number files in rotation order.</p>
-          <small>For a rectangular coloured cluster ring, try a straight face photo and a side photo showing the entire band. One photo creates a close-up video. A full rotation needs all sides of the actual product.</small>
+          <small>For a rectangular coloured cluster ring, try a straight face photo and a side photo showing the entire band. Single-photo 3D views have estimated depth and a plain reverse.</small>
         </>}
         {count>0 && <>
+          {!special && <>
+            <label className={s.head}>Motion<select value={count===1 && mode==="detail"?"original":choice} disabled={!!busy} onChange={e=>changeMode(e.target.value)}>
+              <option value="jewellery">Jewellery · estimated 3D</option>
+              {match && <option value="cluster">Cluster ring · estimated 3D</option>}
+              {count>=8 && <option value="hull">3D from a full turn</option>}
+              <option value="original">{count===1?"Photo close-up":"Original views"}</option>
+              {count>1 && <option value="sweep">Forward and back</option>}
+            </select></label>
+          </>}
+          {mode==="jewellery" && <>
+            <label className={s.head}>Category<select value={settings.category} disabled={!!busy} onChange={e=>adjust({category:e.target.value,thickness:profiles[e.target.value].depth})}>
+              {Object.entries(profiles).map(([id,item])=><option key={id} value={id}>{item.label}</option>)}
+            </select></label>
+            <small>{profiles[settings.category].tip} Check the suggested category and depth. Hidden surfaces are estimated.</small>
+            {count>1 && <>
+              <label className={s.head}>Front photo<select disabled={!!busy} value={settings.face} onChange={e=>adjust({face:+e.target.value,rear:settings.rear===+e.target.value?0:settings.rear})}>
+                {frames.map((f,i)=><option key={f.id} value={f.id}>{i+1} · {f.file.name.slice(0,18)}</option>)}
+              </select></label>
+              <label className={s.head}>Back photo<select disabled={!!busy} value={settings.rear} onChange={e=>adjust({rear:+e.target.value})}>
+                <option value={0}>Plain metal</option>
+                {frames.map((f,i)=>f.id!==settings.face && <option key={f.id} value={f.id}>{i+1} · {f.file.name.slice(0,18)}</option>)}
+              </select></label>
+            </>}
+            <small>{settings.rear?"Use a back view taken at the same height with the top still upright.":"No back photo selected. The reverse uses the edge colour."}</small>
+            <label className={s.bar}>Depth<input type="range" min="2" max="35" disabled={!!busy} value={settings.thickness} onChange={e=>adjust({thickness:+e.target.value})}/>{settings.thickness}%</label>
+            {["necklace","bracelet","earrings"].includes(settings.category) && <label className={s.bar}>Curve<input type="range" min="0" max="100" disabled={!!busy} value={settings.bend} onChange={e=>adjust({bend:+e.target.value})}/>{settings.bend}%</label>}
+            <label className={s.head}>Edge colour<input type="color" disabled={!!busy} value={settings.edgeColor} onChange={e=>adjust({edgeColor:e.target.value})}/></label>
+            <label className={s.bar}>Background tolerance<input type="range" min="6" max="100" disabled={!!busy} value={settings.tolerance} onChange={e=>adjust({tolerance:+e.target.value})}/>{settings.tolerance}</label>
+          </>}
           {mode==="detail" && <p>Gentle close-up of your photo. Add views of the other sides or use a full-turn clip for a 360° spin.</p>}
           {mode==="clip" && <>
             <small>Trim to one complete turn. Check that the start and end match.</small>
@@ -281,13 +342,7 @@ export default function SpinMaker({ visible }) {
           </details>
         </>}
         {count > 1 && <>
-          <label className={s.head}>Motion<select value={choice} disabled={!!busy} onChange={e=>{resetPlayer();select(0);choose(e.target.value);warn("");save(null);}}>
-            {match && <option value="cluster">Cluster ring · estimated 3D</option>}
-            <option value="hull" disabled={count<8}>3D from photos (8+)</option>
-            <option value="original">Original views</option><option value="sweep">Forward and back</option>
-          </select></label>
-          {mode!=="cluster" && <small>For full reconstruction use 8+ equally spaced, centred views, without repeating the first photo. For partial coverage use forward and back.</small>}
-          <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { seek(mode==="sweep"?Math.acos(1-2*i/(count-1))/(2*Math.PI):i/count); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
+          <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { if(mode==="jewellery"){select(i);return;} seek(mode==="sweep"?Math.acos(1-2*i/(count-1))/(2*Math.PI):i/count); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
           <div className={s.bar}>
             <button aria-label="Move earlier" disabled={!!busy || !index} onClick={() => move(index-1)}><ArrowLeft/></button>
             <button aria-label="Move later" disabled={!!busy || index===count-1} onClick={() => move(index+1)}><ArrowRight/></button>
