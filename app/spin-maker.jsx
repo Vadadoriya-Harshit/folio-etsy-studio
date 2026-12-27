@@ -11,8 +11,7 @@ import {inspectRing,ringFit} from "../lib/ring-fit";
 import { fit } from "../lib/catalog-media";
 
 const limit=72;
-const defaults={ratio:"1:1",category:"pendant",face:0,rear:0,thickness:8,bend:45,tolerance:24,edgeColor:"#e8ce96",headSize:100,bandSize:100, style:"pearl", cinematic:true, travel:70, focus:20, white:239, zoom:100, x:0, y:0, clean:false, start:0, end:100, elevation:12 };
-
+const defaults={ratio:"1:1",category:"pendant",face:0,rear:0,thickness:8,bend:45,tolerance:24,edgeColor:"#e8ce96",headSize:100,bandSize:100, style:"pearl", cinematic:true, travel:70, focus:20, white:239, zoom:100, x:0, y:0, elevation:12 };
 async function encode(frames, seconds, mode, settings, signal, progress) {
   const { Output, BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, canEncodeVideo } = await import("mediabunny");
   const canvas = document.createElement("canvas");
@@ -53,7 +52,7 @@ export default function SpinMaker({ visible }) {
   const [error, warn] = useState("");
   const [result, save] = useState(null);
   const input = useRef(null), job = useRef(null), serial = useRef(0);
-  const [choice, choose] = useState("original");
+  const [choice, choose] = useState("jewellery");
   const [settings, configure] = useState(defaults);
   const [cursor, setCursor] = useState(0);
   const [ready, setReady] = useState(false);
@@ -63,9 +62,8 @@ export default function SpinMaker({ visible }) {
   const ratio=width/height;
   const previewScale=720/Math.max(width,height);
   const special = frames[0]?.kind;
-  const mode = special || (count===1 && choice!=="jewellery" ? "detail" : choice);
+  const mode = special || choice;
   const match=ringFit(frames);
-  const spatial=mode==="jewellery" || mode==="cluster" || mode==="model" || mode==="hull";
   const [building,buildingState]=useState(false);
   function resetPlayer() {
     phase.current = 0;
@@ -107,7 +105,7 @@ export default function SpinMaker({ visible }) {
       if(painter.current===view) setReady(true);
     }).catch(e=>{
       if(painter.current===view) warn(mode==="jewellery" ? "Could not isolate the jewellery. Try a plain contrasting background or transparent PNG, check both selected photos and adjust background tolerance. WebGL 2 is required." : mode==="hull" ?
-        (e.message==="background"?"Use a white or transparent background, with space around the product. Try adjusting the white threshold.":e.message==="alignment"?"The silhouettes do not line up. Check angle order, camera height and the centre of rotation.":"3D preview failed. Check WebGL 2 support and your photo set.") : mode==="model"?"Cannot display this model. Use a self-contained GLB 2.0 with embedded textures and enable WebGL 2.":"Cannot open the media. Use a supported photo or a short H.264 MP4.");
+        (e.message==="background"?"Use a white or transparent background, with space around the product. Try adjusting the white threshold.":e.message==="alignment"?"The silhouettes do not line up. Check angle order, camera height and the centre of rotation.":"3D preview failed. Check WebGL 2 support and your photo set.") : mode==="model"?"Cannot display this model. Use a self-contained GLB 2.0 with embedded textures and enable WebGL 2.":"Cannot build the ring. Try a clear front and side photo or select Jewellery.");
     }).finally(()=>{if(painter.current===view) buildingState(false);});
     return ()=>{painter.current=null;view.dispose();};
   },[visible,count,frames,mode,settings]);
@@ -117,7 +115,7 @@ export default function SpinMaker({ visible }) {
     phase.current=t;
     setCursor(Math.round(t*1000));
     const view=painter.current;
-    view?.paint(t).then(i=>{if(view===painter.current && i!=null) select(i);}).catch(()=>warn("Cannot display this frame."));
+    view?.paint(t).then(i=>{if(view===painter.current && mode==="hull" && i!=null) select(i);}).catch(()=>warn("Cannot display this frame."));
   }
   useEffect(()=>{
     if(!playing || !ready || !visible) return;
@@ -131,7 +129,7 @@ export default function SpinMaker({ visible }) {
         if(stopped) return;
         phase.current=t;
         setCursor(Math.floor(t*1000));
-        if(at!=null && mode!=="jewellery") select(at);
+        if(at!=null && mode==="hull") select(at);
         id=requestAnimationFrame(tick);
       }catch{
         if(!stopped){play(false);warn("Unable to play this frame.");}
@@ -145,16 +143,23 @@ export default function SpinMaker({ visible }) {
     resetPlayer();
     save(null);
     setReady(false);
-    if(next.length && choice==="jewellery"){
-      const face=next.some(f=>f.id===settings.face)?settings.face:next[0].id;
-      const rear=next.some(f=>f.id===settings.rear && f.id!==face)?settings.rear:0;
-      if(face!==settings.face || rear!==settings.rear) configure({...settings,face,rear});
+    if(!next.length){
+      choose("jewellery");
+      configure(defaults);
+    } else if(!next[0].kind){
+      const lostModel=(choice==="cluster" && !ringFit(next)) || (choice==="hull" && next.length<8);
+      if(lostModel) choose("jewellery");
+      if(lostModel || choice==="jewellery"){
+        configure(previous=>{
+          if(!next.some(f=>f.id===previous.face)){
+            return {...previous,...(suggest(next)||{face:next[0].id,rear:0})};
+          }
+          return previous.rear && !next.some(f=>f.id===previous.rear)?{...previous,rear:0}:previous;
+        });
+      }
     }
-    if(choice==="cluster" && !ringFit(next))choose("original");
-    if(next.length<8 && choice==="hull")choose("original");
-    if(!next.length){choose("original");configure(defaults);}
-    if(next.length>1 && choice!=="jewellery"){
-      phase.current=choice==="sweep"?Math.acos(1-2*at/(next.length-1))/(2*Math.PI):at/next.length;
+    if(next.length>1 && choice==="hull" && next.length>=8){
+      phase.current=at/next.length;
       setCursor(Math.round(phase.current*1000));
     }
     setFrames(next);
@@ -167,11 +172,13 @@ export default function SpinMaker({ visible }) {
   }
   async function add(files) {
     if (!files.length || job.current) return;
-    const media=Array.from(files).filter(f=>/\.(glb|mp4|mov|webm)$/i.test(f.name));
-    if(special || (media.length && (count || files.length!==1))) return warn("Use one video, one GLB or a sequence of photos. Clear the current source to switch.");
+    if(Array.from(files).some(f=>f.type?.startsWith("video/") || /\.(mp4|mov|webm)$/i.test(f.name)))
+      return warn("Use jewellery photos or a GLB model to create a 3D spin.");
+    const media=Array.from(files).filter(f=>/\.glb$/i.test(f.name));
+    if(special || (media.length && (count || files.length!==1))) return warn("Use one GLB or product photos. Clear the current source to switch.");
     if(media.length){
-      const file=media[0], kind=/\.glb$/i.test(file.name)?"model":"clip";
-      if(file.size>(kind==="clip"?250:40)*1024*1024) return warn("Use a video up to 250 MB or a GLB up to 40 MB.");
+      const file=media[0], kind="model";
+      if(file.size>40*1024*1024) return warn("Use a GLB up to 40 MB.");
       warn("");
       update([{file,kind}]);
       return;
@@ -251,8 +258,8 @@ export default function SpinMaker({ visible }) {
 
   if (!visible) return null;
   return <article className={s.maker} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); add(e.dataTransfer.files); }}>
-    <input hidden ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,.mp4,.mov,.webm,.glb" onChange={e => { add(e.target.files); e.target.value = ""; }} />
-    <div className={s.head}><h1>Product spin</h1><small>Local processing · No AI</small></div>
+    <input hidden ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,.glb" onChange={e => { add(e.target.files); e.target.value = ""; }} />
+    <div className={s.head}><h1>3D 360° video</h1><small>Local processing · No AI</small></div>
     <div className={s.grid}>
       <div className={s.viewer}>
       <div className={s.panel}>
@@ -272,13 +279,13 @@ export default function SpinMaker({ visible }) {
           <div className={s.bar}>
             <button disabled={!!busy || !ready} aria-label={playing?"Pause":"Play"} onClick={()=>play(!playing)}>{playing?<Pause/>:<Play/>}</button>
             <input type="range" aria-label="Preview position" disabled={!ready || !!busy} min="0" max="999" value={Math.min(999,cursor)} onChange={e=>seek(+e.target.value/1000)}/>
-            <b>{spatial?Math.floor(cursor/10)+"%":count>1?(index+1)+" / "+count:(cursor*seconds/1000).toFixed(1)+" s"}</b>
+            <b>{Math.floor(cursor/10)}%</b>
           </div>
-          <small>{special?frames[0].file.name:"Original product photography"} · {ready?"Preview":building?mode==="hull"?"Reconstructing 3D surface…":"Preparing preview":"Preview unavailable"}</small>
+          <small>{special?frames[0].file.name:"Estimated 3D · 360°"} · {ready?"Preview":building?mode==="hull"?"Reconstructing 3D surface…":"Preparing preview":"Preview unavailable"}</small>
         </> : <button className={s.drop} disabled={!!busy} onClick={() => input.current.click()}>
           <Rotate3D size={58}/><strong>Drop your product media</strong>
-          <span>Choose a turntable video, GLB or photos</span>
-          <small>MP4 · MOV · WebM · GLB · JPG · PNG · WebP</small>
+          <span>Choose jewellery photos or a GLB model</span>
+          <small>GLB · JPG · PNG · WebP</small>
         </button>}
       </div>
       <div className={s.exportRow}>
@@ -288,28 +295,25 @@ export default function SpinMaker({ visible }) {
         <small>{width} × {height} · Silent · MP4 where available, otherwise WebM</small>
         {error && <p role="alert">{error}</p>}
         {busy ? <div className={s.head}><span role="status">{busy}</span><button onClick={() => job.current?.abort()}>Cancel</button></div>
-          : result ? <a className={s.download} href={result.url} download={(mode==="detail"?"product-detail.":"product-view.")+result.ext}><Download/> Download {result.ext.toUpperCase()}</a>
+          : result ? <a className={s.download} href={result.url} download={"product-360."+result.ext}><Download/> Download {result.ext.toUpperCase()}</a>
           : <button className="primary" disabled={!count || !ready} onClick={render}>{!count ? "Choose media first" : "Create video"}</button>}
 
       </div>
       </div>
       <div className={s.panel}>
-        <div className={s.head}><h2>{!count?"Capture a full turn":mode==="clip"?"Turntable video":mode==="model"?"Your 3D model":mode==="jewellery"?"Jewellery studio":count===1?"Photo showcase":"Photo sequence"}</h2>
+        <div className={s.head}><h2>{!count?"Create a 360° spin":special?"Your 3D model":"Jewellery studio"}</h2>
           {!special && <button disabled={!!busy || count===limit} onClick={()=>input.current.click()}><Plus/>{count?"Add photos":"Choose media"}</button>}</div>
         {!count && <>
           <p>For rings, earrings, bracelets, necklaces and pendants, start with a clear front view. Add a matching reverse view for back detail. Name files front, back and side for automatic selection.</p>
-          <p>Keep your phone steady and rotate the product once on a plain background. Upload a clip up to 60 seconds and 250 MB.</p>
           <p>Already have a 3D model? Use a self-contained GLB up to 40 MB. For photo reconstruction, capture 8–72 evenly spaced views around a full circle. Use a fixed level camera, white background and centred product. Number files in rotation order.</p>
           <small>For a rectangular coloured cluster ring, try a straight face photo and a side photo showing the entire band. Single-photo 3D views have estimated depth and a plain reverse.</small>
         </>}
         {count>0 && <>
-          {!special && <>
-            <label className={s.head}>Motion<select value={count===1 && mode==="detail"?"original":choice} disabled={!!busy} onChange={e=>changeMode(e.target.value)}>
+          {!special && (match || count>=8) && <>
+            <label className={s.head}>3D model<select value={choice} disabled={!!busy} onChange={e=>changeMode(e.target.value)}>
               <option value="jewellery">Jewellery · estimated 3D</option>
               {match && <option value="cluster">Cluster ring · estimated 3D</option>}
               {count>=8 && <option value="hull">3D from a full turn</option>}
-              <option value="original">{count===1?"Photo close-up":"Original views"}</option>
-              {count>1 && <option value="sweep">Forward and back</option>}
             </select></label>
           </>}
           {mode==="jewellery" && <>
@@ -332,39 +336,27 @@ export default function SpinMaker({ visible }) {
             <label className={s.head}>Edge colour<input type="color" disabled={!!busy} value={settings.edgeColor} onChange={e=>adjust({edgeColor:e.target.value})}/></label>
             <label className={s.bar}>Background tolerance<input type="range" min="6" max="100" disabled={!!busy} value={settings.tolerance} onChange={e=>adjust({tolerance:+e.target.value})}/>{settings.tolerance}</label>
           </>}
-          {mode==="detail" && <p>Gentle close-up of your photo. Add views of the other sides or use a full-turn clip for a 360° spin.</p>}
-          {mode==="clip" && <>
-            <small>Trim to one complete turn. Check that the start and end match.</small>
-            <label className={s.bar}>Start<input type="range" disabled={!!busy} min="0" max={settings.end-1} value={settings.start} onChange={e=>{resetPlayer();adjust({start:+e.target.value});}}/>{settings.start}%</label>
-            <label className={s.bar}>End<input type="range" disabled={!!busy} min={settings.start+1} max="100" value={settings.end} onChange={e=>{phase.current=.999;setCursor(999);adjust({end:+e.target.value});}}/>{settings.end}%</label>
-          </>}
-          {(spatial || mode==="clip" || mode==="detail") && <>
             <label className={s.head}>Camera path<select disabled={!!busy} value={settings.cinematic?"cinematic":"steady"} onChange={e=>adjust({cinematic:e.target.value==="cinematic"})}>
-              <option value="cinematic">{spatial?"Cinematic orbit":"Detail close-up"}</option>
-              <option value="steady">{spatial?"Steady orbit":"Fixed framing"}</option>
+              <option value="cinematic">Cinematic orbit</option>
+              <option value="steady">Steady orbit</option>
             </select></label>
             {settings.cinematic && <>
               <label className={s.bar}>Camera travel<input type="range" disabled={!!busy} value={settings.travel} onChange={e=>adjust({travel:+e.target.value})}/>{settings.travel}%</label>
               <label className={s.bar}>Focus height<input type="range" disabled={!!busy} min="-40" max="40" value={settings.focus} onChange={e=>adjust({focus:+e.target.value})}/>{settings.focus}%</label>
             </>}
-          </>}
           {mode==="cluster" && match && <>
             <small>Estimated cluster ring · Face photo {match.front.index+1}, profile photo {match.side.index+1}. Uses a rectangular centre with paired side clusters. Compare the setting and unseen surfaces with your item before listing.</small>
             <label className={s.bar}>Setting scale<input type="range" min="85" max="110" disabled={!!busy} value={settings.headSize} onChange={e=>adjust({headSize:+e.target.value})}/>{settings.headSize}%</label>
             <label className={s.bar}>Band thickness<input type="range" min="70" max="130" disabled={!!busy} value={settings.bandSize} onChange={e=>adjust({bandSize:+e.target.value})}/>{settings.bandSize}%</label>
           </>}
           {mode==="hull" && <>
-            <small>Estimated 3D surface from your photos. Inspect the setting and openings before export. If the shape is wrong, switch Motion to original views.</small>
+            <small>Estimated 3D surface from your photos. Inspect the setting and openings before export. If the shape is wrong, check the angle order or select Jewellery.</small>
             <label className={s.bar}>White threshold<input type="range" disabled={!!busy} min="185" max="255" value={settings.white} onChange={e=>adjust({white:+e.target.value})}/>{settings.white}</label>
           </>}
-          {spatial && <label className={s.bar}>Camera tilt<input type="range" disabled={!!busy} min="-45" max="60" value={settings.elevation} onChange={e=>adjust({elevation:+e.target.value})}/>{settings.elevation}°</label>}
+          <label className={s.bar}>Camera tilt<input type="range" disabled={!!busy} min="-45" max="60" value={settings.elevation} onChange={e=>adjust({elevation:+e.target.value})}/>{settings.elevation}°</label>
           <label className={s.head}>Background<select value={settings.style} disabled={!!busy} onChange={e=>adjust({style:e.target.value})}>
             <option value="white">Pure white</option><option value="pearl">Studio pearl</option><option value="sand">Warm ivory</option><option value="slate">Charcoal</option>
           </select></label>
-          {!spatial ? <>
-            <label className={s.head}>Remove white edges<input type="checkbox" checked={settings.clean} disabled={!!busy} onChange={e=>adjust({clean:e.target.checked})}/></label>
-            <small>Background shows through transparent areas and margins. White removal can affect light jewellery. Inspect highlights before export.</small>
-          </> : null}
           <label className={s.bar}>Zoom<input type="range" disabled={!!busy} min="60" max="200" value={settings.zoom} onChange={e=>adjust({zoom:+e.target.value})}/>{settings.zoom}%</label>
           {(settings.zoom>100 || settings.x!==0 || settings.y!==0) && <small>Manual framing may crop the product. Check a full turn or use Fit.</small>}
           <details><summary>Adjust position</summary>
@@ -373,7 +365,7 @@ export default function SpinMaker({ visible }) {
           </details>
         </>}
         {count > 1 && <>
-          <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { if(mode==="jewellery"){select(i);return;} seek(mode==="sweep"?Math.acos(1-2*i/(count-1))/(2*Math.PI):i/count); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
+          <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { if(mode!=="hull"){select(i);return;} seek(i/count); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
           <div className={s.bar}>
             <button aria-label="Move earlier" disabled={!!busy || !index} onClick={() => move(index-1)}><ArrowLeft/></button>
             <button aria-label="Move later" disabled={!!busy || index===count-1} onClick={() => move(index+1)}><ArrowRight/></button>
