@@ -846,6 +846,15 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     }
   }
   function ask(op, list = chosen) {
+    // products already saved as Etsy drafts are published from the draft, never created a second time
+    if (op === "publish" && data.live) {
+      const picked = checked.filter((r) => list.some((x) => x._id === r._id));
+      const drafts = picked.filter((r) => r.state === "published" && r.asDraft && r.etsyId);
+      if (drafts.length && !picked.some((r) => r.state === "approved")) {
+        target(drafts);
+        return show("golive");
+      }
+    }
     target(
       checked
         .filter((r) => list.some((x) => x._id === r._id))
@@ -1104,6 +1113,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     publish: data.live ? "Publish on Etsy" : "Simulate publishing",
     delete: "Remove products",
     draft: "Save as Etsy draft",
+    golive: "Send live",
     rewrite: "Rewrite with AI",
     csv: "Import CSV changes",
     edit: "Update selected rows",
@@ -1919,13 +1929,20 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 : "This is a local simulation. No listings will be sent to Etsy."}
             </p>
           )}
+          {modal === "golive" && (
+            <p>
+              This publishes {targets.length} existing Etsy draft{targets.length > 1 ? "s" : ""} in shop #{account?.id}. No
+              new listing is created. Etsy charges its listing fee when a draft goes live. Check prices and photos in Shop
+              Manager first if you edited them there.
+            </p>
+          )}
           {modal === "draft" && (
             <p>
               This creates drafts in Etsy shop #{account?.id}. They are not live and no
               listing fee is charged now. Check and publish them in Shop Manager.
             </p>
           )}
-          {data.live && ["draft", "publish"].includes(modal) && (
+          {data.live && ["draft", "publish", "golive"].includes(modal) && (
             <div className="pledge">
               <b>Before you send, please confirm:</b>
               {[
@@ -1970,9 +1987,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 busy ||
                 (modal === "copy" && targets.length < 2) ||
                 (data.live &&
-                  ["publish", "approve", "draft"].includes(modal) &&
+                  ["publish", "approve", "draft", "golive"].includes(modal) &&
                   !account) ||
-                (data.live && ["draft", "publish"].includes(modal) && !pledge.every(Boolean)) ||
+                (data.live && ["draft", "publish", "golive"].includes(modal) && !pledge.every(Boolean)) ||
                 (modal === "approve" && targets.some((r) => r.result.group !== "Ready") && !risky)
               }
               onClick={() =>
@@ -1992,6 +2009,15 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                         .slice(modal === "copy" ? 1 : 0)
                         .map((r) => ({ ...r, d: { ...r.d, ...patch } })),
                     );
+                  }
+                  if (modal === "golive") {
+                    const res = await call({ op: "golive", confirm: true, ids: targets.map((r) => r._id), destination: account?.id });
+                    show("");
+                    select([]);
+                    await refresh();
+                    if (res.errors.length) fail(res.errors.length + " not published · " + res.errors.slice(0, 3).join(" · "));
+                    else tell(res.updated.length + " listing(s) are live on Etsy");
+                    return;
                   }
                   if (modal === "draft")
                     return change("publish", targets, { draft: true });
