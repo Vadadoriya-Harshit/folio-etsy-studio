@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {inspectRing,ringFit} from "../lib/ring-fit.js";
+import {inspectRing,ringFit,settingFit} from "../lib/ring-fit.js";
 
 function view(kind){
   const w=320,h=400, pixels=new Uint8ClampedArray(w*h*4).fill(255);
@@ -40,4 +40,21 @@ test("estimated mode uses a centred face and upgrades to measured band when a si
   assert.equal(ringFit([front,view("side")],true).side.index,1);
   assert.equal(ringFit([{measurement:{...front.measurement,score:.55}}],true),null);
   assert.equal(ringFit([view("hand")],true),null);
+});
+
+test("separates a face-on setting from two shoulders and rejects a detached box",()=>{
+  const mask=new Uint8Array(100*100);
+  for(let y=30;y<70;y++)for(let x=10;x<90;x++)
+    if((x>=35&&x<65) || (y>=46&&y<54))mask[y*100+x]=1;
+  const shape={mask,left:10,right:89,width:80,height:40};
+  const guide={category:"ring",settingBox:[350,300,650,700],bandPercent:9};
+  const fit=settingFit(shape,100,100,guide);
+  assert.equal(fit.diameter,80);
+  assert.equal(fit.band,.09);
+  assert.equal(fit.mask[5050],1);
+  assert.equal(fit.mask[5015],0);
+  assert.equal(mask[5015],1);
+  assert.equal(settingFit(shape,100,100,{...guide,settingBox:[0,0,200,300]}),null);
+  assert.equal(settingFit(shape,100,100,{...guide,category:"earrings"}),null);
+  assert.equal(settingFit(shape,100,100,null),null);
 });
