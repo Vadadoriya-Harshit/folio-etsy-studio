@@ -146,3 +146,22 @@ test("3D guidance passes one photo and only returns bounded geometry data", asyn
     await assert.rejects(spinGuide(Buffer.from("not an image")),/readable/);
   }finally{globalThis.fetch=original;}
 });
+
+test("3D reference helps estimate band and setting while invalid dimensions are discarded",async()=>{
+  const {spinGuide}=await import("../lib/services.js");
+  const original=globalThis.fetch;
+  const guide={category:"ring",tone:"rose",depth:15,contours:[[100,450,900,450,900,550,100,550]]};
+  let body;
+  try{
+    resetAiSpeed();
+    const extra={settingBox:[350,250,650,750],bandPercent:7};
+    globalThis.fetch=async (_,options)=>{
+      body=JSON.parse(options.body);
+      return reply({...guide,ringView:"face",...extra});
+    };
+    assert.deepEqual(await spinGuide(photo,photo),{...guide,...extra});
+    assert.equal(body.contents[0].parts.length,3);
+    globalThis.fetch=async()=>reply({...guide,ringView:"face",bandPercent:95,settingBox:[0,0,2000,50]});
+    assert.deepEqual(await spinGuide(photo),guide);
+  }finally{globalThis.fetch=original;}
+});
