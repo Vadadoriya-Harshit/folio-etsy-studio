@@ -123,3 +123,26 @@ test("folder namer asks for kind, shape, style and a band only, and cleans the a
   resetAiSpeed();
   await assert.rejects(nameFolder([photo]), (e) => e.expose === true && /busy|limit/.test(e.message));
 });
+
+test("3D guidance passes one photo and only returns bounded geometry data", async ()=>{
+  const {spinGuide}=await import("../lib/services.js");
+  const original=globalThis.fetch;
+  const guide={category:"ring",tone:"white",depth:12,contours:[[100,100,900,100,900,900,100,900],[300,300,700,300,700,700,300,700]]};
+  try{
+    resetAiSpeed();
+    let body;
+    globalThis.fetch=async (_,options)=>{
+      body=JSON.parse(options.body);
+      return reply({...guide,depth:130,url:"ignore",code:"ignore"});
+    };
+    assert.deepEqual(await spinGuide(photo),{...guide,depth:35});
+    assert.equal(body.contents[0].parts.length,2);
+    assert.equal(body.contents[0].parts[1].inline_data.mime_type,"image/jpeg");
+    assert.equal(body.generationConfig.responseMimeType,"application/json");
+    for(const bad of [{category:"unclear"},{contours:[[0,0,1001,0,0,100]]},{contours:[[0,0,0,0,0,0]]},{depth:null}]){
+      globalThis.fetch=async()=>reply({...guide,...bad});
+      await assert.rejects(spinGuide(photo),/No reliable outline/);
+    }
+    await assert.rejects(spinGuide(Buffer.from("not an image")),/readable/);
+  }finally{globalThis.fetch=original;}
+});
