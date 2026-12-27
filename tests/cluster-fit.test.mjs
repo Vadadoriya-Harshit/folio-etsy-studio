@@ -58,3 +58,14 @@ test("separates a face-on setting from two shoulders and rejects a detached box"
   assert.equal(settingFit(shape,100,100,{...guide,category:"earrings"}),null);
   assert.equal(settingFit(shape,100,100,null),null);
 });
+
+test("three-quarter ring accepts a single slim shoulder but rejects a wide slab",()=>{
+  const mask=new Uint8Array(100*100);
+  for(let y=30;y<70;y++)for(let x=10;x<90;x++)
+    if(x>=53 || (y>=46&&y<54))mask[y*100+x]=1;
+  const shape={mask,left:10,right:89,width:80,height:40};
+  const guide={category:"ring",settingBox:[530,300,900,700]};
+  assert.ok(settingFit(shape,100,100,guide).diameter>80);
+  mask.fill(1);
+  assert.equal(settingFit(shape,100,100,guide),null);
+});
