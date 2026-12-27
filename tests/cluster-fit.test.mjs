@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {inspectRing,ringFit} from "../lib/ring-fit.js";
+
+function view(kind){
+  const w=320,h=400, pixels=new Uint8ClampedArray(w*h*4).fill(255);
+  function rect(x,y,width,height,color){
+    for(let i=y;i<y+height;i++)for(let j=x;j<x+width;j++)pixels.set(color,4*(i*w+j));
+  }
+  const stone=[47,172,168],gold=[226,183,125];
+  if(kind==="side"){
+    rect(82,190,15,108,gold);
+    rect(225,190,15,108,gold);
+    rect(115,145,90,19,stone);
+  }else{
+    rect(48,190,224,20,gold);
+    rect(122,130,76,130,stone);
+    if(kind==="hand")rect(0,0,101,400,[205,122,93]);
+  }
+  return {measurement:inspectRing(pixels,w,h)};
+}
+test("finds face and profile independent of filename order and ignores hand photo",()=>{
+  const result=ringFit([view("side"),view("hand"),view("front")]);
+  assert.equal(result.front.index,2);
+  assert.equal(result.side.index,0);
+  assert.ok(result.length>result.width);
+  assert.equal(view("hand").measurement,null);
+});
+test("does not fit the preset without both a face and a band profile",()=>{
+  assert.equal(ringFit([]),null);
+  assert.equal(ringFit([view("front"),view("front")]),null);
+  assert.equal(ringFit([view("side"),{}]),null);
+});
