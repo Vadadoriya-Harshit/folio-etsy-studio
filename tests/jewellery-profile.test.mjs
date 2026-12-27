@@ -34,3 +34,17 @@ test("each profile has finite, distinct depth and curvature",()=>{
   assert.equal(new Set(results.map(v=>v.join(","))).size,5);
   assert.ok(results.every(([mid,z])=>Number.isFinite(mid)&&z>0));
 });
+
+test("recovers a gold hoop against a shaded studio background without filling the opening",()=>{
+  const pixels=new Uint8ClampedArray(100*100*4);
+  for(let y=0;y<100;y++)for(let x=0;x<100;x++){
+    const grey=180+Math.floor(y*.72);
+    const band=Math.abs(Math.hypot(x-50,y-50)-30)<5;
+    pixels.set(band?[220,181,125,255]:[grey,grey,grey,255],4*(100*y+x));
+  }
+  const hoop=outline(pixels,100,100);
+  assert.equal(hoop.category,"ring");
+  assert.equal(hoop.mask[5050],0);
+  assert.equal(hoop.mask[5080],1);
+  assert.equal(hoop.mask[0],0);
+});
