@@ -8,7 +8,7 @@ import { createPainter } from "../lib/catalog-render";
 import { fit } from "../lib/catalog-media";
 
 const limit=72;
-const defaults={ style:"white", zoom:100, x:0, y:0, clean:false, start:0, end:100, elevation:12 };
+const defaults={ style:"pearl", cinematic:true, travel:70, focus:20, white:239, zoom:100, x:0, y:0, clean:false, start:0, end:100, elevation:12 };
 
 async function encode(frames, seconds, mode, settings, signal, progress) {
   const { Output, BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, canEncodeVideo } = await import("mediabunny");
@@ -57,6 +57,8 @@ export default function SpinMaker({ visible }) {
   const count = frames.length;
   const special = frames[0]?.kind;
   const mode = special || (count===1 ? "detail" : choice);
+  const spatial=mode==="model" || mode==="hull";
+  const [building,buildingState]=useState(false);
   function resetPlayer() {
     phase.current = 0;
     setCursor(0);
@@ -77,14 +79,16 @@ export default function SpinMaker({ visible }) {
   useEffect(() => {
     if (!visible || !count) return;
     setReady(false);
+    buildingState(true);
     const view=createPainter(stage.current,frames,mode,settings);
     painter.current=view;
     stage.current.getContext("2d").clearRect(0,0,480,480);
     view.paint(phase.current).then(()=>{
       if(painter.current===view) setReady(true);
-    }).catch(()=>{
-      if(painter.current===view) warn(mode==="model"?"Cannot display this model. Use a self-contained GLB 2.0 with embedded textures and enable WebGL 2.":"Cannot open the media. Use a supported photo or a short H.264 MP4.");
-    });
+    }).catch(e=>{
+      if(painter.current===view) warn(mode==="hull" ?
+        (e.message==="background"?"Use a white or transparent background, with space around the product. Try adjusting the white threshold.":e.message==="alignment"?"The silhouettes do not line up. Check angle order, camera height and the centre of rotation.":"3D preview failed. Check WebGL 2 support and your photo set.") : mode==="model"?"Cannot display this model. Use a self-contained GLB 2.0 with embedded textures and enable WebGL 2.":"Cannot open the media. Use a supported photo or a short H.264 MP4.");
+    }).finally(()=>{if(painter.current===view) buildingState(false);});
     return ()=>{painter.current=null;view.dispose();};
   },[visible,count,frames,mode,settings]);
 
@@ -121,6 +125,7 @@ export default function SpinMaker({ visible }) {
     resetPlayer();
     save(null);
     setReady(false);
+    if(next.length<8 && choice==="hull")choose("original");
     if(!next.length){choose("original");configure(defaults);}
     if(next.length>1){
       phase.current=choice==="sweep"?Math.acos(1-2*at/(next.length-1))/(2*Math.PI):at/next.length;
@@ -167,7 +172,10 @@ export default function SpinMaker({ visible }) {
         }
       }
       if (controller.signal.aborted) return;
-      if (accepted.length) update([...frames, ...accepted]);
+      if (accepted.length) {
+        if (count < 8 && accepted.length + count >= 8 && !rejected.length) choose("hull");
+        update([...frames, ...accepted]);
+      }
       if (rejected.length) warn("Skipped " + rejected.length + " unreadable or unsupported file(s) including " + rejected[0] + ". Use JPG, PNG or WebP up to 20 MB each.");
     } finally {
       job.current = null;
@@ -202,9 +210,9 @@ export default function SpinMaker({ visible }) {
           <div className={s.bar}>
             <button disabled={!!busy || !ready} aria-label={playing?"Pause":"Play"} onClick={()=>play(!playing)}>{playing?<Pause/>:<Play/>}</button>
             <input type="range" aria-label="Preview position" disabled={!ready || !!busy} min="0" max="999" value={Math.min(999,cursor)} onChange={e=>seek(+e.target.value/1000)}/>
-            <b>{mode==="model"?Math.floor(cursor*.36)+"°":count>1?(index+1)+" / "+count:(cursor*seconds/1000).toFixed(1)+" s"}</b>
+            <b>{spatial?Math.floor(cursor/10)+"%":count>1?(index+1)+" / "+count:(cursor*seconds/1000).toFixed(1)+" s"}</b>
           </div>
-          <small>{special?frames[0].file.name:"Original product photography"} · {ready?"Preview":"Preparing preview"}</small>
+          <small>{special?frames[0].file.name:"Original product photography"} · {ready?"Preview":building?mode==="hull"?"Reconstructing 3D surface…":"Preparing preview":"Preview unavailable"}</small>
         </> : <button className={s.drop} disabled={!!busy} onClick={() => input.current.click()}>
           <Rotate3D size={58}/><strong>Drop your product media</strong>
           <span>Choose a turntable video, GLB or photos</span>
@@ -216,7 +224,7 @@ export default function SpinMaker({ visible }) {
           {!special && <button disabled={!!busy || count===limit} onClick={()=>input.current.click()}><Plus/>{count?"Add photos":"Choose media"}</button>}</div>
         {!count && <>
           <p>Keep your phone steady and rotate the product once on a plain background. Upload a clip up to 60 seconds and 250 MB.</p>
-          <p>Already have a 3D model? Use a self-contained GLB up to 40 MB. For photos, number up to 72 views in turn order.</p>
+          <p>Already have a 3D model? Use a self-contained GLB up to 40 MB. For photo reconstruction, capture 8–72 evenly spaced views around a full circle. Use a fixed level camera, white background and centred product. Number files in rotation order.</p>
           <small>One photo creates a close-up video. A full rotation needs all sides of the actual product.</small>
         </>}
         {count>0 && <>
@@ -226,11 +234,25 @@ export default function SpinMaker({ visible }) {
             <label className={s.bar}>Start<input type="range" disabled={!!busy} min="0" max={settings.end-1} value={settings.start} onChange={e=>{resetPlayer();adjust({start:+e.target.value});}}/>{settings.start}%</label>
             <label className={s.bar}>End<input type="range" disabled={!!busy} min={settings.start+1} max="100" value={settings.end} onChange={e=>{phase.current=.999;setCursor(999);adjust({end:+e.target.value});}}/>{settings.end}%</label>
           </>}
-          {mode==="model" && <label className={s.bar}>Camera tilt<input type="range" disabled={!!busy} min="-45" max="60" value={settings.elevation} onChange={e=>adjust({elevation:+e.target.value})}/>{settings.elevation}°</label>}
+          {(spatial || mode==="clip" || mode==="detail") && <>
+            <label className={s.head}>Camera path<select disabled={!!busy} value={settings.cinematic?"cinematic":"steady"} onChange={e=>adjust({cinematic:e.target.value==="cinematic"})}>
+              <option value="cinematic">{spatial?"Cinematic orbit":"Detail close-up"}</option>
+              <option value="steady">{spatial?"Steady orbit":"Fixed framing"}</option>
+            </select></label>
+            {settings.cinematic && <>
+              <label className={s.bar}>Camera travel<input type="range" disabled={!!busy} value={settings.travel} onChange={e=>adjust({travel:+e.target.value})}/>{settings.travel}%</label>
+              <label className={s.bar}>Focus height<input type="range" disabled={!!busy} min="-40" max="40" value={settings.focus} onChange={e=>adjust({focus:+e.target.value})}/>{settings.focus}%</label>
+            </>}
+          </>}
+          {mode==="hull" && <>
+            <small>Estimated 3D surface from your photos. Inspect the setting and openings before export. If the shape is wrong, switch Motion to original views.</small>
+            <label className={s.bar}>White threshold<input type="range" disabled={!!busy} min="185" max="255" value={settings.white} onChange={e=>adjust({white:+e.target.value})}/>{settings.white}</label>
+          </>}
+          {spatial && <label className={s.bar}>Camera tilt<input type="range" disabled={!!busy} min="-45" max="60" value={settings.elevation} onChange={e=>adjust({elevation:+e.target.value})}/>{settings.elevation}°</label>}
           <label className={s.head}>Background<select value={settings.style} disabled={!!busy} onChange={e=>adjust({style:e.target.value})}>
             <option value="white">Pure white</option><option value="pearl">Studio pearl</option><option value="sand">Warm ivory</option><option value="slate">Charcoal</option>
           </select></label>
-          {mode!=="model" ? <>
+          {!spatial ? <>
             <label className={s.head}>Remove white edges<input type="checkbox" checked={settings.clean} disabled={!!busy} onChange={e=>adjust({clean:e.target.checked})}/></label>
             <small>Background shows through transparent areas and margins. White removal can affect light jewellery. Inspect highlights before export.</small>
           </> : null}
@@ -241,10 +263,11 @@ export default function SpinMaker({ visible }) {
           </details>
         </>}
         {count > 1 && <>
-          <label className={s.head}>Motion<select value={choice} disabled={!!busy} onChange={e=>{resetPlayer();select(0);choose(e.target.value);save(null);}}>
-            <option value="original">In photo order</option><option value="sweep">Forward and back</option>
+          <label className={s.head}>Motion<select value={choice} disabled={!!busy} onChange={e=>{resetPlayer();select(0);choose(e.target.value);warn("");save(null);}}>
+            <option value="hull" disabled={count<8}>3D from photos (8+)</option>
+            <option value="original">Original views</option><option value="sweep">Forward and back</option>
           </select></label>
-          <small>Use a full circle of views for a spin. For partial coverage, choose forward and back.</small>
+          <small>For 3D use 8+ equally spaced, centred views, without repeating the first photo. For partial coverage use forward and back.</small>
           <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { seek(mode==="sweep"?Math.acos(1-2*i/(count-1))/(2*Math.PI):i/count); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
           <div className={s.bar}>
             <button aria-label="Move earlier" disabled={!!busy || !index} onClick={() => move(index-1)}><ArrowLeft/></button>
