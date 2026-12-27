@@ -37,6 +37,7 @@ import {
   generate,
   push,
   nameFolder,
+  spinGuide,
 } from "../../../lib/services";
 // a small server has little memory: a 30 MB folder upload costs about three times that while it is decoded
 let ingestBusy = 0;
@@ -391,6 +392,7 @@ export async function POST(r, { params }) {
         ? 32 * 1024 * 1024
         : action === "bulk"
           ? 4 * 1024 * 1024
+          : action === "spin-guide" ? 1024 * 1024
           : action === "name-folder"
             ? 8 * 1024 * 1024
             : 64000)
@@ -472,6 +474,15 @@ export async function POST(r, { params }) {
     }
     if (!(await limit(db, "actions:" + owner, 200, 60)))
       return fail("Too many actions. Try again in a minute.", 429);
+    if (action === "spin-guide") {
+      if (!(await limit(db, "spin-guide:" + owner, 60, 3600)))
+        return fail("Hourly 3D analysis limit reached. Use local 3D or try later.", 429);
+      const form = await r.formData();
+      const image = form.get("image");
+      if (!image || typeof image === "string" || image.type !== "image/jpeg" || !image.size || image.size > 900000)
+        return fail("Send one resized product photo.", 400);
+      return json(await spinGuide(Buffer.from(await image.arrayBuffer())));
+    }
     if (action === "name-folder") {
       if (!(await limit(db, "namer:" + owner, 300, 3600)))
         return fail("Too many folders named this hour. Try again later.", 429);
