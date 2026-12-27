@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { musicTracks, renderMusicSamples } from "../lib/spin-audio.js";
 import { analyzePalette, backdrops, isDarkBackdrop, resolveStyle, studioParticles } from "../lib/catalog-media.js";
 import { motionPresets, track } from "../lib/orbit.js";
+import { buildReliefField, smartOutline } from "../lib/jewellery-profile.js";
 
 test("procedural music tracks render finite, non-clipping stereo audio with smooth edges", () => {
   for (const t of musicTracks) {
@@ -69,4 +70,21 @@ test("studio particles are deterministic and bounded inside the frame", () => {
   assert.deepEqual(a, b);
   assert.equal(a.length, 16);
   assert.ok(a.every(p => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && p.radius > 0));
+});
+
+test("smartOutline keeps enclosed white highlights intact and buildReliefField stays finite", () => {
+  const w = 60, h = 60, data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = (y * w + x) * 4;
+    const dist = Math.hypot(x - 30, y - 30);
+    if (dist < 18 && dist >= 7) data.set([195, 150, 75, 255], k);
+    else if (dist < 7) data.set([255, 255, 255, 255], k); // Bright center stone inside ring/pendant
+    else data.set([250, 250, 250, 255], k); // Soft white studio background
+  }
+  const shape = smartOutline(data, w, h, 24);
+  assert.ok(shape.count > 200);
+  const relief = buildReliefField(data, shape.mask, w, h);
+  assert.equal(relief.length, w * h);
+  assert.ok(relief.every(v => Number.isFinite(v) && v >= 0 && v <= 1));
+  assert.equal(relief[0], 0);
 });

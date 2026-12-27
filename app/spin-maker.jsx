@@ -9,7 +9,7 @@ import {
 import s from "./spin.module.css";
 
 import { createPainter } from "../lib/catalog-render";
-import { outline, profiles, suggest } from "../lib/jewellery-profile";
+import { smartOutline, profiles, suggest } from "../lib/jewellery-profile";
 import { inspectRing, ringFit } from "../lib/ring-fit";
 import { analyzePalette, backdrops, fit, resolveStyle } from "../lib/catalog-media";
 import { motionPresets } from "../lib/orbit";
@@ -34,7 +34,8 @@ const defaults = {
   category: "pendant",
   face: 0,
   rear: 0,
-  thickness: 8,
+  thickness: 10,
+  relief: 60,
   bend: 45,
   tolerance: 24,
   edgeColor: "#e8ce96",
@@ -464,7 +465,7 @@ export default function SpinMaker({ visible }) {
             measurement = inspectRing(data, 320, probe.height);
             palette = analyzePalette(data, 320, probe.height);
             try {
-              const { category, width, height, coverage } = outline(data, 320, probe.height);
+              const { category, width, height, coverage } = smartOutline(data, 320, probe.height, defaults.tolerance);
               shape = { category, width, height, coverage };
             } catch { /* On-hand or lifestyle photos can still be used in other modes. */ }
             fit(canvas.getContext("2d"), bitmap);
@@ -953,6 +954,11 @@ export default function SpinMaker({ visible }) {
                       <span>Depth</span>
                       <input type="range" min="2" max="35" disabled={!!busy} value={settings.thickness} onChange={e => adjust({ thickness: +e.target.value })} />
                       <b>{settings.thickness}%</b>
+                    </label>
+                    <label className={s.sliderRow}>
+                      <span>3D Relief</span>
+                      <input type="range" min="0" max="100" disabled={!!busy} value={settings.relief ?? 60} onChange={e => adjust({ relief: +e.target.value })} />
+                      <b>{settings.relief ?? 60}%</b>
                     </label>
                     {["necklace", "bracelet", "earrings"].includes(settings.category) && (
                       <label className={s.sliderRow}>
