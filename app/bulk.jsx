@@ -149,7 +149,7 @@ function LocalPhotos({ images }) {
   return (
     <div>
       <img className="bhero" src={urls[index]} alt="Product preview" />
-      <div className="btools">
+      <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
         {urls.map((url, i) => (
           <button key={url} aria-pressed={index === i} onClick={() => pick(i)}>
             <img width="60" height="60" src={url} alt={"View " + (i + 1)} />
@@ -193,7 +193,7 @@ function LocalPreview({ products, master, currency, close }) {
         Local files only. Nothing is saved or published. Sample details from
         product.json are for this preview only.
       </p>
-      <div className="btools">
+      <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
         <button disabled={!index} onClick={() => pick(index - 1)}>
           Previous
         </button>
@@ -245,7 +245,7 @@ function LocalPreview({ products, master, currency, close }) {
 function Fields({ d, patch, options, keys = masterKeys, disabled = false }) {
   const [toggles, set] = useState({});
   return (
-    <div className="bfields">
+    <div className="bfields tw:grid! tw:grid-cols-2! tw:gap-3.5!">
       {keys.map((k) => {
         const toggle = ["colors", "sizes", "personalization"].includes(k);
         const list =
@@ -330,7 +330,7 @@ function Fields({ d, patch, options, keys = masterKeys, disabled = false }) {
                   personalization box. Set the preset to "Off · single price" to offer all {all.length} {k === "sizes" ? "sizes" : "metals"} as options.
                 </p>
               ) : (
-                <div className="bswitches">
+                <div className="bswitches tw:flex! tw:flex-wrap! tw:gap-2!">
                   <button type="button" disabled={disabled} onClick={() => put(on.length ? [] : all)}>
                     {on.length ? "Turn all off" : "Turn all on"}
                   </button>
@@ -443,7 +443,7 @@ function Editor({ r, options, close, save, approve }) {
                 src={photo(keys[i])}
                 alt={d.alt.split("\n")[i] || d.name}
               />
-              <div className="btools">
+              <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
                 {keys.map((k, j) => (
                   <button
                     key={k}
@@ -1259,7 +1259,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             </p>
             {upload && <progress value={upload.done} max={upload.total || 1} />}
           </div>
-          <div className="btools">
+          <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
             {upload ? (
               <button onClick={() => (paused.current = true)}>Pause</button>
             ) : (
@@ -1355,14 +1355,14 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       )}
       <div className={"bsheet" + sheetF.cls}>
         <div className="bline bpad">
-          <div className="btools">
+          <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
             <h3>Products</h3>
             <small role="status">
               {busy ? "Working…" : message || "Auto-save on"}
             </small>
             {sheetF.btn}
           </div>
-          <div className="btools">
+          <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
             <div className="bview" role="group" aria-label="Layout">
               <button aria-pressed={layout === "editor"} onClick={() => setLayout("editor")}>
                 Editor
@@ -1394,7 +1394,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           >
             <SlidersHorizontal /> Default settings
           </button>
-            <div className="bflat">
+            <div className="bflat tw:flex! tw:flex-wrap! tw:gap-2!">
             <button
               title="Refresh"
               aria-label="Refresh batch"
@@ -1486,7 +1486,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               <X />
               Clear
             </button>
-            <div className="bflat">
+            <div className="bflat tw:flex! tw:flex-wrap! tw:gap-2!">
             <button
               disabled={!rowsEditable}
               onClick={() => {
@@ -1820,7 +1820,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       )}
       {modal === "master" && (
         <Dialog title="Default settings" close={() => show("")}>
-          <div className="btools">
+          <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
             <select
               aria-label="Template library"
               value=""
@@ -1929,7 +1929,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             · {data.shop.name} · {currency}
           </p>
           {modal === "edit" && (
-            <div className="btools">
+            <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
               <select value={field} onChange={(e) => column(e.target.value)}>
                 {columns.map((k) => (
                   <option key={k} value={k}>

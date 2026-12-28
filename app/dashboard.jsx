@@ -245,7 +245,7 @@ export function Dashboard({
                 .join(" · ")}
             </p>
           )}
-          <div className="shopCardActions">
+          <div className="shopCardActions tw:flex! tw:flex-wrap! tw:gap-2.5!">
             <button onClick={connect || (() => onOpen("settings"))}>
               {account
                 ? "Manage account"

@@ -218,7 +218,7 @@ export default function SignIn({
                   Configure these server environment variables to enable seller
                   accounts, database storage, and Etsy shop sync.
                 </p>
-                <div className="setupChecklist">
+                <div className="setupChecklist tw:grid! tw:gap-2!">
                   {[
                     ["MONGODB_URI", !missing.includes("MONGODB_URI"), "Database connection"],
                     ["APP_KEY", !missing.includes("APP_KEY"), "64-hex encryption key"],
@@ -249,7 +249,7 @@ export default function SignIn({
               </div>
             )}
             {(issue || missing) && (
-              <div className="setupActions">
+              <div className="setupActions tw:grid! tw:gap-1.5!">
                 <button
                   className="primary wide"
                   onClick={() => location.reload()}

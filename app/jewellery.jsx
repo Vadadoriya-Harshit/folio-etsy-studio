@@ -54,7 +54,7 @@ function Photos({ files, setFiles }) {
     return () => list.forEach((u) => URL.revokeObjectURL(u));
   }, [files]);
   return (
-    <div className="covers">
+    <div className="covers tw:flex! tw:flex-wrap! tw:gap-1.5!">
       {files.map((file, i) => (
         <div key={i}>
           <button
@@ -265,7 +265,7 @@ export function Jewellery({
   function chips(list, value, set) {
     const chosen = values(value);
     return (
-      <div className="chips">
+      <div className="chips tw:flex! tw:flex-wrap! tw:gap-1.5!">
         {list.map((x) => (
           <button
             key={x}

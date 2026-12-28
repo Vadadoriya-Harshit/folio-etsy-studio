@@ -76,7 +76,7 @@ function Tags({ r, can, inline }) {
       </ul>
       <div className="cfoot">
         <small className={tags.length === 13 ? "good" : ""}>{tags.length} of 13 tags</small>
-        <span className="csets">
+        <span className="csets tw:flex! tw:flex-wrap! tw:gap-2!">
           {can && !!sets.length && (
             <select
               aria-label="Add a saved tag set"

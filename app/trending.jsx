@@ -20,13 +20,13 @@ function Detail({ item, rank, onClose }) {
         <button className="insIcon trClose" onClick={onClose} aria-label="Close"><X size={18} /></button>
         <div className="trGallery">
           {imgs[pic] ? <img className="trBig" src={imgs[pic]} alt="" /> : <span className="insNoImg trBig" />}
-          {imgs.length > 1 && <div className="trThumbs">{imgs.map((u, i) => <button key={u} aria-label={"Photo " + (i + 1)} aria-pressed={i === pic} onClick={() => setPic(i)}><img src={u} alt="" /></button>)}</div>}
+          {imgs.length > 1 && <div className="trThumbs tw:flex! tw:flex-wrap! tw:gap-2!">{imgs.map((u, i) => <button key={u} aria-label={"Photo " + (i + 1)} aria-pressed={i === pic} onClick={() => setPic(i)}><img src={u} alt="" /></button>)}</div>}
         </div>
         <div className="trInfo">
           <span className="trRankPill"><Flame size={13} /> #{rank} trending now</span>
           <h3>{item.title}</h3>
           <p className="trPriceBig">{money(item.price, item.currency)}</p>
-          <div className="trStats">
+          <div className="trStats tw:grid! tw:grid-cols-4! tw:gap-2!">
             <div><b>{item.views}</b><small>views</small></div>
             <div><b>{item.favs}</b><small>favourites</small></div>
             <div><b>{item.ageDays}d</b><small>listed</small></div>
@@ -77,13 +77,13 @@ export default function Trending({ api, visible }) {
               <div className="ctagsRow tw:flex! tw:flex-wrap! tw:gap-1.5!">{data.tags.slice(0, 20).map((t) => <span key={t}>{t}</span>)}</div>
             </section>
           )}
-          <div className="trGrid">
+          <div className="trGrid tw:grid! tw:grid-cols-[repeat(auto-fill,minmax(190px,1fr))]! tw:gap-3.5!">
             {data.items.map((i, n) => (
               <button key={i.id} className="trCard" onClick={() => setOpen({ item: i, rank: n + 1 })} style={{ animationDelay: Math.min(n, 12) * 35 + "ms" }}>
                 <span className="trRank">{n < 3 ? <Flame size={13} /> : null}{n + 1}</span>
                 {i.thumb ? <img src={i.thumb} alt="" loading="lazy" /> : <span className="insNoImg trNoImg" />}
                 <b title={i.title}>{i.title}</b>
-                <div className="trMeta"><span><Eye size={13} />{i.views}</span><span><Heart size={13} />{i.favs}</span><span>{i.ageDays}d old</span><span className="trPrice">{money(i.price, i.currency)}</span></div>
+                <div className="trMeta tw:flex! tw:flex-wrap! tw:gap-x-2.5! tw:gap-y-1!"><span><Eye size={13} />{i.views}</span><span><Heart size={13} />{i.favs}</span><span>{i.ageDays}d old</span><span className="trPrice">{money(i.price, i.currency)}</span></div>
               </button>
             ))}
           </div>

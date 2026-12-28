@@ -95,7 +95,7 @@ export default function Sales({ account, connected, api, open, connect }) {
           <ChartNoAxesCombined /> Shop performance
         </b>
         <span className="good">{account.name + " · Etsy"}</span>
-        <div className="ranges">
+        <div className="ranges tw:flex! tw:flex-wrap! tw:gap-1.5!">
           {[7, 30, 90].map((n) => (
             <button
               key={n}

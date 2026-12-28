@@ -1350,7 +1350,7 @@ export default function Page() {
             </div>
 
             {account && (
-              <div className="shopLinksBar">
+              <div className="shopLinksBar tw:flex! tw:flex-wrap! tw:gap-3!">
                 <a
                   href={"https://www.etsy.com/people/" + account.member}
                   target="_blank"
@@ -1480,7 +1480,7 @@ export default function Page() {
                 Register this exact callback URL in your Etsy developer app,
                 and ensure <code>APP_ORIGIN</code> uses <code>https://</code>:
               </p>
-              <div className="copyBox">
+              <div className="copyBox tw:flex! tw:gap-2!">
                 <code>{data.callback}</code>
                 <button
                   type="button"
@@ -1502,7 +1502,7 @@ export default function Page() {
               )}
             </details>
 
-            <div className="accountActions">
+            <div className="accountActions tw:grid! tw:gap-1.5!">
               {!data.preview && data.configured && (
                 <button
                   className="primary wide"

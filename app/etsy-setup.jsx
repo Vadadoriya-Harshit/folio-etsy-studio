@@ -68,7 +68,7 @@ export default function EtsySetup({ data, api }) {
             </a>{" "}
             and save this exact URL in your shop’s app.
           </p>
-          <div className="copyBox">
+          <div className="copyBox tw:flex! tw:gap-2!">
             <code>{data.callback}</code>
             <button
               type="button"
