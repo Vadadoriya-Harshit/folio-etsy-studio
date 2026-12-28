@@ -30,3 +30,16 @@ test("final listing text = intro + details block", async () => {
   assert.match(text, /Approx\. weight: 6–7 g/);
   assert.match(text, /How to order:/);
 });
+
+test("pasted styled letters and HTML entities become plain text", async () => {
+  const { clean } = await import("../lib/clean.js");
+  assert.equal(clean("𝐏𝐫𝐨𝐝𝐮𝐜𝐭 𝐎𝐯𝐞𝐫𝐯𝐢𝐞𝐰: we&#39;re ready &amp; happy"), "Product Overview: we're ready & happy");
+  assert.equal(clean("Emerald cut ½ ct"), "Emerald cut ½ ct");
+});
+test("details block lists made to order and custom orders", async () => {
+  const { analyse } = await import("../lib/analyse.js");
+  const d = analyse({}, "Oval Halo Ring 3-4gm", []);
+  assert.match(d.facts, /Made to order:/);
+  assert.match(d.facts, /Custom orders:/);
+  assert.match(d.facts, /How to order:/);
+});

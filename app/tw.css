@@ -1,0 +1,16 @@
+/* Tailwind utilities only, with the tw: prefix and no reset, so the existing pages look exactly as before.
+   New components use classes such as tw:flex tw:gap-3. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw);
+
+/* small animations for the step list */
+.stepDot { width: 8px; height: 8px; border-radius: 999px; background: #8b5cf6; animation: stepPulse 1s ease-in-out infinite; }
+.stepDots::after { content: ""; animation: stepDots 1.2s steps(4, end) infinite; }
+.stageFill { position: relative; overflow: hidden; }
+.stageFill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%); transform: translateX(-100%); animation: stageShine 1.6s linear infinite; }
+@keyframes stepPulse { 50% { transform: scale(.55); opacity: .5; } }
+@keyframes stepDots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+@keyframes stageShine { to { transform: translateX(100%); } }
+@keyframes dialogIn { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .stepDot, .stepDots::after, .stageFill::after { animation: none; } }

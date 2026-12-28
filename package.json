@@ -41,7 +41,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "playwright-core": "^1.66.0"
+    "@tailwindcss/postcss": "^4.3.5",
+    "playwright-core": "^1.66.0",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5"
   },
   "private": true
 }

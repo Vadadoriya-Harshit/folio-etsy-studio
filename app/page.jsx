@@ -12,6 +12,7 @@ import Help from "./help";
 import CategorySelect from "./category-select";
 import SignIn from "./signin";
 import Working from "./loader";
+import LogoutDialog from "./logout";
 import { DashSkeleton } from "./skeleton";
 import { createPreviewSession } from "../lib/preview";
 
@@ -171,6 +172,7 @@ function ShopBrand({ data, account, checking }) {
 }
 export default function Page() {
   const [view,setView]=useState("products");
+  const [signOut, setSignOut] = useState(false);
   const landed=useRef(false);
   const [mini,setMini]=useState(false);
   useEffect(()=>{
@@ -611,12 +613,7 @@ export default function Page() {
               <button
                 className="sideItem"
                 aria-label="Logout"
-                onClick={() =>
-                  run(async () => {
-                    await api("logout", {});
-                    location.reload();
-                  })
-                }
+                onClick={() => setSignOut(true)}
               >
                 <LogOut size={18} /><span>Sign out</span>
               </button>
@@ -762,6 +759,7 @@ export default function Page() {
             </button>
           </div>
         )}
+        {signOut && <LogoutDialog api={api} onClose={() => setSignOut(false)} />}
         {busy && <Working message={busy} batch={batch} />}
         <fieldset className="singleWorkspace" hidden={!single&&!data.preview} disabled={!!busy}>
           <details className="singleOverview">

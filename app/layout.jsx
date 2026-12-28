@@ -3,6 +3,7 @@ import "./style.css";
 import "./theme.css";
 import "./premium.css";
 import "./themes.css";
+import "./tw.css";
 export const metadata = {
   title: "Folio — Listing studio",
   description: "Private product listing workspace",

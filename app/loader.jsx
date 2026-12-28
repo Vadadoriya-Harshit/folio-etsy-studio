@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { fmt, useTimers } from "./rowtime";
+import { StepList, StageBars } from "./steps";
 
 // Centered "working" card: an animated ring and diamond (drawn here, no outside file), the message,
 // the seconds that have passed, and the folder progress when there is one.
@@ -30,7 +31,8 @@ export function RingLoader({ size = 110 }) {
   );
 }
 
-export default function Working({ message, batch, since, action }) {
+// steps + step: a checklist of what is happening. stages: [label, done, total] bars for work that runs side by side.
+export default function Working({ message, batch, since, action, steps, step = 0, stages }) {
   const [mounted] = useState(Date.now());
   const t0 = since || mounted;
   const [now, setNow] = useState(Date.now());
@@ -45,7 +47,8 @@ export default function Working({ message, batch, since, action }) {
         <RingLoader />
         <b className="rlMsg">{message}</b>
         {batch && <p className="rlSub">Folder {batch.current} of {batch.total} · {batch.folder}</p>}
-        <progress className="rlBar" max={batch?.total || 1} value={batch ? batch.current - 1 : undefined} />
+        {stages ? <StageBars stages={stages} /> : <progress className="rlBar" max={batch?.total || 1} value={batch ? batch.current - 1 : undefined} />}
+        {steps && <StepList steps={steps} active={step} />}
         {timers && <span className="rlTime">{fmt(now - t0)}</span>}
         {action && <button type="button" className="rlAct" onClick={action.run}>{action.label}</button>}
       </div>

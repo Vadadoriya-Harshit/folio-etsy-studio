@@ -982,6 +982,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           preparing++;
           prepare(p)
             .then((job) => ready.push(job), () => ready.push({ p, body: null }))
+            .then(() => progress((u) => (u ? { ...u, prepared: (u.prepared || 0) + 1 } : u)))
             .finally(() => preparing--);
         }
       }
@@ -1012,7 +1013,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 } else await wait([1500, 4000, 8000, 15000, 25000][n]);
               }
             }
-          progress({ done: ++done, total: products.length, path: p.path, t0 });
+          progress((u) => ({ ...(u || {}), done: ++done, total: products.length, path: p.path, t0 }));
           // show the saved products behind the dialog while the rest still upload
           if (done - refreshed >= 5 && !refreshing) {
             refreshing = true;
@@ -1146,6 +1147,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           message={upload.total ? "Importing " + Math.min(upload.done + 1, upload.total) + " of " + upload.total : "Reading folders…"}
           batch={upload.total ? { current: Math.min(upload.done + 1, upload.total), total: upload.total, folder: upload.path || "Preparing your images…" } : null}
           since={upload.t0}
+          stages={upload.total ? [["Photos prepared", Math.min(upload.prepared || 0, upload.total), upload.total], ["Uploaded and saved", upload.done, upload.total]] : null}
           action={{ label: "Pause", run: () => (paused.current = true) }}
         />
       )}
