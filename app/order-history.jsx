@@ -33,7 +33,7 @@ export default function OrderHistory({ api, visible }) {
   }, [data, status, q]);
   const csv = () => downloadCsv("order-history.csv", [["Order", "Date", "Status", "Buyer", ...(address ? ["Address"] : []), "Total", "Item", "SKU", "Options", "Qty"], ...rows.flatMap((o) => o.items.map((t) => [o.id, day(o.created), o.canceled ? "canceled" : o.shipped ? "shipped" : "to ship", o.buyer, ...(address ? [o.address] : []), o.total, t.title, t.sku, t.options, t.quantity]))]);
   return (
-    <div className="insPane tw:grid! tw:gap-4!">
+    <div className="insPane tw:grid! tw:content-start! tw:gap-4!">
       <div className="insBar noprint tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2.5!">
         <div className="insToggles tw:inline-flex! tw:flex-wrap! tw:gap-1!"><div role="group" aria-label="Quick range">
           {[[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "1 year"]].map(([n, t]) => <button key={n} onClick={() => preset(n)}>{t}</button>)}

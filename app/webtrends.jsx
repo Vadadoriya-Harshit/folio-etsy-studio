@@ -23,7 +23,7 @@ export default function WebTrends({ api, visible }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, region]);
   return (
-    <div className="insPane tw:grid! tw:gap-4!">
+    <div className="insPane tw:grid! tw:content-start! tw:gap-4!">
       <div className="insTop">
         <div><h2>Trending on the internet</h2><p>Jewellery styles shoppers are buying and searching for right now, read from current web sources</p></div>
         <button className="insRefresh" onClick={() => load(true)} disabled={busy}><RefreshCw size={16} className={busy ? "spin" : ""} /> {busy ? "Reading the web" : "Refresh"}</button>

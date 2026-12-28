@@ -59,7 +59,7 @@ export default function Trending({ api, visible }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, topic]);
   return (
-    <div className="insPane tw:grid! tw:gap-4!">
+    <div className="insPane tw:grid! tw:content-start! tw:gap-4!">
       <div className="insTop">
         <div><h2>Trending jewellery</h2><p>New Etsy listings that are gaining favourites and views the fastest</p></div>
         <button className="insRefresh" onClick={() => load(topic, true)} disabled={busy}><RefreshCw size={16} className={busy ? "spin" : ""} /> {busy ? "Loading" : "Refresh"}</button>

@@ -2,7 +2,7 @@
    New components use classes such as tw:flex tw:gap-3. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme) prefix(tw);
-@import "tailwindcss/utilities.css" layer(utilities) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw) important;
 
 /* small animations for the step list */
 .stepDot { width: 8px; height: 8px; border-radius: 999px; background: #8b5cf6; animation: stepPulse 1s ease-in-out infinite; }
@@ -86,7 +86,7 @@ label.bsearch, label.insSearch, .search {
 
 /* panels, dialogs, notices */
 .epanel, .pledge, .bwarning { @apply tw:rounded-2xl! tw:border! tw:border-(--line)! tw:shadow-xs!; }
-.bulkDialog { @apply tw:rounded-3xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-0! tw:shadow-2xl! tw:shadow-slate-900/20!; }
+.bulkDialog { @apply tw:rounded-3xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:shadow-2xl! tw:shadow-slate-900/20!; }
 .bulkDialog::backdrop { @apply tw:bg-slate-950/45! tw:backdrop-blur-sm!; }
 .bulkDialog[open] { animation: dialogIn 0.22s ease-out; }
 .toast { @apply tw:rounded-2xl! tw:shadow-xl! tw:shadow-slate-900/20!; }
@@ -182,3 +182,12 @@ button.insKpi:hover:not(:disabled) { @apply tw:-translate-y-0.5! tw:shadow-lg! t
 .loadbar { @apply tw:rounded-xl!; }
 .singleContent .detail form .actions { @apply tw:m-0! tw:grid! tw:grid-cols-3! tw:gap-x-3!; }
 @media (max-width: 700px) { .singleContent .detail form .actions { grid-template-columns: 1fr !important; } }
+
+/* Orders: checkbox beside its words, selects wide enough to read */
+.ordersPro label:has(> input[type="checkbox"]) { @apply tw:inline-flex tw:items-center tw:gap-2 tw:cursor-pointer; }
+.ordersPro select { @apply tw:w-auto tw:min-w-36; }
+.ordersPro .odate { @apply tw:grid tw:gap-1 tw:text-xs tw:font-semibold; }
+.ordersPro input[type="checkbox"] { @apply tw:m-0 tw:w-auto tw:flex-none; }
+.ordersPro label:has(> input[type="checkbox"]) { @apply tw:whitespace-nowrap; }
+.namerPage select { @apply tw:w-auto tw:min-w-44; }
+.singleIntro .actions, .singleIntro .heading { @apply tw:flex-wrap; }

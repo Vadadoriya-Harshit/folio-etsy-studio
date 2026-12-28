@@ -160,7 +160,7 @@ export default function Listings({ api, visible, currency }) {
   const csv = () => downloadCsv("listings.csv", [["ID", "Status", "Title", "Tags", "Price", "Views", "Favourites", "Photos", "Created", "Updated", "URL"], ...rows.map((l) => [l.id, l.state, l.title, l.tags.join(", "), l.price + " " + l.currency, l.views, l.favs, l.photos, day(l.created), day(l.updated), l.url])]);
   const patch = (id, v) => set((d) => ({ ...d, listings: d.listings.map((l) => (l.id === id ? { ...l, ...v, ...(v.tags ? { tags: v.tags } : {}), updated: Math.floor(Date.now() / 1000) } : l)) }));
   return (
-    <div className="insPane tw:grid! tw:gap-4!">
+    <div className="insPane tw:grid! tw:content-start! tw:gap-4!">
       <div className="insBar noprint tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2.5!">
         <div className="insToggles tw:inline-flex! tw:flex-wrap! tw:gap-1!"><div role="group" aria-label="Status">
           {STATUS.map(([k, t]) => <button key={k} aria-pressed={status === k} onClick={() => setStatus(k)}>{t}{k !== "all" && counts[k] ? " " + counts[k] : ""}</button>)}

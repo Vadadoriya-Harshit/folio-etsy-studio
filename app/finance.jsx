@@ -60,7 +60,7 @@ export default function Finance({ api, visible }) {
   const feeSum = feeRows.reduce((a, x) => a + x.v, 0) || 1;
   const csv = () => downloadCsv("etsy-finance.csv", [["Group", "Amount " + c], ...Object.entries(data.labels).map(([k, n]) => [n, t[k].toFixed(2)]), ["Net after fees", t.net.toFixed(2)], [], ["Payout date", "Amount"], ...data.payouts.map((p) => [day(p.date), p.amount.toFixed(2)])]);
   return (
-    <div className="insPane tw:grid! tw:gap-4!">
+    <div className="insPane tw:grid! tw:content-start! tw:gap-4!">
       <div className="insBar noprint tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2.5!">
         <div className="insToggles tw:inline-flex! tw:flex-wrap! tw:gap-1!"><div role="group" aria-label="Range">
           {[[30, "30 days"], [90, "90 days"], [365, "1 year"]].map(([n, tt]) => <button key={n} aria-pressed={range === n} onClick={() => { setRange(n); load(n); }}>{tt}</button>)}

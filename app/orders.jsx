@@ -155,7 +155,7 @@ export default function Orders({ api, visible }) {
         <textarea className="tw:w-full tw:resize-y tw:rounded-xl! tw:border tw:border-(--line) tw:bg-transparent! tw:p-2.5 tw:font-mono tw:text-[13px]/[1.45] tw:text-inherit" readOnly rows={6} aria-label="Message preview" value={full} />
       </div>
 
-      <div className="olist tw:grid! tw:gap-3!">
+      <div className="olist tw:grid! tw:content-start! tw:gap-3!">
         <label className="tw:py-1 tw:font-semibold">
           <input
             type="checkbox"

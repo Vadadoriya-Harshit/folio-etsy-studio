@@ -171,7 +171,7 @@ export default function Namer({ api, visible }) {
   }
 
   return (
-    <section className="namerPage tw:grid! tw:gap-3.5!" hidden={!visible}>
+    <section className="namerPage tw:grid! tw:content-start! tw:gap-3.5!" hidden={!visible}>
       <div
         className={"namerDrop" + (over ? " over" : "")}
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
