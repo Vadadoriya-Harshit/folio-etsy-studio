@@ -14,3 +14,95 @@
 @keyframes stageShine { to { transform: translateX(100%); } }
 @keyframes dialogIn { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .stepDot, .stepDots::after, .stageFill::after { animation: none; } }
+
+/* ───────────── Folio design kit, written with Tailwind utilities ─────────────
+   The same class names the pages already use, restyled with @apply so every page gets one look.
+   Colours come from the theme variables (--paper, --soft, --line, --ink, --muted, --green), so all themes still work. */
+
+/* buttons: toolbars, selection bars, actions, filter bars */
+:is(.btools, .bbar, .actions, .insBar.noprint, .insDrawerActions, .bflat, .namerBar) > :is(button, a.button),
+.bflat > button,
+.namerBar button,
+.actions button,
+.efixall button {
+  @apply tw:inline-flex! tw:items-center! tw:gap-1.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:px-3.5! tw:py-2! tw:text-[13px]! tw:font-semibold! tw:text-(--ink)! tw:shadow-xs! tw:transition-all! tw:duration-150!;
+}
+:is(.btools, .bbar, .actions, .insBar.noprint, .insDrawerActions, .bflat, .namerBar) > button:hover:not(:disabled),
+.namerBar button:hover:not(:disabled),
+.actions button:hover:not(:disabled) {
+  @apply tw:-translate-y-px! tw:border-(--green)! tw:bg-(--soft)! tw:shadow-md!;
+}
+:is(.btools, .bbar, .actions, .insBar.noprint, .bflat, .namerBar) button:disabled {
+  @apply tw:cursor-not-allowed! tw:opacity-45! tw:shadow-none!;
+}
+.primary,
+.bulkApp .primary,
+:is(.btools, .bbar, .actions, .bflat, .namerBar) > button.primary {
+  @apply tw:rounded-xl! tw:border-transparent! tw:bg-(--green)! tw:font-semibold! tw:text-white! tw:shadow-md! tw:shadow-violet-500/25!;
+}
+.primary:hover:not(:disabled),
+.bulkApp .primary:hover:not(:disabled) {
+  @apply tw:-translate-y-px! tw:brightness-110! tw:shadow-lg! tw:shadow-violet-500/30!;
+}
+.dangerBtn {
+  @apply tw:border-rose-300! tw:text-rose-600! tw:hover:bg-rose-500/10!;
+}
+
+/* the filled button wins over the plain toolbar button rule above */
+html body button.primary.primary.primary {
+  @apply tw:rounded-xl! tw:border-transparent! tw:bg-(--green)! tw:text-white! tw:shadow-md! tw:shadow-violet-500/25!;
+}
+
+/* fields */
+:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [hidden]), select, textarea):not(.noKit) {
+  @apply tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:px-3! tw:py-2! tw:text-[13.5px]! tw:text-(--ink)! tw:shadow-xs! tw:transition-all! tw:duration-150!;
+}
+:is(input, select, textarea):focus-visible {
+  @apply tw:border-(--green)! tw:outline-none! tw:ring-4! tw:ring-violet-500/15!;
+}
+:is(input, select, textarea):disabled {
+  @apply tw:cursor-not-allowed! tw:bg-(--soft)! tw:opacity-60!;
+}
+input[type="checkbox"], input[type="radio"] { @apply tw:accent-(--green); }
+label.bsearch, label.insSearch, .search {
+  @apply tw:items-center! tw:gap-2! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:px-3! tw:shadow-xs! tw:focus-within:border-(--green)! tw:focus-within:ring-4! tw:focus-within:ring-violet-500/15!;
+}
+:is(label.bsearch, label.insSearch, .search) input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [hidden]) { @apply tw:rounded-none! tw:border-0! tw:bg-transparent! tw:px-0! tw:shadow-none! tw:ring-0!; }
+
+/* filters: the segmented switches and chip rows */
+.insToggles > div, .chips {
+  @apply tw:inline-flex! tw:flex-wrap! tw:gap-1! tw:rounded-2xl! tw:bg-(--soft)! tw:p-1!;
+}
+:is(.insToggles > div, .chips) > button {
+  @apply tw:rounded-xl! tw:border-0! tw:bg-transparent! tw:px-3! tw:py-1.5! tw:text-[12.5px]! tw:font-bold! tw:text-(--muted)! tw:shadow-none! tw:transition-all! tw:duration-150! tw:hover:text-(--ink)!;
+}
+:is(.insToggles > div, .chips) > button[aria-pressed="true"] {
+  @apply tw:bg-(--paper)! tw:text-(--green)! tw:shadow-sm!;
+}
+/* .insBar is also the name of a thin bar inside list rows; only the toolbars (.noprint or inside a pane) are cards */
+.insBar.noprint, .insPane > .insBar {
+  @apply tw:static! tw:mx-0! tw:mb-3! tw:mt-0! tw:flex! tw:h-auto! tw:max-h-none! tw:flex-wrap! tw:items-center! tw:gap-2.5! tw:rounded-2xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-3! tw:opacity-100! tw:shadow-xs!;
+}
+
+/* panels, dialogs, notices */
+.epanel, .pledge, .bwarning { @apply tw:rounded-2xl! tw:border! tw:border-(--line)! tw:shadow-xs!; }
+.bulkDialog { @apply tw:rounded-3xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-0! tw:shadow-2xl! tw:shadow-slate-900/20!; }
+.bulkDialog::backdrop { @apply tw:bg-slate-950/45! tw:backdrop-blur-sm!; }
+.bulkDialog[open] { animation: dialogIn 0.22s ease-out; }
+.toast { @apply tw:rounded-2xl! tw:shadow-xl! tw:shadow-slate-900/20!; }
+
+/* status pills */
+.pill, .insState { @apply tw:inline-flex! tw:items-center! tw:gap-1! tw:rounded-full! tw:px-2.5! tw:py-0.5! tw:text-[11.5px]! tw:font-bold!; }
+
+/* sidebar and top bar */
+.sideItem { @apply tw:rounded-xl! tw:font-semibold! tw:transition-all! tw:duration-150!; }
+.sideItem:hover { @apply tw:translate-x-0.5!; }
+.sideItem[aria-current="page"] { @apply tw:shadow-xs!; }
+.appbar { @apply tw:backdrop-blur-md!; }
+
+/* rows in lists and tables */
+.insRows > article, .eitem { @apply tw:transition-colors tw:duration-150; }
+.insRows > article:hover { @apply tw:bg-(--soft); }
+@media (prefers-reduced-motion: reduce) {
+  .bulkDialog[open], .sideItem:hover { animation: none; transform: none !important; }
+}

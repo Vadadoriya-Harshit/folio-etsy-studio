@@ -45,7 +45,7 @@ export default function LogoutDialog({ api, onClose }) {
       onMouseDown={(e) => e.target === e.currentTarget && step < 0 && onClose()}
     >
       <div
-        className="tw:w-full tw:max-w-sm tw:rounded-3xl tw:border tw:border-slate-200 tw:bg-white tw:p-6 tw:text-slate-800 tw:shadow-2xl dark:tw:border-slate-700"
+        className="tw:w-full tw:max-w-sm tw:rounded-3xl tw:border tw:border-slate-200 tw:bg-white tw:p-6 tw:text-slate-800 tw:shadow-2xl tw:dark:border-slate-700"
         style={{ animation: "dialogIn .22s ease-out", background: "var(--paper,#fff)", color: "inherit", borderColor: "var(--line,#e5e7eb)" }}
       >
         {step < 0 ? (
