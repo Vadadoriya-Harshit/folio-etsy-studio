@@ -28,7 +28,7 @@ export function Summary({ value, currency }) {
           <b>{a.name}</b> · {a.values.join(", ")}
         </p>
       ))}
-      <div className="jscroll">
+      <div className="jscroll tw:mt-2.5! tw:max-h-62! tw:overflow-auto!">
         {rows.map((r, i) => (
           <div key={r.sku}>
             <span>
@@ -382,7 +382,7 @@ export function Jewellery({
       </p>
       {(item || step === 0) && (
         <>
-          <div className="jpair">
+          <div className="jpair tw:grid! tw:grid-cols-2! tw:items-center! tw:gap-3!">
             <label>
               Jewellery type
               <select
@@ -441,7 +441,7 @@ export function Jewellery({
                   ? "Gemini receives your cover photo and supplied details."
                   : "AI off · Your text becomes the listing copy."}
               </small>
-              <div className="jpair">
+              <div className="jpair tw:grid! tw:grid-cols-2! tw:items-center! tw:gap-3!">
                 <label>
                   Product name
                   <input
@@ -495,7 +495,7 @@ export function Jewellery({
                   onChange={(e) => describe(e.target.value)}
                 />
               </label>
-              <div className="jpair">
+              <div className="jpair tw:grid! tw:grid-cols-2! tw:items-center! tw:gap-3!">
                 <label>
                   Who made it?
                   <select
@@ -575,7 +575,7 @@ export function Jewellery({
             <small>Only choose materials and purity you can verify.</small>
             <details>
               <summary>Custom sizes & colours</summary>
-              <div className="jpair">
+              <div className="jpair tw:grid! tw:grid-cols-2! tw:items-center! tw:gap-3!">
                 <label>
                   Size label & unit
                   <input
@@ -624,7 +624,7 @@ export function Jewellery({
                 }),
               )}
             </details>
-            <div className="jpair">
+            <div className="jpair tw:grid! tw:grid-cols-2! tw:items-center! tw:gap-3!">
               <input
                 placeholder="Template name"
                 aria-label="Template name"
@@ -640,7 +640,7 @@ export function Jewellery({
               </button>
             </div>
           </div>
-          <div className="jpair">
+          <div className="jpair tw:grid! tw:grid-cols-2! tw:items-center! tw:gap-3!">
             <label>
               Base price · {shop.currency}
               <input

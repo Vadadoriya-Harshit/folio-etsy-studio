@@ -85,14 +85,14 @@ export function Editor({ item, api, onClose, onSaved }) {
         {err && <p className="insNote bad" role="alert">{err}</p>}
         {f && (
           <>
-            <label className="insField">Title <small className={f.title.length > 140 ? "over" : ""}>{f.title.length}/140</small>
+            <label className="insField tw:grid! tw:gap-[5px]! tw:text-[13px]! tw:font-bold!">Title <small className={f.title.length > 140 ? "over" : ""}>{f.title.length}/140</small>
               <input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
             </label>
-            <label className="insField">Tags, separated by commas <small className={tags.length > 13 || tags.some((t) => t.length > 20) ? "over" : ""}>{tags.length}/13 · each up to 20 characters</small>
+            <label className="insField tw:grid! tw:gap-[5px]! tw:text-[13px]! tw:font-bold!">Tags, separated by commas <small className={tags.length > 13 || tags.some((t) => t.length > 20) ? "over" : ""}>{tags.length}/13 · each up to 20 characters</small>
               <textarea rows={3} value={f.tags} onChange={(e) => setF({ ...f, tags: e.target.value })} />
             </label>
             <div className="ctagsRow tw:flex! tw:flex-wrap! tw:gap-1.5!">{tags.map((t) => <span key={t} className={t.length > 20 ? "over" : ""}>{t}</span>)}</div>
-            <label className="insField">Description <small>{f.description.length} characters</small>
+            <label className="insField tw:grid! tw:gap-[5px]! tw:text-[13px]! tw:font-bold!">Description <small>{f.description.length} characters</small>
               <textarea rows={10} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
             </label>
             <div className="insPhotos tw:grid! tw:grid-cols-[repeat(auto-fill,minmax(84px,1fr))]! tw:gap-2!">

@@ -157,7 +157,7 @@ function Logo() {
 function ShopBrand({ data, account, checking }) {
   const name = account?.name || (data.shop?.id && data.shop.name) || (data.preview ? "Studio demo" : "Your Etsy shop");
   return (
-    <div className="brand">
+    <div className="brand tw:flex! tw:min-w-0! tw:items-center! tw:gap-3!">
       {account?.icon ? (
         <img className="brandLogo" alt="" src={account.icon} />
       ) : (
@@ -578,10 +578,10 @@ export default function Page() {
   return (
     <>
       <header className="sidebar" inert={!!busy}>
-        <div className="sideTop">
+        <div className="sideTop tw:mb-2! tw:border-b! tw:border-(--line)! tw:px-1! tw:pb-4! tw:pt-0.5!">
           <ShopBrand data={data} account={account} checking={checking} />
         </div>
-        <div className="sideNav" role="navigation" aria-label="Main">
+        <div className="sideNav tw:grid! tw:gap-[3px]!" role="navigation" aria-label="Main">
           {!data.preview && (
             <>
               {[["products", "Products", Boxes], ...(data.shop.id ? [["insights", "Dashboard", LayoutDashboard], ["trending", "Trends", Flame], ["orders", "Orders", ClipboardList]] : []), ["spin", "3D 360° video maker", Video], ["namer", "Folder namer", Wand2], ["help", "Help", LifeBuoy]].map(([k, t, Icon]) => (
@@ -593,7 +593,7 @@ export default function Page() {
             </>
           )}
         </div>
-        <div className="sideBottom">
+        <div className="sideBottom tw:mt-auto! tw:grid! tw:gap-[3px]! tw:border-t! tw:border-(--line)! tw:pt-2.5!">
           <button
             className="sideItem"
             aria-label="Settings"
@@ -853,7 +853,7 @@ export default function Page() {
                     }}
                   />
                 </div>
-                <div className="queue">
+                <div className="queue tw:grid! tw:max-h-[55vh]! tw:gap-[7px]! tw:overflow-auto!">
                   {items.map((x) => (
                     <button
                       className={"item " + (row?.id === x.id ? "selected" : "")}
@@ -1114,7 +1114,7 @@ export default function Page() {
                         <b>
                           Search tags <em>{row.tags.length}/13</em>
                         </b>
-                        <div className="tags">
+                        <div className="tags tw:mt-3! tw:flex! tw:flex-wrap! tw:gap-1.5!">
                           {row.tags.map((t) => (
                             <span key={t}>{t}</span>
                           ))}
@@ -1303,7 +1303,7 @@ export default function Page() {
       )}
       {modal === "settings" && (
         <Modal title="Etsy account" {...modalProps}>
-          <div className="accountModal">
+          <div className="accountModal tw:mt-3.5! tw:grid! tw:gap-3.5!">
             <div className="setupStepper">
               {[
                 ["Studio", !data.preview && !!data.seller],
@@ -1384,7 +1384,7 @@ export default function Page() {
               </div>
             )}
 
-            <div className="studioAccountStrip">
+            <div className="studioAccountStrip tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-3!">
               <div>
                 <small>Studio sign-in</small>
                 <b>
