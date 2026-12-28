@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Copy, MessageCircle, Search, Share2, Download, X } from "lucide-react";
 import { downloadCsv, day, toTs } from "./csv";
+import Production from "./production";
 import { filterOrders, buildReport, orderBlock, countryOf, stateOf, waLink } from "../lib/order-share.js";
 
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -17,7 +18,8 @@ export default function Orders({ api, visible }) {
     [f, setF] = useState({ status: "open", q: "", country: "", shipDays: 0, sort: "new" }),
     [pick, setPick] = useState([]),
     [opt, setOpt] = useState({ address: false, buyer: true, total: true, note: true }),
-    [shipped, setShipped] = useState([]);
+    [shipped, setShipped] = useState([]),
+    [tab, setTab] = useState("orders");
   const put = (p) => setF((x) => ({ ...x, ...p }));
   async function run(fn) {
     wait(true);
@@ -85,6 +87,11 @@ export default function Orders({ api, visible }) {
   };
   return (
     <section className="orders ordersPro">
+      <div className="ochips tw:flex! tw:gap-1.5!" role="tablist" aria-label="Orders view">
+        {[["orders", "Orders"], ["production", "Production board"]].map(([k, t]) => (
+          <button key={k} role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{t}</button>
+        ))}
+      </div>
       <div className="obar tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2!">
         <div className="ochips tw:flex! tw:flex-wrap! tw:gap-1.5!" role="group" aria-label="Range">
           {[[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "1 year"]].map(([n, t]) => (
@@ -96,6 +103,7 @@ export default function Orders({ api, visible }) {
         <button onClick={() => load()} disabled={busy}>{busy ? "Loading…" : "Show"}</button>
         <small role="status">{status}</small>
       </div>
+      {tab === "production" ? <Production api={api} orders={all} number={number} /> : <>
       <div className="obar tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2!">
         <div className="ochips tw:flex! tw:flex-wrap! tw:gap-1.5!" role="group" aria-label="Status">
           {[["open", "To ship"], ["shipped", "Shipped"], ["canceled", "Canceled"], ["all", "All"]].map(([k, t]) => (
@@ -201,6 +209,7 @@ export default function Orders({ api, visible }) {
         {data && !rows.length && <p className="insNote">No orders match these filters.</p>}
         {data?.more && <p className="insNote">Showing the latest 500 orders. Narrow the dates to see older ones.</p>}
       </div>
+      </>}
     </section>
   );
 }

@@ -14,6 +14,7 @@ import {
 } from "../../../lib/shop";
 import { sales } from "../../../lib/sales";
 import { orders } from "../../../lib/orders";
+import { production } from "../../../lib/production";
 import { insights } from "../../../lib/insights";
 import { manage } from "../../../lib/manage";
 import { photos as listingPhotos, addPhotos } from "../../../lib/photos";
@@ -556,6 +557,11 @@ export async function POST(r, { params }) {
     if (action === "orders") {
       const { account, access, client } = await shared();
       return json(await orders(access, account, client, await r.json()));
+    }
+    if (action === "production") {
+      const { account } = await shared();
+      if (!(await limit(db, "prod:" + owner, 600, 3600))) return fail("Too many updates. Wait a few minutes.", 429);
+      return json(await production(db, owner, account.id, await r.json()));
     }
     if (action === "trending") {
       if (!(await limit(db, "trend:" + owner, 30, 600))) return fail("Too many searches. Wait a few minutes.", 429);

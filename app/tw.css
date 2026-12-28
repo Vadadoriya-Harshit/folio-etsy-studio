@@ -256,3 +256,23 @@ input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 8px; }
 @keyframes riskBlink{0%,100%{opacity:1}50%{opacity:.25}}
 @media (prefers-reduced-motion: reduce){.riskAlert,.riskPulse,.riskIcon{animation:none}}
 .riskDone{@apply tw:mx-4 tw:my-2 tw:rounded-lg tw:border tw:border-(--line) tw:bg-(--soft) tw:px-3 tw:py-2 tw:text-[13px] tw:text-(--muted);}
+/* Production board */
+.prod{@apply tw:grid tw:gap-3;}
+.prodBar{@apply tw:flex tw:flex-wrap tw:items-center tw:gap-3;}
+.prodBar p{@apply tw:m-0 tw:font-semibold;}
+.prodLate{@apply tw:text-red-600;}
+.prodBoard{@apply tw:grid tw:items-start tw:gap-3 tw:overflow-x-auto tw:pb-2; grid-template-columns:repeat(6,minmax(190px,1fr));}
+.prodCol{@apply tw:grid tw:content-start tw:gap-2 tw:rounded-2xl tw:border tw:border-(--line) tw:bg-(--soft) tw:p-2.5;}
+.prodCol h4{@apply tw:m-0 tw:flex tw:items-center tw:justify-between tw:text-[13px] tw:font-bold tw:text-(--ink);}
+.prodCol h4 span{@apply tw:rounded-full tw:bg-(--paper) tw:px-2 tw:text-[12px] tw:text-(--muted);}
+.prodCard{@apply tw:grid tw:gap-1.5 tw:rounded-xl tw:border tw:border-(--line) tw:bg-(--paper) tw:p-2.5 tw:text-[13px] tw:text-(--ink);}
+.prodCard.soon{@apply tw:border-amber-500;}
+.prodCard.late{@apply tw:border-red-500;}
+.prodCard p{@apply tw:m-0;}
+.prodOpt{@apply tw:block tw:text-(--muted);}
+.prodDue{@apply tw:text-(--muted);}
+.prodCard.late .prodDue{@apply tw:font-bold tw:text-red-600;}
+.prodNote{@apply tw:italic tw:text-(--muted);}
+.prodCard input{@apply tw:w-full tw:rounded-lg tw:border tw:border-(--line) tw:bg-transparent tw:px-2 tw:py-1.5 tw:text-[12.5px];}
+.prodAct{@apply tw:flex tw:gap-1.5;}
+.prodAct button,.prodAct a{@apply tw:inline-flex tw:size-8 tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-(--line) tw:bg-(--paper) tw:p-0 tw:text-(--ink) tw:no-underline tw:hover:bg-(--soft);}
