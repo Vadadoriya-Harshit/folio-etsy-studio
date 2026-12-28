@@ -238,3 +238,4 @@ img { image-rendering: auto; }
 input[type="color"] { @apply tw:h-10! tw:w-full! tw:min-w-16 tw:cursor-pointer! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-1!; }
 input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 8px; }
+.photoLinks{@apply tw:inline-flex tw:items-center tw:rounded-lg tw:border tw:border-(--line) tw:px-3 tw:py-2 tw:text-[13px] tw:font-semibold tw:text-(--muted) tw:no-underline tw:hover:bg-(--soft) tw:hover:text-(--ink);}

@@ -123,3 +123,15 @@ test("folder namer asks for kind, shape, style and a band only, and cleans the a
   resetAiSpeed();
   await assert.rejects(nameFolder([photo]), (e) => e.expose === true && /busy|limit/.test(e.message));
 });
+
+test("a photo that shows a watermark or another shop's name is reported, a clean one is not", async () => {
+  resetAiSpeed();
+  globalThis.fetch = async (u, init) => {
+    assert.ok(init.body.includes("photoNotice"), "the question is part of the same call");
+    return reply({ ...good, photoNotice: "website address printed on the photo" });
+  };
+  assert.equal((await generate(row, [photo], true)).photoNotice, "website address printed on the photo");
+  resetAiSpeed();
+  globalThis.fetch = async () => reply({ ...good, photoNotice: "None" });
+  assert.equal((await generate(row, [photo], true)).photoNotice, "");
+});

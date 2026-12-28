@@ -1516,6 +1516,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             >
               Photos are mine
             </button>
+            <a className="photoLinks" href="https://lens.google.com/" target="_blank" rel="noopener noreferrer" title="Opens Google Lens. Drop your photo there to see if it is on other websites. Nothing is uploaded from this app.">Search photo on Google</a>
+            <a className="photoLinks" href="https://tineye.com/" target="_blank" rel="noopener noreferrer" title="Opens TinEye. Drop your photo there to see if it is on other websites. Nothing is uploaded from this app.">TinEye</a>
             <button
               disabled={disabled || selected.length > 25}
               title="Up to 25 products at a time"
