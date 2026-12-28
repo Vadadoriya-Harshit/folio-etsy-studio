@@ -127,7 +127,7 @@ function Dialog({ title, close, children }) {
   }, []);
   return (
     <dialog ref={ref} className="bulkDialog" onCancel={close}>
-      <div className="bline">
+      <div className="bline tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2.5!">
         <h2>{title}</h2>
         <button aria-label="Close" onClick={close}>
           <X />
@@ -218,7 +218,7 @@ function LocalPreview({ products, master, currency, close }) {
           ))}
         </select>
       </div>
-      <div className="bpreview">
+      <div className="bpreview tw:mt-4! tw:grid! tw:grid-cols-1! tw:gap-3.5! tw:md:grid-cols-2!">
         <LocalPhotos key={product.path} images={product.images} />
         <div>
           <h2>{name}</h2>
@@ -280,7 +280,7 @@ function Fields({ d, patch, options, keys = masterKeys, disabled = false }) {
               ...(!chart ? { sizes: d.sizes || ringSizes.join(", "), colors: d.colors || metalColors.join(", ") } : {}),
             });
           return (
-            <div key={k} className="bfull">
+            <div key={k} className="bfull tw:col-span-full!">
               <label>
                 <span>Price preset (Metal × Stone)</span>
                 <select
@@ -320,7 +320,7 @@ function Fields({ d, patch, options, keys = masterKeys, disabled = false }) {
           const on = d[k].split(",").map((x) => x.trim()).filter(Boolean);
           const put = (list) => patch({ [k]: list.join(", ") });
           return (
-            <details key={k} className="bfull">
+            <details key={k} className="bfull tw:col-span-full!">
               <summary>
                 {k === "sizes" ? "Ring sizes (US)" : "Metal colours"} · {on.length} on
               </summary>
@@ -434,7 +434,7 @@ function Editor({ r, options, close, save, approve }) {
     .slice(0, 4);
   return (
     <Dialog title="Listing preview" close={close}>
-      <div className="bpreview">
+      <div className="bpreview tw:mt-4! tw:grid! tw:grid-cols-1! tw:gap-3.5! tw:md:grid-cols-2!">
         <div>
           {keys.length > 0 && (
             <>
@@ -504,7 +504,7 @@ function Editor({ r, options, close, save, approve }) {
             </p>
           ))}
           {r.suggestions && (
-            <div className="bsuggest">
+            <div className="bsuggest tw:rounded-xl! tw:bg-(--soft)! tw:p-2.5! tw:text-(--green)!">
               <b>AI suggestions · confirm before use</b>
               {Object.entries(suggestions).map(([k, v]) =>
                 v ? (
@@ -569,7 +569,7 @@ function Editor({ r, options, close, save, approve }) {
           />
         </div>
       </div>
-      <div className="btools bbar">
+      <div className="btools bbar tw:mt-4! tw:flex! tw:justify-end! tw:gap-2! tw:border-t! tw:border-(--line)! tw:bg-(--paper)! tw:py-4!">
         <button onClick={close}>{changed ? "Discard changes" : "Close"}</button>
         {canEdit && (
           <button
@@ -1230,7 +1230,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           close={() => localPreview([])}
         />
       )}
-      <div className="btop">
+      <div className="btop tw:grid! tw:grid-cols-1! tw:gap-4! tw:mb-4.5! tw:lg:grid-cols-[2.4fr_1fr]!">
         <div
           className="bdrop"
           onDragOver={(e) => e.preventDefault()}
@@ -1239,7 +1239,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             if (!upload && !disabled) receive(dropped(e.dataTransfer));
           }}
         >
-          <div className="bupload">
+          <div className="bupload tw:flex! tw:size-14.5! tw:items-center! tw:justify-center! tw:rounded-2xl! tw:bg-(--soft)! tw:text-(--green)!">
             <FolderUp />
           </div>
           <div>
@@ -1278,8 +1278,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             )}
           </div>
         </div>
-        <div className="bsummary">
-          <div className="bline">
+        <div className="bsummary tw:min-w-0! tw:rounded-2xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4.5!">
+          <div className="bline tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2.5!">
             <b>
               {active ? active + " jobs active" : rows.length + " products"}
             </b>
@@ -1354,7 +1354,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         </div>
       )}
       <div className={"bsheet" + sheetF.cls}>
-        <div className="bline bpad">
+        <div className="bline bpad tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2.5!">
           <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
             <h3>Products</h3>
             <small role="status">
@@ -1452,7 +1452,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               </div>
           </div>
         </div>
-        <div className="bline bpad">
+        <div className="bline bpad tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2.5!">
           <div className="btools bfilters">
             {groupNames.map((k) => (
               <button
@@ -1776,7 +1776,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           <RowsSkeleton rows={4} />
         )}
         {!visible.length && !(loading && !rows.length) && (
-          <div className="bempty">
+          <div className="bempty tw:px-4.5! tw:py-10! tw:text-center! tw:text-(--muted)!">
             <Layers />
             <h3>
               {loading
@@ -1890,7 +1890,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               keys={advancedKeys}
             />
           </details>
-          <div className="bbar btools">
+          <div className="bbar btools tw:mt-4! tw:flex! tw:justify-end! tw:gap-2! tw:border-t! tw:border-(--line)! tw:bg-(--paper)! tw:py-4!">
             <small>{error || message}</small>
             <button
               disabled={busy}
@@ -2029,9 +2029,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           {modal === "delete" && (
             <p>Remove the selected drafts and their photos permanently?</p>
           )}
-          <div className="bconfirm">
+          <div className="bconfirm tw:max-h-[40vh]! tw:overflow-auto! tw:py-3!">
             {targets.map((r) => (
-              <div className="bline" key={r._id}>
+              <div className="bline tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2.5!" key={r._id}>
                 <span>
                   {r.d.title} · {r.d.sku}
                 </span>
@@ -2042,7 +2042,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             ))}
           </div>
           {error && <p role="alert">{error}</p>}
-          <div className="btools bbar">
+          <div className="btools bbar tw:mt-4! tw:flex! tw:justify-end! tw:gap-2! tw:border-t! tw:border-(--line)! tw:bg-(--paper)! tw:py-4!">
             <button onClick={() => show("")}>Cancel</button>
             <button
               className="primary"

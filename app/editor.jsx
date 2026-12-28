@@ -74,7 +74,7 @@ function Tags({ r, can, inline }) {
           </li>
         )}
       </ul>
-      <div className="cfoot">
+      <div className="cfoot tw:mt-2! tw:flex! tw:items-center! tw:justify-between!">
         <small className={tags.length === 13 ? "good" : ""}>{tags.length} of 13 tags</small>
         <span className="csets tw:flex! tw:flex-wrap! tw:gap-2!">
           {can && !!sets.length && (
@@ -160,7 +160,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
   const can = editable(r) && !busy && !!r.keys.length;
   const title = r.d.title || "";
   const field = (k, label, props = {}) => (
-    <label className="efield">
+    <label className="efield tw:grid! tw:min-w-0! tw:gap-1.5!">
       <span>{label}</span>
       <input disabled={!can} value={r.d[k] || ""} onChange={(e) => put(r, k, e.target.value)} {...props} />
     </label>
@@ -210,7 +210,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
               {why(r, working) ? " · " + why(r, working) : ""}
             </small>
           </div>
-          <div className="eacts">
+          <div className="eacts tw:flex! tw:flex-wrap! tw:gap-2!">
             {r.etsyId && (
               <a className="elink" href={"https://www.etsy.com/listing/" + r.etsyId} target="_blank" rel="noopener noreferrer">
                 Open on Etsy (ID {r.etsyId})
@@ -232,10 +232,10 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
         </div>
         {tab === "listing" && (
           <div className="egrid">
-            <div className="emain">
-            <div className="epanel">
+            <div className="emain tw:grid! tw:gap-4!">
+            <div className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
               <h5>Photos</h5>
-              <div className="ephotos">
+              <div className="ephotos tw:flex! tw:flex-wrap! tw:gap-2!">
                 {r.keys.map((k, i) => (
                   <button key={k} aria-label={"Open photo " + (i + 1)} onClick={() => show(r._id)}>
                     <img loading="lazy" src={photo(k)} alt="" />
@@ -245,7 +245,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
               </div>
             </div>
             {r.videoName && (
-              <div className="epanel">
+              <div className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
                 <h5>Video</h5>
                 <video className="evideo" controls preload="metadata" src={"/api/video?id=" + encodeURIComponent(r._id)} />
                 <p className="evnote">
@@ -254,20 +254,20 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 </p>
               </div>
             )}
-            <div className="epanel">
+            <div className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
               <h5>Title and tags</h5>
-              <label className="efield">
+              <label className="efield tw:grid! tw:min-w-0! tw:gap-1.5!">
                 <span>Title <small className={title.length >= 70 && title.length <= 140 ? "good" : ""}>{title.length} / 140</small></span>
                 <textarea rows={2} maxLength={140} disabled={!can} value={title} onChange={(e) => put(r, "title", e.target.value)} />
               </label>
-              <div className="efield">
+              <div className="efield tw:grid! tw:min-w-0! tw:gap-1.5!">
                 <span>Tags</span>
                 <Tags r={r} can={can} inline={put} />
               </div>
             </div>
-            <div className="epanel">
+            <div className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
               <h5>Description</h5>
-              <label className="efield">
+              <label className="efield tw:grid! tw:min-w-0! tw:gap-1.5!">
                 <span>Your text <small>{text.length} characters in total</small></span>
                 <textarea rows={6} disabled={!can} value={r.d.description || ""} placeholder="Write or use Rewrite with AI" onChange={(e) => put(r, "description", e.target.value)} />
               </label>
@@ -277,15 +277,15 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
               </details>
             </div>
             </div>
-            <div className="eside eticky">
+            <div className="eside eticky tw:grid! tw:gap-4!">
             {!!need.length && (
-              <div className="epanel echeck" role="alert">
+              <div className="epanel echeck tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!" role="alert">
                 <b>Fix these to approve</b>
                 <ul>{need.map((c) => <li key={c}>{c}</li>)}</ul>
               </div>
             )}
             {!!checks.length && (
-              <div className="epanel echeck" role="alert">
+              <div className="epanel echeck tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!" role="alert">
                 <b>Check before sending</b>
                 <ul>{checks.map((c) => <li key={c}>{c}</li>)}</ul>
               </div>
@@ -309,8 +309,8 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
         )}
         {tab === "details" && (
           <div className="egrid one">
-            <div className="emain">
-            <div className="epanel">
+            <div className="emain tw:grid! tw:gap-4!">
+            <div className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
               <h5>Product details</h5>
               <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["facts", "materials", "personalization"]} />
               <details className="edetails">
@@ -323,10 +323,10 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
         )}
         {tab === "setup" && (
           <div className="egrid three">
-            <div className="epanel">
+            <div className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
               <h5>Price and stock</h5>
               <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["chart"]} />
-              <div className="erow2">
+              <div className="erow2 tw:grid! tw:grid-cols-2! tw:gap-2.5!">
                 {field("price", "Price", { inputMode: "decimal" })}
                 {field("quantity", "Stock", { inputMode: "numeric" })}
               </div>
@@ -334,8 +334,8 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
               {(() => {
                 const f = fees(r.d.price), c = Number(cost[r._id]) || 0;
                 return f && (
-                  <div className="efees">
-                    <label className="efield">
+                  <div className="efees tw:grid! tw:gap-1.5! tw:border-t! tw:border-(--line)! tw:pt-2.5!">
+                    <label className="efield tw:grid! tw:min-w-0! tw:gap-1.5!">
                       <span>My cost (optional)</span>
                       <input inputMode="decimal" value={cost[r._id] || ""} onChange={(e) => setCost({ ...cost, [r._id]: e.target.value })} />
                     </label>
@@ -348,14 +348,14 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 );
               })()}
             </div>
-            <div className="epanel">
+            <div className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
               <h5>Listing setup</h5>
               {wantCat && can && (
                 <button className="clink" onClick={() => put(r, "category", wantCat.id)}>
                   <Sparkles /> Use suggested: {wantCat.label}
                 </button>
               )}
-              <label className="efield">
+              <label className="efield tw:grid! tw:min-w-0! tw:gap-1.5!">
                 <span>Category</span>
                 {options?.category?.length ? (
                   <CategorySelect list={options.category} value={r.d.category} disabled={!can} onChange={(e) => put(r, "category", e.target.value)} />
@@ -370,7 +370,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["type", "sizeLabel"]} />
               </details>
             </div>
-            <div className="epanel">
+            <div className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
               <h5>Options buyers choose</h5>
               <Fields d={r.d} patch={(p) => put(r, p)} options={options} disabled={!can} keys={["sizes", "colors"]} />
             </div>
