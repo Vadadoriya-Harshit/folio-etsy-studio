@@ -239,3 +239,19 @@ input[type="color"] { @apply tw:h-10! tw:w-full! tw:min-w-16 tw:cursor-pointer! 
 input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 8px; }
 .photoLinks{@apply tw:inline-flex tw:items-center tw:rounded-lg tw:border tw:border-(--line) tw:px-3 tw:py-2 tw:text-[13px] tw:font-semibold tw:text-(--muted) tw:no-underline tw:hover:bg-(--soft) tw:hover:text-(--ink);}
+/* Risk alerts: red, and they pulse until the seller deals with them */
+.riskAlert{@apply tw:mx-4 tw:my-3 tw:flex tw:gap-3 tw:rounded-xl tw:border-2 tw:border-red-600 tw:bg-red-50 tw:p-4 tw:text-red-950; animation:riskPulse 1.3s ease-in-out infinite;}
+.riskAlert b{@apply tw:text-[15px] tw:font-extrabold;}
+.riskAlert ul{@apply tw:m-0 tw:mt-1.5 tw:grid tw:gap-1 tw:pl-4 tw:text-[13px];}
+.riskBody{@apply tw:grid tw:min-w-0 tw:gap-1.5;}
+.riskIcon{@apply tw:size-7 tw:shrink-0 tw:text-red-600; animation:riskBlink 1s steps(2,start) infinite;}
+.riskBrands{@apply tw:m-0 tw:flex tw:flex-wrap tw:items-center tw:gap-1.5 tw:text-[13px] tw:font-bold;}
+.riskBrands mark{@apply tw:rounded-md tw:bg-red-600 tw:px-2 tw:py-0.5 tw:text-white;}
+.riskLinks{@apply tw:m-0 tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:text-[13px];}
+.riskLinks a{@apply tw:rounded-lg tw:border tw:border-red-600 tw:bg-white tw:px-3 tw:py-1.5 tw:font-semibold tw:text-red-700 tw:no-underline;}
+.riskLinks small{@apply tw:text-red-900;}
+.riskPulse{border-color:#dc2626!important;animation:riskPulse 1.3s ease-in-out infinite;}
+.riskPulse b{color:#b91c1c;}
+@keyframes riskPulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}
+@keyframes riskBlink{0%,100%{opacity:1}50%{opacity:.25}}
+@media (prefers-reduced-motion: reduce){.riskAlert,.riskPulse,.riskIcon{animation:none}}

@@ -6,6 +6,7 @@ import { seo, fillTags, suggestTags, autofix, batchChecks } from "../lib/seo.js"
 import { scan } from "../lib/safety.js";
 import { fees } from "../lib/fees.js";
 import CategorySelect from "./category-select";
+import RiskAlert from "./risk-alert";
 import RowTime, { useTimers, rowTone, isBusy } from "./rowtime";
 import { optionSummary } from "../lib/option-summary.js";
 
@@ -227,6 +228,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}{id === "listing" && need.length ? <i className="etabdot" /> : null}</button>
           ))}
         </div>
+        <RiskAlert row={r} />
         {tab === "listing" && (
           <div className="egrid">
             <div className="emain tw:grid! tw:gap-4!">
@@ -276,13 +278,13 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             </div>
             <div className="eside eticky tw:grid! tw:gap-4!">
             {!!need.length && (
-              <div className="epanel echeck tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!" role="alert">
+              <div className="epanel echeck riskPulse tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!" role="alert">
                 <b>Fix these to approve</b>
                 <ul>{need.map((c) => <li key={c}>{c}</li>)}</ul>
               </div>
             )}
             {!!checks.length && (
-              <div className="epanel echeck tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!" role="alert">
+              <div className="epanel echeck riskPulse tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!" role="alert">
                 <b>Check before sending</b>
                 <ul>{checks.map((c) => <li key={c}>{c}</li>)}</ul>
               </div>
