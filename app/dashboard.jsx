@@ -175,7 +175,7 @@ export function Dashboard({
 
   return (
     <>
-      <div className="overview">
+      <div className="tw:grid tw:grid-cols-1 tw:gap-4.5 tw:lg:grid-cols-[1.6fr_1fr]">
         <div className="shopCard">
           <svg viewBox="0 0 420 210" className="landscape" aria-hidden="true">
             <circle cx="295" cy="97" r="66" fill="#f2c486" />
@@ -245,7 +245,7 @@ export function Dashboard({
                 .join(" · ")}
             </p>
           )}
-          <div className="shopCardActions tw:flex! tw:flex-wrap! tw:gap-2.5!">
+          <div className="tw:flex tw:flex-wrap tw:gap-2.5">
             <button onClick={connect || (() => onOpen("settings"))}>
               {account
                 ? "Manage account"
@@ -371,7 +371,7 @@ export function Dashboard({
         connect={connect}
       />
 
-      <div className="stats">
+      <div className="tw:mt-4.5 tw:grid tw:grid-cols-2 tw:gap-3.5 tw:lg:grid-cols-4">
         {stats.map(([key, name, n, Icon, c]) => (
           <button
             key={key}
@@ -389,7 +389,7 @@ export function Dashboard({
           </button>
         ))}
       </div>
-      <div className="ribbon">
+      <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-x-5 tw:gap-y-2 tw:border-b tw:border-(--line) tw:py-2.5 tw:text-[13px] tw:text-(--muted) tw:[&_span]:flex tw:[&_span]:items-center tw:[&_span]:gap-1.5 tw:[&_svg]:w-4 tw:[&_svg]:text-(--green)">
         <span>
           <Images />
           {all.reduce((n, x) => n + x.keys.length, 0)} photos
