@@ -9,6 +9,7 @@ import { createPainter } from "../lib/catalog-render";
 import {outline,profiles,suggest} from "../lib/jewellery-profile";
 import {inspectRing,ringFit} from "../lib/ring-fit";
 import {detectHoop} from "../lib/hoop";
+import {signature,plan as planFor} from "../lib/spin-plan";
 import {assess,accuracy} from "../lib/spin-quality";
 import { fit } from "../lib/catalog-media";
 
@@ -214,7 +215,7 @@ export default function SpinMaker({ visible }) {
           if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 20 * 1024 ** 2) throw Error();
           const bitmap=await createImageBitmap(file);
           const bitmapAspect=bitmap.width/bitmap.height;
-          let measurement,shape,quality,hoop=false;
+          let measurement,shape,quality,hoop=false,sig;
           try {
             const probe=document.createElement("canvas");
             probe.width=320;
@@ -234,6 +235,7 @@ export default function SpinMaker({ visible }) {
                 shape={category:measurement ? "ring" : found.category,width:found.width,height:found.height,coverage:found.coverage};
                 quality=assess(pixels,probe.width,probe.height,found,{width:bitmap.width,height:bitmap.height});
                 hoop=!!detectHoop(found,probe.width,probe.height);
+                sig=signature({...found,stride:probe.width});
               }catch(e){
                 quality=assess(pixels,probe.width,probe.height,null,{width:bitmap.width,height:bitmap.height});
                 throw e;
@@ -241,7 +243,7 @@ export default function SpinMaker({ visible }) {
             }catch{ /* On-hand or lifestyle photos can still be used in other modes. */ }
             fit(canvas.getContext("2d"),bitmap);
           } finally { bitmap.close(); }
-          accepted.push({aspect:bitmapAspect,hoop,measurement,outline:shape,quality,file,id:++serial.current,src:canvas.toDataURL("image/png")});
+          accepted.push({aspect:bitmapAspect,hoop,sig,measurement,outline:shape,quality,file,id:++serial.current,src:canvas.toDataURL("image/png")});
         } catch {
           rejected.push(file.name);
         }
@@ -251,13 +253,13 @@ export default function SpinMaker({ visible }) {
         const combined=[...frames,...accepted];
         const fit=ringFit(combined,true);
         const fullTurn=combined.length>=8 && (!rejected.length || choice==="hull");
-        const hoopFrame=combined.find(f=>f.hoop);
-        const nextMode=fullTurn?"hull":fit?"cluster":hoopFrame?"profile":"jewellery";
+        const decided=planFor(combined,{fullTurn});
+        const nextMode=decided.mode;
         const local=suggest(combined);
-        const face=fit ? combined[fit.front.index] : nextMode==="profile" ? hoopFrame :
-          combined.find(f=>f.id===local?.face) || combined[0];
+        const face=fit ? combined[fit.front.index] :
+          combined.find(f=>f.id===decided.face) || combined[0];
         update(combined);
-        configure({...settings,...local,face:face.id,rear:local?.rear===face.id?0:local?.rear||0});
+        configure({...settings,...local,face:face.id,rear:decided.rear||(local?.rear===face.id?0:local?.rear||0)});
         choose(nextMode);
       }
       if (rejected.length) warn("Skipped " + rejected.length + " unreadable or unsupported file(s) including " + rejected[0] + ". Use JPG, PNG or WebP up to 20 MB each.");
@@ -340,6 +342,7 @@ export default function SpinMaker({ visible }) {
                 <b style={{color:tone}}>Photo check: {q.score}/100 · {q.level==="good"?"good for 3D":q.level==="fair"?"usable, can be better":"retake recommended"}</b>
                 <span>Front: {a.front}. Sides: {a.sides}. Back: {a.back}.</span>
                 {q.tips.slice(0,3).map((t,i)=><span key={i}>• {t}</span>)}
+                {(()=>{const d=planFor(frames,{fullTurn:mode==="hull"});return d && [...d.notes,...d.missing.slice(0,2)].map((t,i)=><span key={"p"+i}>{i<d.notes.length?"✓ ":"+ "}{t}</span>);})()}
                 <small>{a.note}</small>
               </div>;
             })()}
