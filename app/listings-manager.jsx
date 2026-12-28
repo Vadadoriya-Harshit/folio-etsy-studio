@@ -77,7 +77,7 @@ export function Editor({ item, api, onClose, onSaved }) {
   return (
     <div className="insDrawer" role="dialog" aria-modal="true" aria-label="Edit listing">
       <div className="insDrawerBody">
-        <div className="insHead">
+        <div className="insHead tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2!">
           <div><h3>Edit listing</h3><p>Changes go to your live Etsy listing after you confirm.</p></div>
           <button className="insIcon" onClick={onClose} aria-label="Close"><X size={18} /></button>
         </div>
@@ -91,13 +91,13 @@ export function Editor({ item, api, onClose, onSaved }) {
             <label className="insField">Tags, separated by commas <small className={tags.length > 13 || tags.some((t) => t.length > 20) ? "over" : ""}>{tags.length}/13 · each up to 20 characters</small>
               <textarea rows={3} value={f.tags} onChange={(e) => setF({ ...f, tags: e.target.value })} />
             </label>
-            <div className="ctagsRow">{tags.map((t) => <span key={t} className={t.length > 20 ? "over" : ""}>{t}</span>)}</div>
+            <div className="ctagsRow tw:flex! tw:flex-wrap! tw:gap-1.5!">{tags.map((t) => <span key={t} className={t.length > 20 ? "over" : ""}>{t}</span>)}</div>
             <label className="insField">Description <small>{f.description.length} characters</small>
               <textarea rows={10} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
             </label>
-            <div className="insPhotos">
+            <div className="insPhotos tw:grid! tw:grid-cols-[repeat(auto-fill,minmax(84px,1fr))]! tw:gap-2!">
               <div className="insPhotosHead"><b>Photos <small>{pics ? pics.length : "…"}/10</small></b></div>
-              <div className="insThumbs">
+              <div className="insThumbs tw:flex! tw:gap-1.5!">
                 {(pics || []).map((p) => <img key={p.id} src={p.thumb} alt="" loading="lazy" />)}
                 {pics && pics.length < 10 && (
                   <label className={"insAddPhoto" + (!mine || up ? " off" : "")} title={mine ? "Add photos" : "Tick the box below first"}>
@@ -117,7 +117,7 @@ export function Editor({ item, api, onClose, onSaved }) {
               </div>
             ) : <p className="insOk"><ShieldCheck size={15} /> No risky wording found.</p>}
             {note && <p className="insNote">{note}</p>}
-            <div className="insDrawerActions">
+            <div className="insDrawerActions tw:flex! tw:flex-wrap! tw:gap-2!">
               <button onClick={fixRisks} disabled={busy}><ShieldCheck size={15} /> Fix risks</button>
               <button className="primary" onClick={save} disabled={busy || bad}>{busy ? "Saving…" : "Save to Etsy"}</button>
             </div>
@@ -160,9 +160,9 @@ export default function Listings({ api, visible, currency }) {
   const csv = () => downloadCsv("listings.csv", [["ID", "Status", "Title", "Tags", "Price", "Views", "Favourites", "Photos", "Created", "Updated", "URL"], ...rows.map((l) => [l.id, l.state, l.title, l.tags.join(", "), l.price + " " + l.currency, l.views, l.favs, l.photos, day(l.created), day(l.updated), l.url])]);
   const patch = (id, v) => set((d) => ({ ...d, listings: d.listings.map((l) => (l.id === id ? { ...l, ...v, ...(v.tags ? { tags: v.tags } : {}), updated: Math.floor(Date.now() / 1000) } : l)) }));
   return (
-    <div className="insPane">
-      <div className="insBar noprint">
-        <div className="insToggles"><div role="group" aria-label="Status">
+    <div className="insPane tw:grid! tw:gap-4!">
+      <div className="insBar noprint tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2.5!">
+        <div className="insToggles tw:inline-flex! tw:flex-wrap! tw:gap-1!"><div role="group" aria-label="Status">
           {STATUS.map(([k, t]) => <button key={k} aria-pressed={status === k} onClick={() => setStatus(k)}>{t}{k !== "all" && counts[k] ? " " + counts[k] : ""}</button>)}
         </div></div>
         <label className="insSearch"><Search size={15} /><input placeholder="Search title or tag" value={q} onChange={(e) => setQ(e.target.value)} /></label>
@@ -179,7 +179,7 @@ export default function Listings({ api, visible, currency }) {
       {data?.partial && <p className="insNote">Some listing groups could not be read. Refresh to try again.</p>}
       {data && (
         <section className={"insCard printArea" + fl.cls}>
-          <div className="insHead"><div><h3>Listings</h3><p>{rows.length} of {data.listings.length} shown</p></div>{fl.btn}</div>
+          <div className="insHead tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2!"><div><h3>Listings</h3><p>{rows.length} of {data.listings.length} shown</p></div>{fl.btn}</div>
           <div className="insRows">
             {rows.slice(0, 200).map((l) => (
               <article key={l.id} className="insRow insListRow">
@@ -189,7 +189,7 @@ export default function Listings({ api, visible, currency }) {
                 <div className="insNums"><b>{l.views}</b><small>views</small></div>
                 <div className="insNums"><b>{l.favs}</b><small>favourites</small></div>
                 <div className={"insScore " + (l.g.score >= 80 ? "ok" : l.g.score >= 60 ? "mid" : "low")} title="Checklist score"><b>{l.g.score}</b></div>
-                <div className="insActions noprint">
+                <div className="insActions noprint tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2!">
                   <button className="insIcon" aria-label={"Edit " + l.title} onClick={() => setOpen(l)}><Pencil size={15} /></button>
                   {l.state === "draft" && (
                     <button

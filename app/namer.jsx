@@ -171,7 +171,7 @@ export default function Namer({ api, visible }) {
   }
 
   return (
-    <section className="namerPage" hidden={!visible}>
+    <section className="namerPage tw:grid! tw:gap-3.5!" hidden={!visible}>
       <div
         className={"namerDrop" + (over ? " over" : "")}
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
@@ -189,7 +189,7 @@ export default function Namer({ api, visible }) {
             Many folders at once: select them all in File Explorer or Finder and <b>drag them here</b>. "Choose folders" opens one folder per click (or one parent folder holding all of them), and every pick is added to the list.
           </p>
         </div>
-        <div className="namerBtns">
+        <div className="namerBtns tw:flex! tw:flex-wrap! tw:gap-2!">
           <button onClick={() => folder.current?.click()} title="Your browser lets you pick one folder at a time. Pick a parent folder to get every folder inside it.">Choose folders</button>
           <button onClick={() => pics.current?.click()}>Choose photos</button>
           <button onClick={() => zip.current?.click()}>Choose ZIP</button>
@@ -199,7 +199,7 @@ export default function Namer({ api, visible }) {
         <input hidden type="file" ref={zip} accept=".zip" multiple onChange={(e) => { add([...e.target.files]); e.target.value = ""; }} />
       </div>
 
-      <div className="namerBar">
+      <div className="namerBar tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2!">
         <label>Stone in these folders
           <select value={stone} onChange={(e) => setStone(e.target.value)}>
             {STONES.map((s) => <option key={s} value={s}>{s || "Do not add a stone"}</option>)}

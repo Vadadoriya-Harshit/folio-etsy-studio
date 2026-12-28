@@ -85,8 +85,8 @@ export default function Orders({ api, visible }) {
   };
   return (
     <section className="orders ordersPro">
-      <div className="obar">
-        <div className="ochips" role="group" aria-label="Range">
+      <div className="obar tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2!">
+        <div className="ochips tw:flex! tw:flex-wrap! tw:gap-1.5!" role="group" aria-label="Range">
           {[[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "1 year"]].map(([n, t]) => (
             <button key={n} onClick={() => preset(n)} disabled={busy}>{t}</button>
           ))}
@@ -96,8 +96,8 @@ export default function Orders({ api, visible }) {
         <button onClick={() => load()} disabled={busy}>{busy ? "Loading…" : "Show"}</button>
         <small role="status">{status}</small>
       </div>
-      <div className="obar">
-        <div className="ochips" role="group" aria-label="Status">
+      <div className="obar tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2!">
+        <div className="ochips tw:flex! tw:flex-wrap! tw:gap-1.5!" role="group" aria-label="Status">
           {[["open", "To ship"], ["shipped", "Shipped"], ["canceled", "Canceled"], ["all", "All"]].map(([k, t]) => (
             <button key={k} aria-pressed={f.status === k} onClick={() => put({ status: k })}>{t} · {counts[k]}</button>
           ))}
@@ -141,7 +141,7 @@ export default function Orders({ api, visible }) {
             <label key={k}><input type="checkbox" checked={!!opt[k]} onChange={(e) => setOpt({ ...opt, [k]: e.target.checked })} /> {t}</label>
           ))}
         </div>
-        <div className="oacts">
+        <div className="oacts tw:flex! tw:flex-wrap! tw:gap-2!">
           {parts.map((p, i) => (
             <a key={i} className="primary" href={waLink(number, p)} target="_blank" rel="noreferrer">
               <MessageCircle size={15} /> {parts.length > 1 ? `Send part ${i + 1} of ${parts.length}` : "Send on WhatsApp"}
@@ -155,7 +155,7 @@ export default function Orders({ api, visible }) {
         <textarea className="oprev" readOnly rows={6} aria-label="Message preview" value={full} />
       </div>
 
-      <div className="olist">
+      <div className="olist tw:grid! tw:gap-3!">
         <label className="oall">
           <input
             type="checkbox"

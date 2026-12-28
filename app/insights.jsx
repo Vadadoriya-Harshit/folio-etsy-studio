@@ -65,14 +65,14 @@ function Revenue({ days, currency }) {
   const f = useFull();
   return (
     <section className={"insCard insWide" + f.cls}>
-      <div className="insHead">
+      <div className="insHead tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2!">
         <div>
           <h3>{metric === "gross" ? "Revenue" : "Orders"}</h3>
           <p>
             <b>{metric === "gross" ? money(sum, currency) : nf.format(sum)}</b> in the last {range} days
           </p>
         </div>
-        <div className="insToggles">
+        <div className="insToggles tw:inline-flex! tw:flex-wrap! tw:gap-1!">
           <div role="group" aria-label="Metric">
             {[["gross", "Revenue"], ["orders", "Orders"]].map(([k, t]) => (
               <button key={k} aria-pressed={metric === k} onClick={() => setMetric(k)}>{t}</button>
@@ -122,7 +122,7 @@ function Donut({ bands, total, band, onPick }) {
   const f = useFull();
   return (
     <section className={"insCard" + f.cls}>
-      <div className="insHead"><div><h3>Listing quality</h3><p>Checklist score per listing</p></div>{f.btn}</div>
+      <div className="insHead tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2!"><div><h3>Listing quality</h3><p>Checklist score per listing</p></div>{f.btn}</div>
       <div className="insDonut">
         <svg viewBox="0 0 140 140" role="img" aria-label="Listing quality split">
           <circle cx="70" cy="70" r={R} className="insRing" />
@@ -206,14 +206,14 @@ function Overview({ api, visible, go, setTab }) {
             <Kpi icon={Heart} label="Favourites" num={L ? L.totals.favs : undefined} fmt={(v) => nf.format(Math.round(v))} value="–" note={L && L.totals.views ? (Math.round((L.totals.favs / L.totals.views) * 1000) / 10) + "% of views" : ""} onClick={() => setSort("favs")} />
             <Kpi icon={Gauge} label="Avg listing score" num={L ? L.totals.score : undefined} value="–" note={L ? L.totals.needWork + " need work" : ""} tone={L && L.totals.score < 70 ? "warn" : "good"} onClick={() => { setSort("score"); setFilter("weak"); setIds(null); }} hint="Show listings that need work" />
           </div>
-          <div className="insGrid2">
+          <div className="insGrid2 tw:grid! tw:gap-4! tw:lg:grid-cols-[2fr_1fr]!">
             {S ? <Revenue days={S.days} currency={data.currency} /> : <section className="insCard insWide"><h3>Revenue</h3><p className="insNote">{data.sales?.error || "No sales data"}</p></section>}
             {L ? <Donut bands={L.bands} total={L.totals.listings} band={band} onPick={(b) => { setBand(b); setIds(null); }} /> : <section className="insCard"><h3>Listing quality</h3><p className="insNote">{data.listings?.error}</p></section>}
           </div>
           <div className="insBottom">
           {L && L.suggestions.length > 0 && (
             <section className={"insCard insTodoCard" + todoF.cls}>
-              <div className="insHead"><div><h3>What to fix first</h3><p>Ordered by how many listings it helps. Tap one to see those products.</p></div>{todoF.btn}</div>
+              <div className="insHead tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2!"><div><h3>What to fix first</h3><p>Ordered by how many listings it helps. Tap one to see those products.</p></div>{todoF.btn}</div>
               <ol className="insTodo">
                 {L.suggestions.map((s) => (
                   <li key={s.key} className={s.priority}>
@@ -229,9 +229,9 @@ function Overview({ api, visible, go, setTab }) {
           )}
           {L && (
             <section className={"insCard insTableCard" + tableF.cls} id="insTable">
-              <div className="insHead">
+              <div className="insHead tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2!">
                 <div><h3>Your products</h3><p>{rows.length} shown{ids ? " for the fix you picked" : band ? " in this score band" : ""}</p></div>
-                <div className="insToggles">
+                <div className="insToggles tw:inline-flex! tw:flex-wrap! tw:gap-1!">
                   <div role="group" aria-label="Filter">
                     {FILTERS.map(([k, t]) => <button key={k} aria-pressed={!ids && filter === k} onClick={() => { setIds(null); setFilter(k); }}>{t}</button>)}
                     {(ids || band) && <button aria-pressed onClick={() => { setIds(null); setBand(null); }}>Clear ×</button>}

@@ -32,7 +32,7 @@ function Detail({ item, rank, onClose }) {
             <div><b>{item.ageDays}d</b><small>listed</small></div>
             <div><b>{item.perDay}</b><small>points / day</small></div>
           </div>
-          {item.tags?.length > 0 && <><b className="trLabel">Tags</b><div className="ctagsRow">{item.tags.map((t) => <span key={t}>{t}</span>)}</div></>}
+          {item.tags?.length > 0 && <><b className="trLabel">Tags</b><div className="ctagsRow tw:flex! tw:flex-wrap! tw:gap-1.5!">{item.tags.map((t) => <span key={t}>{t}</span>)}</div></>}
           {item.about && <><b className="trLabel">About</b><p className="trAbout">{item.about}{item.about.length >= 320 ? "…" : ""}</p></>}
           <p className="insNote">For learning only. Photos, titles and designs belong to their sellers, so do not copy them.</p>
         </div>
@@ -59,12 +59,12 @@ export default function Trending({ api, visible }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, topic]);
   return (
-    <div className="insPane">
+    <div className="insPane tw:grid! tw:gap-4!">
       <div className="insTop">
         <div><h2>Trending jewellery</h2><p>New Etsy listings that are gaining favourites and views the fastest</p></div>
         <button className="insRefresh" onClick={() => load(topic, true)} disabled={busy}><RefreshCw size={16} className={busy ? "spin" : ""} /> {busy ? "Loading" : "Refresh"}</button>
       </div>
-      <div className="insToggles"><div role="group" aria-label="Category">
+      <div className="insToggles tw:inline-flex! tw:flex-wrap! tw:gap-1!"><div role="group" aria-label="Category">
         {TOPICS.map(([k, t]) => <button key={k} aria-pressed={topic === k} onClick={() => setTopic(k)}>{t}</button>)}
       </div></div>
       {err && <p className="insNote bad" role="alert">{err}</p>}
@@ -73,8 +73,8 @@ export default function Trending({ api, visible }) {
         <>
           {data.tags.length > 0 && (
             <section className="insCard">
-              <div className="insHead"><div><h3>Tags used by rising listings</h3><p>Ideas for your own tags. Use only the ones that truly describe your product.</p></div></div>
-              <div className="ctagsRow">{data.tags.slice(0, 20).map((t) => <span key={t}>{t}</span>)}</div>
+              <div className="insHead tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2!"><div><h3>Tags used by rising listings</h3><p>Ideas for your own tags. Use only the ones that truly describe your product.</p></div></div>
+              <div className="ctagsRow tw:flex! tw:flex-wrap! tw:gap-1.5!">{data.tags.slice(0, 20).map((t) => <span key={t}>{t}</span>)}</div>
             </section>
           )}
           <div className="trGrid">

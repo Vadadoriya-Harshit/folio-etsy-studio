@@ -33,15 +33,15 @@ export default function OrderHistory({ api, visible }) {
   }, [data, status, q]);
   const csv = () => downloadCsv("order-history.csv", [["Order", "Date", "Status", "Buyer", ...(address ? ["Address"] : []), "Total", "Item", "SKU", "Options", "Qty"], ...rows.flatMap((o) => o.items.map((t) => [o.id, day(o.created), o.canceled ? "canceled" : o.shipped ? "shipped" : "to ship", o.buyer, ...(address ? [o.address] : []), o.total, t.title, t.sku, t.options, t.quantity]))]);
   return (
-    <div className="insPane">
-      <div className="insBar noprint">
-        <div className="insToggles"><div role="group" aria-label="Quick range">
+    <div className="insPane tw:grid! tw:gap-4!">
+      <div className="insBar noprint tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2.5!">
+        <div className="insToggles tw:inline-flex! tw:flex-wrap! tw:gap-1!"><div role="group" aria-label="Quick range">
           {[[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "1 year"]].map(([n, t]) => <button key={n} onClick={() => preset(n)}>{t}</button>)}
         </div></div>
         <label className="insDate">From <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="insDate">to <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
         <button onClick={() => load()} disabled={busy}>{busy ? "Loading…" : "Show"}</button>
-        <div className="insToggles"><div role="group" aria-label="Status">
+        <div className="insToggles tw:inline-flex! tw:flex-wrap! tw:gap-1!"><div role="group" aria-label="Status">
           {[["all", "All"], ["open", "To ship"], ["shipped", "Shipped"], ["canceled", "Canceled"]].map(([k, t]) => <button key={k} aria-pressed={status === k} onClick={() => setStatus(k)}>{t}</button>)}
         </div></div>
         <label className="insSearch"><Search size={15} /><input placeholder="Order, buyer, item or SKU" value={q} onChange={(e) => setQ(e.target.value)} /></label>
@@ -53,7 +53,7 @@ export default function OrderHistory({ api, visible }) {
       {busy && !data && <p className="insNote" role="status">Reading orders from Etsy…</p>}
       {data && (
         <section className={"insCard printArea" + fo.cls}>
-          <div className="insHead"><div><h3>Order history</h3><p>{rows.length} orders · {from} to {to}{data.more ? " · latest 500 only, narrow the dates" : ""}</p></div>{fo.btn}</div>
+          <div className="insHead tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2!"><div><h3>Order history</h3><p>{rows.length} orders · {from} to {to}{data.more ? " · latest 500 only, narrow the dates" : ""}</p></div>{fo.btn}</div>
           <div className="insTable">
             <div className="insTr insTh"><span>Order</span><span>Date</span><span>Status</span><span>Items</span><span>Total</span></div>
             {rows.map((o) => (
