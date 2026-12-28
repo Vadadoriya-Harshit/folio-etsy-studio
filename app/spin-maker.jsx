@@ -8,6 +8,7 @@ import { formats } from "../lib/spin-framing";
 import { createPainter } from "../lib/catalog-render";
 import {outline,profiles,suggest} from "../lib/jewellery-profile";
 import {inspectRing,ringFit} from "../lib/ring-fit";
+import {assess,accuracy} from "../lib/spin-quality";
 import { fit } from "../lib/catalog-media";
 
 const limit=72;
@@ -208,7 +209,7 @@ export default function SpinMaker({ visible }) {
           if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 20 * 1024 ** 2) throw Error();
           const bitmap=await createImageBitmap(file);
           const bitmapAspect=bitmap.width/bitmap.height;
-          let measurement,shape;
+          let measurement,shape,quality;
           try {
             const probe=document.createElement("canvas");
             probe.width=320;
@@ -222,12 +223,19 @@ export default function SpinMaker({ visible }) {
               probe.width=Math.max(1,Math.round(bitmap.width*scale));
               probe.height=Math.max(1,Math.round(bitmap.height*scale));
               ctx.drawImage(bitmap,0,0,probe.width,probe.height);
-              const {category,width,height,coverage}=outline(ctx.getImageData(0,0,probe.width,probe.height).data,probe.width,probe.height,settings.tolerance);
-              shape={category:measurement ? "ring" : category,width,height,coverage};
+              const pixels=ctx.getImageData(0,0,probe.width,probe.height).data;
+              try{
+                const found=outline(pixels,probe.width,probe.height,settings.tolerance);
+                shape={category:measurement ? "ring" : found.category,width:found.width,height:found.height,coverage:found.coverage};
+                quality=assess(pixels,probe.width,probe.height,found,{width:bitmap.width,height:bitmap.height});
+              }catch(e){
+                quality=assess(pixels,probe.width,probe.height,null,{width:bitmap.width,height:bitmap.height});
+                throw e;
+              }
             }catch{ /* On-hand or lifestyle photos can still be used in other modes. */ }
             fit(canvas.getContext("2d"),bitmap);
           } finally { bitmap.close(); }
-          accepted.push({aspect:bitmapAspect,measurement,outline:shape,file,id:++serial.current,src:canvas.toDataURL("image/png")});
+          accepted.push({aspect:bitmapAspect,measurement,outline:shape,quality,file,id:++serial.current,src:canvas.toDataURL("image/png")});
         } catch {
           rejected.push(file.name);
         }
@@ -315,6 +323,19 @@ export default function SpinMaker({ visible }) {
       <div className={s.panel}>
         <div className={s.head}><h2>{!count?"Create a 360° spin":special?"Your 3D model":"Jewellery studio"}</h2>
           {!special && <button disabled={!!busy || count===limit} onClick={()=>input.current.click()}><Plus/>{count?"Add photos":"Choose media"}</button>}</div>
+        {(()=>{
+              const main=frames.find(f=>f.id===settings.face)||frames[0];
+              const q=main?.quality;
+              if(!q) return null;
+              const a=accuracy({photos:frames.length,hasBack:!!settings.rear,fullTurn:mode==="hull"});
+              const tone=q.level==="good"?"#1f8a4c":q.level==="fair"?"#b7791f":"#c53030";
+              return <div role="status" style={{border:"1px solid var(--line)",borderLeft:"4px solid "+tone,borderRadius:12,padding:"10px 12px",margin:"8px 0",fontSize:13,display:"grid",gap:4}}>
+                <b style={{color:tone}}>Photo check: {q.score}/100 · {q.level==="good"?"good for 3D":q.level==="fair"?"usable, can be better":"retake recommended"}</b>
+                <span>Front: {a.front}. Sides: {a.sides}. Back: {a.back}.</span>
+                {q.tips.slice(0,3).map((t,i)=><span key={i}>• {t}</span>)}
+                <small>{a.note}</small>
+              </div>;
+            })()}
         {!count && <>
           <p>For rings, earrings, bracelets, necklaces and pendants, start with a clear front view. Add a matching reverse view for back detail. Name files front, back and side for automatic selection.</p>
           <p>Already have a 3D model? Use a self-contained GLB up to 40 MB. For photo reconstruction, capture 8–72 evenly spaced views around a full circle. Use a fixed level camera, white background and centred product. Number files in rotation order.</p>
@@ -332,6 +353,7 @@ export default function SpinMaker({ visible }) {
             <label className={s.head}>Category<select value={settings.category} disabled={!!busy} onChange={e=>adjust({category:e.target.value,thickness:profiles[e.target.value].depth})}>
               {Object.entries(profiles).map(([id,item])=><option key={id} value={id}>{item.label}</option>)}
             </select></label>
+            
             <small>{profiles[settings.category].tip} Check the suggested category and depth. Hidden surfaces are estimated.</small>
             {count>1 && <>
               <label className={s.head}>Front photo<select disabled={!!busy} value={settings.face} onChange={e=>adjust({face:+e.target.value,rear:settings.rear===+e.target.value?0:settings.rear})}>
