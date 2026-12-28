@@ -192,3 +192,13 @@ test("a seller may accept style advice only; hard problems stay blocked", async 
   const none = review({ keys: [], d: { ...(await import("../lib/batch.js")).empty, name: "x" } }, {});
   assert.equal(none.soft, false);
 });
+
+test("a flagged photo blocks approval until the seller confirms, and that block cannot be accepted as style advice", async () => {
+  const { review, empty } = await import("../lib/batch.js");
+  const d = { ...empty, name: "Oval Ring 6-7gm", title: "Oval Silver Ring With Moissanite, Dainty Promise Ring for Her, Gift Idea", description: "An oval ring with a clear centre stone and a slim band, sized to sit low on the finger for daily wear. Made to order.", tags: "oval ring, moissanite ring, silver ring, gift for her, promise ring, engagement ring, wedding band, dainty ring, stackable ring, solitaire ring, bridal ring, anniversary gift, ring for women", price: 50, quantity: 1 };
+  const flagged = review({ keys: ["k"], d, photoFlags: ["x"], photoBrand: "Pandora" }, {});
+  assert.ok(flagged.reasons.some((r) => r.startsWith("Photo check:") && r.includes("brand Pandora")));
+  assert.equal(flagged.soft, false);
+  const confirmed = review({ keys: ["k"], d, photoFlags: ["x"], photoOk: true }, {});
+  assert.ok(!confirmed.reasons.some((r) => r.startsWith("Photo check:")));
+});

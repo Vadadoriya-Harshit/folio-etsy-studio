@@ -255,3 +255,4 @@ input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 8px; }
 @keyframes riskPulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}
 @keyframes riskBlink{0%,100%{opacity:1}50%{opacity:.25}}
 @media (prefers-reduced-motion: reduce){.riskAlert,.riskPulse,.riskIcon{animation:none}}
+.riskDone{@apply tw:mx-4 tw:my-2 tw:rounded-lg tw:border tw:border-(--line) tw:bg-(--soft) tw:px-3 tw:py-2 tw:text-[13px] tw:text-(--muted);}

@@ -6,6 +6,12 @@ export default function RiskAlert({ row }) {
   const brands = String(row.photoBrand || "").split(",").map((v) => v.trim()).filter(Boolean);
   const flags = row.photoFlags || [];
   if (!brands.length && !flags.length && !row.photoNotice) return null;
+  if (row.photoOk)
+    return (
+      <p className="riskDone" role="status">
+        You confirmed these photos are yours{brands.length ? " (flagged: " + brands.join(", ") + ")" : ""}.
+      </p>
+    );
   return (
     <div className="riskAlert" role="alert">
       <ShieldAlert className="riskIcon" aria-hidden="true" />
