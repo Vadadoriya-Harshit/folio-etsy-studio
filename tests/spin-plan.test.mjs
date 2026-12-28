@@ -33,3 +33,22 @@ test("hoop photo selects the profile builder and a full turn selects hull",()=>{
   assert.equal(plan([frame(1,"x.jpg",a,{hoop:true})]).mode,"profile");
   assert.equal(plan([frame(1,"x.jpg",a)],{fullTurn:true}).mode,"hull");
 });
+
+test("a photo with no usable outline or a poor score gets the Showcase, never a broken 3D", () => {
+  const a = shape(200, 200, lopsided);
+  assert.equal(plan([frame(1, "x.jpg", a, { outline: undefined })]).mode, "showcase");
+  assert.equal(plan([frame(1, "x.jpg", a, { quality: { level: "poor" } })]).mode, "showcase");
+  assert.equal(plan([frame(1, "x.jpg", a, { quality: { level: "good" } })]).mode, "jewellery");
+});
+
+test("a busy background or a cut-out that fills the frame falls back to the Showcase", () => {
+  const a = shape(200, 200, lopsided);
+  assert.equal(plan([frame(1, "x.jpg", a, { quality: { level: "fair", facts: { busy: true } } })]).mode, "showcase");
+  assert.equal(plan([frame(1, "x.jpg", a, { outline: { category: "ring", coverage: .8 }, quality: { level: "good", facts: {} } })]).mode, "showcase");
+});
+
+test("a solid rectangle cut-out is a failed segmentation, so the Showcase is used", () => {
+  const a = shape(200, 200, lopsided);
+  assert.equal(plan([frame(1, "x.jpg", a, { outline: { category: "pendant", coverage: .45, fill: .8 }, quality: { level: "good", facts: {} } })]).mode, "showcase");
+  assert.equal(plan([frame(1, "x.jpg", a, { outline: { category: "pendant", coverage: .3, fill: .6 }, quality: { level: "good", facts: {} } })]).mode, "jewellery");
+});

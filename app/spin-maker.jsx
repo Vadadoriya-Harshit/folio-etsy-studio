@@ -120,6 +120,10 @@ export default function SpinMaker({ visible }) {
       else if(mode==="model") warn("Use a self-contained GLB 2.0 with embedded textures.");
       else if(e.name==="ChunkLoadError") warn("The 3D tools failed to load. Refresh the page and retry.");
       else warn("Could not build the 3D preview. Try a clear front photo with the entire product visible.");
+      if(mode!=="showcase" && mode!=="model" && mode!=="clip" && !/webgl|context lost|ChunkLoad/i.test(e.message+e.name)){
+        choose("showcase");
+        warn("3D could not be built from this photo, so the video uses Showcase: your real photo with a gentle tilt, a sweep of light and glints.");
+      }
     }).finally(()=>{if(painter.current===view) buildingState(false);});
     return ()=>{painter.current=null;view.dispose();};
   },[visible,count,frames,mode,settings]);
@@ -232,7 +236,9 @@ export default function SpinMaker({ visible }) {
               const pixels=ctx.getImageData(0,0,probe.width,probe.height).data;
               try{
                 const found=outline(pixels,probe.width,probe.height,settings.tolerance);
-                shape={category:measurement ? "ring" : found.category,width:found.width,height:found.height,coverage:found.coverage};
+                let on=0;
+                for(let y=found.top;y<=found.bottom;y++)for(let x=found.left;x<=found.right;x++)on+=found.mask[y*probe.width+x];
+                shape={category:measurement ? "ring" : found.category,width:found.width,height:found.height,coverage:found.coverage,fill:on/Math.max(1,found.width*found.height)};
                 quality=assess(pixels,probe.width,probe.height,found,{width:bitmap.width,height:bitmap.height});
                 hoop=!!detectHoop(found,probe.width,probe.height);
                 sig=signature({...found,stride:probe.width});
@@ -340,10 +346,10 @@ export default function SpinMaker({ visible }) {
               const tone=q.level==="good"?"#1f8a4c":q.level==="fair"?"#b7791f":"#c53030";
               return <div role="status" style={{border:"1px solid var(--line)",borderLeft:"4px solid "+tone,borderRadius:12,padding:"10px 12px",margin:"8px 0",fontSize:13,display:"grid",gap:4}}>
                 <b style={{color:tone}}>Photo check: {q.score}/100 · {q.level==="good"?"good for 3D":q.level==="fair"?"usable, can be better":"retake recommended"}</b>
-                <span>Front: {a.front}. Sides: {a.sides}. Back: {a.back}.</span>
+                {mode==="showcase" ? <span>Showcase keeps your real photo. Nothing is invented or estimated.</span> : <span>Front: {a.front}. Sides: {a.sides}. Back: {a.back}.</span>}
                 {q.tips.slice(0,3).map((t,i)=><span key={i}>• {t}</span>)}
                 {(()=>{const d=planFor(frames,{fullTurn:mode==="hull"});return d && [...d.notes,...d.missing.slice(0,2)].map((t,i)=><span key={"p"+i}>{i<d.notes.length?"✓ ":"+ "}{t}</span>);})()}
-                <small>{a.note}</small>
+                {mode!=="showcase" && <small>{a.note}</small>}
               </div>;
             })()}
         {!count && <>
@@ -352,9 +358,10 @@ export default function SpinMaker({ visible }) {
           <small>For a rectangular coloured cluster ring, try a straight face photo and a side photo showing the entire band. Single-photo 3D views have estimated depth and a plain reverse.</small>
         </>}
         {count>0 && <>
-          {!special && (match || count>=8 || frames.some(f=>f.hoop)) && <>
+          {!special && <>
             <label className={s.head}>3D model<select value={choice} disabled={!!busy} onChange={e=>changeMode(e.target.value)}>
               <option value="jewellery">Jewellery · estimated 3D</option>
+              <option value="showcase">Showcase · real photo, no 3D</option>
               {frames.some(f=>f.hoop) && <option value="profile">Ring from side view · estimated 3D</option>}
               {match && <option value="cluster">Photo-fitted ring · estimated 3D</option>}
               {count>=8 && <option value="hull">3D from a full turn</option>}
