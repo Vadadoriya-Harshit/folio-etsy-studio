@@ -8,11 +8,12 @@ import { formats } from "../lib/spin-framing";
 import { createPainter } from "../lib/catalog-render";
 import {outline,profiles,suggest} from "../lib/jewellery-profile";
 import {inspectRing,ringFit} from "../lib/ring-fit";
+import {detectHoop} from "../lib/hoop";
 import {assess,accuracy} from "../lib/spin-quality";
 import { fit } from "../lib/catalog-media";
 
 const limit=72;
-const defaults={ratio:"1:1",category:"pendant",face:0,rear:0,thickness:8,bend:45,tolerance:24,edgeColor:"#ffce93",headSize:100,bandSize:100, style:"pearl", cinematic:true, travel:70, focus:20, white:239, zoom:100, x:0, y:0, elevation:12 };
+const defaults={ratio:"1:1",category:"pendant",face:0,rear:0,thickness:8,bend:45,tolerance:24,edgeColor:"#ffce93",headSize:100,bandSize:100,bandWidth:100,headDepth:100,metal:"", style:"pearl", cinematic:true, travel:70, focus:20, white:239, zoom:100, x:0, y:0, elevation:12 };
 async function encode(frames, seconds, mode, settings, signal, progress) {
   const { Output, BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, canEncodeVideo } = await import("mediabunny");
   const canvas = document.createElement("canvas");
@@ -85,6 +86,10 @@ export default function SpinMaker({ visible }) {
     setReady(false);
     warn("");
     save(null);
+    if(value==="profile"){
+      const found=frames.find(f=>f.hoop);
+      if(found)configure({...settings,face:found.id,category:"ring"});
+    }
     if(value==="jewellery" && !frames.some(f=>f.id===settings.face)){
       configure({...settings,...(suggest(frames)||{face:frames[0].id,rear:0})});
     }
@@ -156,7 +161,7 @@ export default function SpinMaker({ visible }) {
       choose("jewellery");
       configure(defaults);
     } else if(!next[0].kind){
-      const lostModel=(choice==="cluster" && !ringFit(next,true)) || (choice==="hull" && next.length<8);
+      const lostModel=(choice==="cluster" && !ringFit(next,true)) || (choice==="profile" && !next.some(f=>f.hoop)) || (choice==="hull" && next.length<8);
       if(lostModel) choose("jewellery");
       if(lostModel || choice==="jewellery"){
         configure(previous=>{
@@ -209,7 +214,7 @@ export default function SpinMaker({ visible }) {
           if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 20 * 1024 ** 2) throw Error();
           const bitmap=await createImageBitmap(file);
           const bitmapAspect=bitmap.width/bitmap.height;
-          let measurement,shape,quality;
+          let measurement,shape,quality,hoop=false;
           try {
             const probe=document.createElement("canvas");
             probe.width=320;
@@ -228,6 +233,7 @@ export default function SpinMaker({ visible }) {
                 const found=outline(pixels,probe.width,probe.height,settings.tolerance);
                 shape={category:measurement ? "ring" : found.category,width:found.width,height:found.height,coverage:found.coverage};
                 quality=assess(pixels,probe.width,probe.height,found,{width:bitmap.width,height:bitmap.height});
+                hoop=!!detectHoop(found,probe.width,probe.height);
               }catch(e){
                 quality=assess(pixels,probe.width,probe.height,null,{width:bitmap.width,height:bitmap.height});
                 throw e;
@@ -235,7 +241,7 @@ export default function SpinMaker({ visible }) {
             }catch{ /* On-hand or lifestyle photos can still be used in other modes. */ }
             fit(canvas.getContext("2d"),bitmap);
           } finally { bitmap.close(); }
-          accepted.push({aspect:bitmapAspect,measurement,outline:shape,quality,file,id:++serial.current,src:canvas.toDataURL("image/png")});
+          accepted.push({aspect:bitmapAspect,hoop,measurement,outline:shape,quality,file,id:++serial.current,src:canvas.toDataURL("image/png")});
         } catch {
           rejected.push(file.name);
         }
@@ -245,9 +251,10 @@ export default function SpinMaker({ visible }) {
         const combined=[...frames,...accepted];
         const fit=ringFit(combined,true);
         const fullTurn=combined.length>=8 && (!rejected.length || choice==="hull");
-        const nextMode=fullTurn?"hull":fit?"cluster":"jewellery";
+        const hoopFrame=combined.find(f=>f.hoop);
+        const nextMode=fullTurn?"hull":fit?"cluster":hoopFrame?"profile":"jewellery";
         const local=suggest(combined);
-        const face=fit ? combined[fit.front.index] :
+        const face=fit ? combined[fit.front.index] : nextMode==="profile" ? hoopFrame :
           combined.find(f=>f.id===local?.face) || combined[0];
         update(combined);
         configure({...settings,...local,face:face.id,rear:local?.rear===face.id?0:local?.rear||0});
@@ -342,9 +349,10 @@ export default function SpinMaker({ visible }) {
           <small>For a rectangular coloured cluster ring, try a straight face photo and a side photo showing the entire band. Single-photo 3D views have estimated depth and a plain reverse.</small>
         </>}
         {count>0 && <>
-          {!special && (match || count>=8) && <>
+          {!special && (match || count>=8 || frames.some(f=>f.hoop)) && <>
             <label className={s.head}>3D model<select value={choice} disabled={!!busy} onChange={e=>changeMode(e.target.value)}>
               <option value="jewellery">Jewellery · estimated 3D</option>
+              {frames.some(f=>f.hoop) && <option value="profile">Ring from side view · estimated 3D</option>}
               {match && <option value="cluster">Photo-fitted ring · estimated 3D</option>}
               {count>=8 && <option value="hull">3D from a full turn</option>}
             </select></label>
@@ -378,6 +386,12 @@ export default function SpinMaker({ visible }) {
               <label className={s.bar}>Camera travel<input type="range" disabled={!!busy} value={settings.travel} onChange={e=>adjust({travel:+e.target.value})}/>{settings.travel}%</label>
               <label className={s.bar}>Focus height<input type="range" disabled={!!busy} min="-40" max="40" value={settings.focus} onChange={e=>adjust({focus:+e.target.value})}/>{settings.focus}%</label>
             </>}
+          {mode==="profile" && <>
+            <small>Estimated ring · the band is rebuilt as a round hoop from the finger opening in your photo. Band width and the depth of the setting are estimates and the reverse is plain metal. Check them before listing.</small>
+            <label className={s.head}>Metal colour<input type="color" disabled={!!busy} value={settings.metal||settings.edgeColor} onChange={e=>adjust({metal:e.target.value})}/></label>
+            <label className={s.bar}>Band width<input type="range" min="60" max="180" disabled={!!busy} value={settings.bandWidth} onChange={e=>adjust({bandWidth:+e.target.value})}/>{settings.bandWidth}%</label>
+            <label className={s.bar}>Setting depth<input type="range" min="40" max="160" disabled={!!busy} value={settings.headDepth} onChange={e=>adjust({headDepth:+e.target.value})}/>{settings.headDepth}%</label>
+          </>}
           {mode==="cluster" && match && <>
             <small>Estimated cluster ring · Face photo {match.front.index+1}, {match.side ? "profile photo "+(match.side.index+1)+"." : "band estimated. Add a side view showing the full band for a closer fit."} The front texture comes from your photo. Check the estimated depth and reverse before listing.</small>
             <label className={s.head}>Metal colour<input type="color" disabled={!!busy} value={settings.edgeColor} onChange={e=>adjust({edgeColor:e.target.value})}/></label>
