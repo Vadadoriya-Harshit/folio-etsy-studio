@@ -191,3 +191,20 @@ button.insKpi:hover:not(:disabled) { @apply tw:-translate-y-0.5! tw:shadow-lg! t
 .ordersPro label:has(> input[type="checkbox"]) { @apply tw:whitespace-nowrap; }
 .namerPage select { @apply tw:w-auto tw:min-w-44; }
 .singleIntro .actions, .singleIntro .heading { @apply tw:flex-wrap; }
+
+/* ───────────── Polish: smooth, premium feel (all motion respects reduced-motion) ───────────── */
+@keyframes viewIn { from { opacity: 0; transform: translateY(6px); } }
+.singleWorkspace, .bulkApp, .insights, .ordersPro, .namerPage { animation: viewIn 0.26s cubic-bezier(0.2, 0.7, 0.2, 1); }
+html { scroll-behavior: smooth; }
+::selection { background: color-mix(in srgb, var(--green) 28%, transparent); }
+:where(button, a, summary, select, input, textarea, [role="tab"]):focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 10px; }
+button:not(:disabled), .sideItem, a.primary { @apply tw:transition-[transform,box-shadow,background-color,border-color,color,opacity] tw:duration-150 tw:ease-out; }
+button:not(:disabled):active { @apply tw:scale-[0.98]; }
+button:disabled { @apply tw:cursor-not-allowed; }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 40%, transparent) transparent; }
+.bulkApp .eitem, .insRow, .ordersPro .olist article { @apply tw:transition-colors tw:duration-150; }
+@media (prefers-reduced-motion: reduce) {
+  .singleWorkspace, .bulkApp, .insights, .ordersPro, .namerPage { animation: none; }
+  html { scroll-behavior: auto; }
+  button:not(:disabled):active { transform: none; }
+}
