@@ -42,7 +42,7 @@ import {
 // a small server has little memory: a 30 MB folder upload costs about three times that while it is decoded
 let ingestBusy = 0;
 const ingestWaiting = [];
-const ingestMax = Math.max(1, Math.min(4, Number(process.env.INGEST_PARALLEL) || 2));
+const ingestMax = Math.max(1, Math.min(4, Number(process.env.INGEST_PARALLEL) || 3));
 async function ingestSlot() {
   if (ingestBusy >= ingestMax) await new Promise((ok) => ingestWaiting.push(ok));
   else ingestBusy++;

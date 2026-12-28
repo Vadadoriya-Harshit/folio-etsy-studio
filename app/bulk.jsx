@@ -975,7 +975,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
       async function feeder() {
         while (queue.length && !paused.current) {
-          if (ready.length + preparing >= 5) {
+          if (ready.length + preparing >= 6) {
             await wait(80);
             continue;
           }
@@ -987,9 +987,16 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             .finally(() => preparing--);
         }
       }
+      // Adaptive upload: start with 2 at a time, go up to 3 while the server answers quickly,
+      // and drop back to 2 at the first slow or failed upload.
+      let allowed = 2, active = 0, calm = 0, fastest = Infinity, serverMs = 0, served = 0;
       async function worker() {
         for (;;) {
           if (paused.current) return;
+          if (active >= allowed) {
+            await wait(50);
+            continue;
+          }
           const job = ready.shift();
           if (!job) {
             if (!queue.length && !preparing) return;
@@ -997,16 +1004,21 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             continue;
           }
           const { p, body } = job;
+          active++;
+          const began = Date.now();
+          let clean = true;
           if (!body) (failures.push(p.path + " · could not read the photos"), lostNow.push({ p, why: "could not read the photos" }));
           else
             // 502/503/504 mean the server is restarting or busy: wait longer each time (about a minute in all)
             for (let n = 0; n < 6; n++) {
               try {
                 const res = await api("bulk-upload", body);
+                if (res.importMs) (serverMs += res.importMs, served++);
                 if (res.resumed) skipped++;
                 if (res.state === "failed") invalid++;
                 break;
               } catch (e) {
+                clean = false;
                 if (n === 5 || (e.status && ![502, 503, 504].includes(e.status))) {
                   failures.push(p.path + " · " + e.message);
                   lostNow.push({ p, why: e.message });
@@ -1014,7 +1026,15 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 } else await wait([1500, 4000, 8000, 15000, 25000][n]);
               }
             }
-          progress((u) => ({ ...(u || {}), done: ++done, total: products.length, path: p.path, t0 }));
+          active--;
+          const took = Date.now() - began;
+          if (!clean) (allowed = 2, calm = 0);
+          else if (body) {
+            fastest = Math.min(fastest, took);
+            if (took > fastest * 2.5) (allowed = 2, calm = 0);
+            else if (++calm >= 3 && allowed < 3) (allowed++, (calm = 0));
+          }
+          progress((u) => ({ ...(u || {}), done: ++done, total: products.length, path: p.path, t0, avg: served ? Math.round(serverMs / served / 100) / 10 : 0 }));
           // show the saved products behind the dialog while the rest still upload
           if (done - refreshed >= 5 && !refreshing) {
             refreshing = true;
@@ -1023,7 +1043,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           }
         }
       }
-      await Promise.all([feeder(), feeder(), ...Array.from({ length: 2 }, worker)]);
+      await Promise.all([feeder(), feeder(), ...Array.from({ length: 3 }, worker)]);
       setLost(lostNow);
       await refresh();
       tell(
@@ -1146,7 +1166,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       {upload && (
         <Working
           message={upload.total ? "Importing " + Math.min(upload.done + 1, upload.total) + " of " + upload.total : "Reading folders…"}
-          batch={upload.total ? { current: Math.min(upload.done + 1, upload.total), total: upload.total, folder: upload.path || "Preparing your images…" } : null}
+          batch={upload.total ? { current: Math.min(upload.done + 1, upload.total), total: upload.total, folder: (upload.path || "Preparing your images…") + (upload.avg ? " · server " + upload.avg + " s per folder" : "") } : null}
           since={upload.t0}
           stages={upload.total ? [["Photos prepared", Math.min(upload.prepared || 0, upload.total), upload.total], ["Uploaded and saved", upload.done, upload.total]] : null}
           action={{ label: "Pause", run: () => (paused.current = true) }}
