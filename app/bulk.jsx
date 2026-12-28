@@ -41,6 +41,7 @@ import CategorySelect from "./category-select";
 import ListEditor from "./editor";
 import { seo } from "../lib/seo.js";
 import RowTime, { useTimers, setTimers } from "./rowtime";
+import Switch from "./switch";
 import Working from "./loader";
 import { analyse, ringSizes, metalColors, pickCategory } from "../lib/analyse.js";
 import "./bulk.css";
@@ -1371,9 +1372,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 Table
               </button>
             </div>
-            <label className="etimers" title="Show how long each product took" style={{ marginBottom: 0 }}>
-              <input type="checkbox" checked={timersOn} onChange={(e) => setTimers(e.target.checked)} /> Show timers
-            </label>
+            <Switch checked={timersOn} onChange={setTimers} title="Show how long each product took">Show timers</Switch>
             <label className="bsearch">
               <Search />
               <input
@@ -1478,6 +1477,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           </button>
           <small>
             {selected.length} selected · {visible.length} shown
+            {(q || filter !== "All") && (
+              <button type="button" className="clink" onClick={() => { query(""); group("All"); }}>Clear filters</button>
+            )}
           </small>
         </div>
         {!!selected.length && (
@@ -1596,6 +1598,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               </button>
             )}
               </div>
+            {checked.some((r) => selected.includes(r._id) && !(r.state === "published" && !r.asDraft)) && (
+              <>
             <button className="primary" onClick={() => ask("approve")}>
               <Check /> Approve
             </button>
@@ -1612,6 +1616,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               <button className="primary" onClick={() => ask("publish")}>
                 Test run (not sent) <ArrowRight />
               </button>
+            )}
+              </>
             )}
           </div>
         )}

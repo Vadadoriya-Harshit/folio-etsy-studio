@@ -42,7 +42,7 @@ export default function Working({ message, batch, since, action, steps, step = 0
   }, []);
   const timers = useTimers();
   return (
-    <div className="tw:fixed tw:inset-0 tw:z-80 tw:grid tw:place-items-center tw:bg-(--paper)/60 tw:backdrop-blur-sm" role="status" aria-live="polite">
+    <div className="tw:fixed tw:inset-0 tw:z-80 tw:grid tw:place-items-center tw:bg-(--paper)/60" role="status" aria-live="polite">
       <div className="tw:flex tw:min-w-65 tw:max-w-[min(420px,88vw)] tw:flex-col tw:items-center tw:gap-2.5 tw:rounded-3xl tw:border tw:border-(--line) tw:bg-(--paper) tw:px-8 tw:pb-5 tw:pt-6 tw:shadow-2xl tw:shadow-violet-500/15 tw:animate-[dialogIn_.22s_ease-out]">
         <RingLoader />
         <b className="tw:text-[15px] tw:font-bold">{message}</b>

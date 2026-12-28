@@ -95,9 +95,9 @@ export function Editor({ item, api, onClose, onSaved }) {
             <label className="insField tw:grid! tw:gap-[5px]! tw:text-[13px]! tw:font-bold!">Description <small>{f.description.length} characters</small>
               <textarea rows={10} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
             </label>
-            <div className="insPhotos tw:grid! tw:grid-cols-[repeat(auto-fill,minmax(84px,1fr))]! tw:gap-2!">
+            <div className="insPhotos tw:grid! tw:grid-cols-1! tw:gap-2!">
               <div className="insPhotosHead"><b>Photos <small>{pics ? pics.length : "…"}/10</small></b></div>
-              <div className="insThumbs tw:flex! tw:gap-1.5!">
+              <div className="insThumbs tw:flex! tw:flex-wrap! tw:gap-1.5!">
                 {(pics || []).map((p) => <img key={p.id} src={p.thumb} alt="" loading="lazy" />)}
                 {pics && pics.length < 10 && (
                   <label className={"insAddPhoto" + (!mine || up ? " off" : "")} title={mine ? "Add photos" : "Tick the box below first"}>
@@ -168,6 +168,9 @@ export default function Listings({ api, visible, currency }) {
         <label className="insSearch"><Search size={15} /><input placeholder="Search title or tag" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <label className="insDate">Created from <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="insDate">to <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        {(status !== "all" || q || from || to || sort !== "updated") && (
+          <button type="button" onClick={() => { setStatus("all"); setQ(""); setFrom(""); setTo(""); setSort("updated"); }}><X size={14} /> Clear filters</button>
+        )}
         <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
           <option value="updated">Recently edited</option><option value="created">Newest</option><option value="views">Most views</option><option value="favs">Most favourites</option>
         </select>

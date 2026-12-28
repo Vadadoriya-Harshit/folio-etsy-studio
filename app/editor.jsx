@@ -6,7 +6,7 @@ import { seo, fillTags, suggestTags, autofix, batchChecks } from "../lib/seo.js"
 import { scan } from "../lib/safety.js";
 import { fees } from "../lib/fees.js";
 import CategorySelect from "./category-select";
-import RowTime, { useTimers, setTimers, rowTone, isBusy } from "./rowtime";
+import RowTime, { useTimers, rowTone, isBusy } from "./rowtime";
 import { optionSummary } from "../lib/option-summary.js";
 
 const photo = (k) => "/api/photo?key=" + k + "&thumb=1";
@@ -169,9 +169,6 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
     <div className="editor" ref={top}>
       <div className="elist" role="group" aria-label="Products">
         <div className="efixall">
-          <label className="etimers" title="Show how long each product took">
-            <input type="checkbox" checked={timers} onChange={(e) => setTimers(e.target.checked)} /> Show timers
-          </label>
           <button disabled={busy || !weak.length} onClick={() => weak.forEach((x) => put(x, autofix(x.d)))}>
             <Sparkles /> Fix tags and titles ({weak.length})
           </button>

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Copy, MessageCircle, Search, Share2, Download } from "lucide-react";
+import { Copy, MessageCircle, Search, Share2, Download, X } from "lucide-react";
 import { downloadCsv, day, toTs } from "./csv";
 import { filterOrders, buildReport, orderBlock, countryOf, stateOf, waLink } from "../lib/order-share.js";
 
@@ -126,6 +126,11 @@ export default function Orders({ api, visible }) {
           <option value="ship">Ship date, soonest</option>
           <option value="total">Highest total</option>
         </select>
+        {(f.q || f.country || f.shipDays || f.sort !== "new" || f.status !== "open") && (
+          <button type="button" onClick={() => setF({ status: "open", q: "", country: "", shipDays: 0, sort: "new" })}>
+            <X size={14} /> Clear filters
+          </button>
+        )}
       </div>
 
       <div className="tw:flex tw:flex-col tw:gap-2.5 tw:rounded-2xl tw:border tw:border-(--line) tw:bg-(--paper) tw:p-3.5">

@@ -1,7 +1,7 @@
 "use client";
 import { useFull } from "./full";
 import { useEffect, useMemo, useState } from "react";
-import { Download, Printer, Search } from "lucide-react";
+import { Download, Printer, Search, X } from "lucide-react";
 import { downloadCsv, day, toTs } from "./csv";
 
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -45,6 +45,7 @@ export default function OrderHistory({ api, visible }) {
           {[["all", "All"], ["open", "To ship"], ["shipped", "Shipped"], ["canceled", "Canceled"]].map(([k, t]) => <button key={k} aria-pressed={status === k} onClick={() => setStatus(k)}>{t}</button>)}
         </div></div>
         <label className="insSearch"><Search size={15} /><input placeholder="Order, buyer, item or SKU" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        {(status !== "all" || q) && <button type="button" onClick={() => { setStatus("all"); setQ(""); }}><X size={14} /> Clear filters</button>}
         <label className="insCheck"><input type="checkbox" checked={address} onChange={(e) => setAddress(e.target.checked)} /> Include address in CSV</label>
         <button onClick={csv} disabled={!rows.length}><Download size={15} /> CSV</button>
         <button onClick={() => window.print()} disabled={!rows.length}><Printer size={15} /> PDF</button>

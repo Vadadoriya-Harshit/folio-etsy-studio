@@ -21,7 +21,7 @@ function Field({ icon: Icon, label, type = "text", ...rest }) {
   return (
     <label className="mfield">
       <Icon className="mfieldIcon" size={18} aria-hidden="true" />
-      <input {...rest} type={secret && show ? "text" : type} placeholder=" " />
+      <input {...rest} className={((rest.className || "") + " noKit").trim()} type={secret && show ? "text" : type} placeholder=" " />
       <span>{label}</span>
       {secret && (
         <button type="button" className="mfieldEye" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} tabIndex={-1}>

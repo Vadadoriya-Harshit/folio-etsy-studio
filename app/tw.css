@@ -27,9 +27,9 @@
 .efixall button {
   @apply tw:inline-flex! tw:items-center! tw:gap-1.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:px-3.5! tw:py-2! tw:text-[13px]! tw:font-semibold! tw:text-(--ink)! tw:shadow-xs! tw:transition-all! tw:duration-150!;
 }
-:is(.btools, .bbar, .actions, .insBar.noprint, .insDrawerActions, .bflat, .namerBar) > button:hover:not(:disabled),
-.namerBar button:hover:not(:disabled),
-.actions button:hover:not(:disabled) {
+:is(.btools, .bbar, .actions, .insBar.noprint, .insDrawerActions, .bflat, .namerBar) > button:hover:not(:disabled, .primary, .dangerBtn),
+.namerBar button:hover:not(:disabled, .primary, .dangerBtn),
+.actions button:hover:not(:disabled, .primary, .dangerBtn) {
   @apply tw:-translate-y-px! tw:border-(--green)! tw:bg-(--soft)! tw:shadow-md!;
 }
 :is(.btools, .bbar, .actions, .insBar.noprint, .bflat, .namerBar) button:disabled {
@@ -38,11 +38,11 @@
 .primary,
 .bulkApp .primary,
 :is(.btools, .bbar, .actions, .bflat, .namerBar) > button.primary {
-  @apply tw:rounded-xl! tw:border-transparent! tw:bg-(--green)! tw:font-semibold! tw:text-white! tw:shadow-md! tw:shadow-violet-500/25!;
+  @apply tw:rounded-xl! tw:border-transparent! tw:bg-(--green)! tw:font-semibold! tw:text-white! tw:shadow-sm! tw:shadow-violet-900/20!;
 }
 .primary:hover:not(:disabled),
 .bulkApp .primary:hover:not(:disabled) {
-  @apply tw:-translate-y-px! tw:brightness-110! tw:shadow-lg! tw:shadow-violet-500/30!;
+  @apply tw:-translate-y-px! tw:brightness-110! tw:shadow-md! tw:shadow-violet-900/25!;
 }
 .dangerBtn {
   @apply tw:border-rose-300! tw:text-rose-600! tw:hover:bg-rose-500/10!;
@@ -50,7 +50,7 @@
 
 /* the filled button wins over the plain toolbar button rule above */
 html body button.primary.primary.primary {
-  @apply tw:rounded-xl! tw:border-transparent! tw:bg-(--green)! tw:text-white! tw:shadow-md! tw:shadow-violet-500/25!;
+  @apply tw:rounded-xl! tw:border-transparent! tw:bg-(--green)! tw:text-white! tw:shadow-sm! tw:shadow-violet-900/20!;
 }
 
 /* fields */
@@ -87,7 +87,7 @@ label.bsearch, label.insSearch, .search {
 /* panels, dialogs, notices */
 .epanel, .pledge, .bwarning { @apply tw:rounded-2xl! tw:border! tw:border-(--line)! tw:shadow-xs!; }
 .bulkDialog { @apply tw:rounded-3xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:shadow-2xl! tw:shadow-slate-900/20!; }
-.bulkDialog::backdrop { @apply tw:bg-slate-950/45! tw:backdrop-blur-sm!; }
+.bulkDialog::backdrop { @apply tw:bg-slate-950/45!; }
 .bulkDialog[open] { animation: dialogIn 0.22s ease-out; }
 .toast { @apply tw:rounded-2xl! tw:shadow-xl! tw:shadow-slate-900/20!; }
 
@@ -208,3 +208,28 @@ button:disabled { @apply tw:cursor-not-allowed; }
   html { scroll-behavior: auto; }
   button:not(:disabled):active { transform: none; }
 }
+
+/* Sign-in: floated label also for browser autofill, so text never sits under the label */
+.mfield input:-webkit-autofill + span { top: 16px !important; transform: none !important; font-size: 11px !important; color: var(--green) !important; font-weight: 700 !important; }
+.mfield input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px var(--paper) inset; -webkit-text-fill-color: var(--ink); }
+
+/* Date pickers: readable width, one tidy look, working calendar icon in light and dark */
+input[type="date"] { @apply tw:min-w-40 tw:cursor-pointer tw:tabular-nums; color-scheme: inherit; }
+input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.7; border-radius: 6px; padding: 2px; }
+input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; background: var(--soft); }
+.odate, .insDate { @apply tw:inline-flex! tw:items-center! tw:gap-2! tw:whitespace-nowrap! tw:text-[13px]! tw:font-semibold! tw:text-(--muted)!; }
+.odate input, .insDate input { @apply tw:m-0!; }
+.ordersPro .odate { @apply tw:inline-flex!; }
+
+/* Sharper rendering: crisp text, hairline borders, tighter shadows */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+section, aside, .panel, .epanel, .insKpi, .skCard { box-shadow: 0 1px 2px rgb(16 12 40 / 0.06), 0 0 0 0.5px color-mix(in srgb, var(--line) 80%, transparent); }
+img { image-rendering: auto; }
+.pill, .insState { letter-spacing: 0.01em; }
+
+/* Sign-in: keep the form compact and centred; rows must not stretch on tall screens */
+.accessShell .signin.sellerLogin { align-content: center !important; }
+.accessShell .accessTabs { align-items: stretch; }
+.accessShell .accessTabs button { min-height: 0 !important; padding-block: 12px !important; }
+.accessShell .signin.sellerLogin { display: flex !important; flex-direction: column !important; justify-content: center !important; }
+.accessShell .signin.sellerLogin > * { flex: 0 0 auto !important; }
