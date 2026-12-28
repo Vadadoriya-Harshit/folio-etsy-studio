@@ -42,15 +42,15 @@ export default function Working({ message, batch, since, action, steps, step = 0
   }, []);
   const timers = useTimers();
   return (
-    <div className="rlOverlay" role="status" aria-live="polite">
-      <div className="rlCard">
+    <div className="tw:fixed tw:inset-0 tw:z-80 tw:grid tw:place-items-center tw:bg-(--paper)/60 tw:backdrop-blur-sm" role="status" aria-live="polite">
+      <div className="tw:flex tw:min-w-65 tw:max-w-[min(420px,88vw)] tw:flex-col tw:items-center tw:gap-2.5 tw:rounded-3xl tw:border tw:border-(--line) tw:bg-(--paper) tw:px-8 tw:pb-5 tw:pt-6 tw:shadow-2xl tw:shadow-violet-500/15 tw:animate-[dialogIn_.22s_ease-out]">
         <RingLoader />
-        <b className="rlMsg">{message}</b>
-        {batch && <p className="rlSub">Folder {batch.current} of {batch.total} · {batch.folder}</p>}
-        {stages ? <StageBars stages={stages} /> : <progress className="rlBar" max={batch?.total || 1} value={batch ? batch.current - 1 : undefined} />}
+        <b className="tw:text-[15px] tw:font-bold">{message}</b>
+        {batch && <p className="tw:m-0 tw:wrap-anywhere tw:text-[12.5px] tw:text-(--muted)">Folder {batch.current} of {batch.total} · {batch.folder}</p>}
+        {stages ? <StageBars stages={stages} /> : <progress className="tw:h-1.5 tw:w-full tw:accent-(--green)" max={batch?.total || 1} value={batch ? batch.current - 1 : undefined} />}
         {steps && <StepList steps={steps} active={step} />}
-        {timers && <span className="rlTime">{fmt(now - t0)}</span>}
-        {action && <button type="button" className="rlAct" onClick={action.run}>{action.label}</button>}
+        {timers && <span className="tw:font-mono tw:text-[13px] tw:font-semibold tw:tabular-nums tw:text-(--green)">{fmt(now - t0)}</span>}
+        {action && <button type="button" className="tw:mt-1 tw:cursor-pointer tw:rounded-xl tw:border tw:border-(--line) tw:bg-transparent tw:px-4 tw:py-1.5 tw:text-inherit tw:transition-colors tw:duration-150 tw:hover:bg-(--soft)" onClick={action.run}>{action.label}</button>}
       </div>
     </div>
   );

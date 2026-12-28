@@ -783,7 +783,7 @@ export default function Page() {
           )}
           <div ref={queue} className="singleContent">
           {!all.length ? (
-            <section className="welcome">
+            <section className="welcome tw:mx-auto tw:grid tw:max-w-xl tw:justify-items-center tw:gap-2 tw:px-6 tw:py-8 tw:text-center">
               <Gem className="welcomeGem" aria-hidden="true" />
               <h2>Create your first piece</h2>
               <p>
@@ -885,7 +885,7 @@ export default function Page() {
                 </div>
               </aside>
               {!row && (
-                <section className="empty">
+                <section className="empty tw:grid tw:content-center tw:justify-items-center tw:gap-2 tw:p-8 tw:text-center">
                   <Search />
                   <h2>No matching listings</h2>
                   <button onClick={() => choose("All")}>Clear filters</button>
