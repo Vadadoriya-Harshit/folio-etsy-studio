@@ -106,3 +106,79 @@ label.bsearch, label.insSearch, .search {
 @media (prefers-reduced-motion: reduce) {
   .bulkDialog[open], .sideItem:hover { animation: none; transform: none !important; }
 }
+
+/* ───────────── Single listing: less empty space ───────────── */
+.singleIntro .heading { @apply tw:my-2! tw:gap-2!; }
+.singleContent .layout { @apply tw:gap-4!; }
+.singleContent aside { @apply tw:px-3! tw:py-3!; }
+.singleContent aside > .row { @apply tw:m-0! tw:px-1! tw:pb-2!; }
+.singleContent .queue { @apply tw:gap-1.5!; }
+.singleContent .item { @apply tw:gap-2.5! tw:p-2!; }
+.singleContent .panel { @apply tw:overflow-hidden! tw:shadow-xs!; }
+.singleContent .panel > .row.bar { @apply tw:m-0! tw:items-center! tw:gap-2! tw:border-b! tw:border-(--line)! tw:px-4! tw:py-2.5!; }
+.singleContent .panel .row.bar .actions { @apply tw:m-0! tw:gap-1!; }
+.singleContent .detail { @apply tw:gap-5! tw:p-4!; }
+.singleContent .detail form { @apply tw:grid! tw:grid-cols-2! tw:gap-x-3! tw:gap-y-0.5!; }
+.singleContent .detail form > :is(label:has(textarea), label:has(input[name="title"]), label:has(input[name="tags"]), fieldset, .actions, button, p, div, small) { @apply tw:col-span-2!; }
+.singleContent :is(.detail, form) label { @apply tw:text-[12.5px]!; }
+.singleContent :is(input:not([hidden], [type="checkbox"], [type="radio"]), textarea, form select) { @apply tw:mb-2.5! tw:mt-1! tw:px-3! tw:py-2!; }
+.singleContent fieldset { @apply tw:pb-0!; }
+.singleContent .welcome { @apply tw:py-8!; }
+.singleWorkspace { @apply tw:pb-2!; }
+@media (max-width: 900px) {
+  .singleContent .detail form { @apply tw:grid-cols-1!; }
+  .singleContent .detail form > * { grid-column: auto !important; }
+}
+
+/* ───────────── Tables (Products table view, Orders) ───────────── */
+.bscroll { @apply tw:rounded-2xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:shadow-xs!; }
+.bscroll th { @apply tw:sticky! tw:top-0! tw:z-10! tw:bg-(--soft)! tw:py-2.5! tw:text-xs! tw:font-bold! tw:text-(--muted)!; }
+.bscroll td { @apply tw:py-2! tw:align-middle!; }
+.bscroll tbody tr { @apply tw:transition-colors! tw:duration-150!; }
+.bscroll tbody tr:hover td { filter: brightness(0.97); }
+.bscroll td input:not([type="checkbox"]) { @apply tw:rounded-lg! tw:border-transparent! tw:bg-transparent! tw:shadow-none! tw:hover:bg-(--paper)!; }
+.bscroll td input:not([type="checkbox"]):focus-visible { @apply tw:border-(--green)! tw:bg-(--paper)!; }
+
+/* ───────────── Dashboard cards ───────────── */
+.insKpi { @apply tw:rounded-2xl! tw:border-(--line)! tw:p-4! tw:shadow-xs! tw:transition-all! tw:duration-200!; }
+button.insKpi:hover:not(:disabled) { @apply tw:-translate-y-0.5! tw:shadow-lg! tw:shadow-violet-500/10!; }
+.insKpiIcon { @apply tw:grid! tw:size-9! tw:place-items-center! tw:rounded-xl!; }
+.insGrid2 > *, .insPane > section, .insOverview > section { @apply tw:rounded-2xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4! tw:shadow-xs!; }
+.insHead { @apply tw:mb-3! tw:flex! tw:items-center! tw:justify-between! tw:gap-2!; }
+.insTabs button { @apply tw:rounded-xl! tw:px-3.5! tw:py-2! tw:font-semibold! tw:transition-colors! tw:duration-150!; }
+.insTabs button[aria-pressed="true"], .insTabs button[aria-selected="true"] { @apply tw:bg-(--green)! tw:text-white!; }
+.insNote { @apply tw:rounded-xl! tw:bg-(--soft)! tw:px-3! tw:py-2! tw:text-[13px]!; }
+.insNote.bad { @apply tw:bg-rose-500/10! tw:text-rose-600!; }
+.insRows > article { @apply tw:items-center! tw:gap-3! tw:rounded-xl! tw:px-3! tw:py-2.5!; }
+.insIcon { @apply tw:grid! tw:size-8! tw:place-items-center! tw:rounded-lg! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-0! tw:transition-all! tw:duration-150! tw:hover:border-(--green)! tw:hover:bg-(--soft)!; }
+
+/* ───────────── Orders ───────────── */
+.ordersPro .obar { @apply tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2! tw:rounded-2xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-3! tw:shadow-xs!; }
+.ordersPro .ochips { @apply tw:flex! tw:flex-wrap! tw:gap-1.5!; }
+.ordersPro .ochips button { @apply tw:rounded-full! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:px-3! tw:py-1! tw:text-xs! tw:font-semibold! tw:transition-colors! tw:duration-150!; }
+.ordersPro .ochips button[aria-pressed="true"] { @apply tw:border-transparent! tw:bg-(--green)! tw:text-white!; }
+.ordersPro .olist article { @apply tw:rounded-2xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-3.5! tw:shadow-xs! tw:transition-all! tw:duration-150!; }
+.ordersPro .olist article:hover { @apply tw:shadow-md! tw:shadow-violet-500/10!; }
+.ordersPro .olist article.on { @apply tw:outline-2! tw:outline-(--green)!; }
+
+/* ───────────── Folder namer ───────────── */
+.namerDrop { @apply tw:rounded-3xl! tw:border-2! tw:border-dashed! tw:border-(--line)! tw:bg-(--soft)! tw:transition-all! tw:duration-200!; }
+.namerDrop:is(:hover, [data-over="true"], .over) { @apply tw:border-(--green)! tw:bg-violet-500/5! tw:shadow-lg! tw:shadow-violet-500/10!; }
+.namerBar { @apply tw:flex! tw:flex-wrap! tw:items-center! tw:gap-2!; }
+.namerList { @apply tw:overflow-hidden! tw:rounded-2xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:shadow-xs!; }
+.namerRow { @apply tw:items-center! tw:gap-3! tw:border-b! tw:border-(--line)! tw:px-3.5! tw:py-2.5! tw:transition-colors! tw:duration-150!; }
+.namerRow:last-child { @apply tw:border-b-0!; }
+.namerRow input[type="text"], .namerRow input:not([type]) { @apply tw:m-0! tw:py-1.5!; }
+
+/* ───────────── Product list (editor view) ───────────── */
+.eitem { @apply tw:rounded-none! tw:py-1.5!; }
+.eitem:hover:not([data-cur="true"]) { @apply tw:brightness-[0.97]!; }
+.eitem img, .eph { @apply tw:rounded-lg!; }
+
+/* ───────────── Notices, banners, toasts ───────────── */
+.error { @apply tw:rounded-xl! tw:border! tw:border-rose-300/60! tw:bg-rose-500/10! tw:px-3.5! tw:py-2.5! tw:text-sm! tw:text-rose-700!; }
+.setupBanner { @apply tw:rounded-2xl! tw:shadow-xs!; }
+.blost { @apply tw:rounded-2xl!; }
+.loadbar { @apply tw:rounded-xl!; }
+.singleContent .detail form .actions { @apply tw:m-0! tw:grid! tw:grid-cols-3! tw:gap-x-3!; }
+@media (max-width: 700px) { .singleContent .detail form .actions { grid-template-columns: 1fr !important; } }
