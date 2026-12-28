@@ -102,7 +102,7 @@ export default function Orders({ api, visible }) {
             <button key={k} aria-pressed={f.status === k} onClick={() => put({ status: k })}>{t} · {counts[k]}</button>
           ))}
         </div>
-        <label className="osearch">
+        <label className="tw:flex tw:flex-[1_1_320px] tw:items-center tw:gap-1.5 tw:rounded-xl tw:border tw:border-(--line) tw:px-2.5 tw:[&_input]:m-0! tw:[&_input]:min-w-0 tw:[&_input]:flex-1 tw:[&_input]:border-0! tw:[&_input]:bg-transparent! tw:[&_input]:py-2.5! tw:[&_input]:shadow-none! tw:[&_input]:outline-0">
           <Search size={15} />
           <input
             placeholder="Search order, buyer, item, SKU, city, country, note…  or sku:R12 country:canada"
@@ -128,20 +128,20 @@ export default function Orders({ api, visible }) {
         </select>
       </div>
 
-      <div className="owa">
-        <div className="owaHead">
+      <div className="tw:flex tw:flex-col tw:gap-2.5 tw:rounded-2xl tw:border tw:border-(--line) tw:bg-(--paper) tw:p-3.5">
+        <div className="tw:[&_h3]:m-0 tw:[&_h3]:flex tw:[&_h3]:items-center tw:[&_h3]:gap-1.5 tw:[&_p]:mt-1 tw:[&_p]:text-[13px] tw:[&_p]:text-(--muted)">
           <h3><MessageCircle size={17} /> Share on WhatsApp</h3>
           <p>
             {pick.length ? pick.length + " selected" : "All " + rows.length + " shown"} · {chosen.length} orders · {parts.length} message{parts.length === 1 ? "" : "s"}
             {number ? " · to +" + number : " · you choose the chat (add WHATSAPP_TO to open your own number)"}
           </p>
         </div>
-        <div className="oopts">
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2.5">
           {[["buyer", "Buyer"], ["address", "Address"], ["total", "Total"], ["note", "Buyer note"]].map(([k, t]) => (
             <label key={k}><input type="checkbox" checked={!!opt[k]} onChange={(e) => setOpt({ ...opt, [k]: e.target.checked })} /> {t}</label>
           ))}
         </div>
-        <div className="oacts tw:flex! tw:flex-wrap! tw:gap-2!">
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2.5 tw:[&_a]:inline-flex tw:[&_a]:items-center tw:[&_a]:gap-1.5 tw:[&_a]:rounded-xl tw:[&_a]:px-3 tw:[&_a]:py-2 tw:[&_a]:no-underline tw:[&_button]:inline-flex tw:[&_button]:items-center tw:[&_button]:gap-1.5">
           {parts.map((p, i) => (
             <a key={i} className="primary" href={waLink(number, p)} target="_blank" rel="noreferrer">
               <MessageCircle size={15} /> {parts.length > 1 ? `Send part ${i + 1} of ${parts.length}` : "Send on WhatsApp"}
@@ -152,11 +152,11 @@ export default function Orders({ api, visible }) {
           <button onClick={csv} disabled={!chosen.length}><Download size={15} /> CSV</button>
         </div>
         <p className="insNote">Buyer name and address are Etsy member data. Add the address only for the person who ships the order, and do not post it in groups.</p>
-        <textarea className="oprev" readOnly rows={6} aria-label="Message preview" value={full} />
+        <textarea className="tw:w-full tw:resize-y tw:rounded-xl! tw:border tw:border-(--line) tw:bg-transparent! tw:p-2.5 tw:font-mono tw:text-[13px]/[1.45] tw:text-inherit" readOnly rows={6} aria-label="Message preview" value={full} />
       </div>
 
       <div className="olist tw:grid! tw:gap-3!">
-        <label className="oall">
+        <label className="tw:py-1 tw:font-semibold">
           <input
             type="checkbox"
             checked={rows.length > 0 && pick.length === rows.length}
@@ -168,7 +168,7 @@ export default function Orders({ api, visible }) {
           const st = stateOf(o);
           return (
             <article key={o.id} className={pick.includes(o.id) ? "on" : ""}>
-              <label className="otop">
+              <label className="tw:flex tw:cursor-pointer tw:flex-wrap tw:items-center tw:gap-2">
                 <input type="checkbox" checked={pick.includes(o.id)} onChange={(e) => setPick(e.target.checked ? [...pick, o.id] : pick.filter((x) => x !== o.id))} />
                 <b>#{o.id}</b> · {o.buyer} · {o.total}
                 <span className={"insState " + (st === "canceled" ? "expired" : st === "shipped" ? "active" : "draft")}>{st === "open" ? "to ship" : st}</span>
@@ -177,7 +177,7 @@ export default function Orders({ api, visible }) {
               {o.items.map((t, i) => (
                 <p key={i}>{t.quantity} × {t.title}{t.options && " · " + t.options}{t.sku && " · " + t.sku}{t.shipBy && " · ship by " + t.shipBy}</p>
               ))}
-              {o.note && <p className="onote">Note: {o.note}</p>}
+              {o.note && <p className="tw:italic">Note: {o.note}</p>}
               <div className="actions">
                 <a href={waLink(number, orderBlock(o, { ...opt }))} target="_blank" rel="noreferrer">Share this order</a>
                 {st === "open" && (
