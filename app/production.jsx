@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, MessageCircle, Printer } from "lucide-react";
-import { STAGES, stageLabel, nextStage, jobText, jobHtml, dueOf, daysLeft, tone } from "../lib/production.js";
+import { ArrowRight, Printer } from "lucide-react";
+import { STAGES, jobText, jobHtml, dueOf, daysLeft, tone, chips } from "../lib/production.js";
 import { waLink } from "../lib/order-share.js";
 
 // Workshop board: one column per stage. Only the order number, stage and a workshop note are saved.
@@ -63,35 +63,49 @@ export default function Production({ api, orders, number }) {
       </div>
       <p className="insNote">Job cards show the product, size, metal and due date. They never include the buyer's name or address.</p>
       <div className="prodBoard">
-        {STAGES.map(([k, label]) => {
-          const list = open.filter((o) => stageOf(o) === k).sort((a, b) => (dueOf(a) || "9").localeCompare(dueOf(b) || "9"));
+        {STAGES.map(([k, label], at) => {
+          const list = open.filter((o) => stageOf(o) === k).sort((x, y) => (dueOf(x) || "9").localeCompare(dueOf(y) || "9"));
+          const next = STAGES[at + 1], back = STAGES[at - 1];
           return (
-            <div key={k} className="prodCol" aria-label={label}>
-              <h4>{label} <span>{list.length}</span></h4>
+            <div key={k} className="prodCol" aria-label={label} data-stage={k}>
+              <h4><i className="prodDot" /> {label} <span>{list.length}</span></h4>
+              {!list.length && <p className="prodEmpty">Nothing here</p>}
               {list.map((o) => {
                 const due = dueOf(o), left = daysLeft(due);
+                const pill = !due ? "No date" : left < 0 ? "Late " + -left + (left === -1 ? " day" : " days") : left === 0 ? "Due today" : left === 1 ? "Due tomorrow" : "Due in " + left + " days";
                 return (
                   <article key={o.id} className={"prodCard " + tone(o)}>
-                    <b>#{o.id}</b>
-                    {due && <small className="prodDue">{left < 0 ? "Late · " : left === 0 ? "Due today · " : ""}{due}</small>}
+                    <header>
+                      <b>#{o.id}</b>
+                      <span className={"prodPill " + tone(o)} title={due}>{pill}</span>
+                    </header>
                     {o.items.map((t, i) => (
-                      <p key={i}>{t.quantity} × {t.title}{t.options && <><br /><span className="prodOpt">{t.options}</span></>}</p>
+                      <div key={i} className="prodItem">
+                        <strong>{t.quantity > 1 ? t.quantity + " × " : ""}{t.title}</strong>
+                        {!!chips(t.options).length && (
+                          <div className="prodChips">{chips(t.options).map(([n, v]) => <span key={n}><small>{n}</small>{v}</span>)}</div>
+                        )}
+                      </div>
                     ))}
-                    {o.note && <p className="prodNote">Buyer note: {o.note}</p>}
+                    {o.note && <p className="prodNote"><small>Buyer note</small>{o.note}</p>}
                     <input
                       aria-label={"Workshop note for order " + o.id}
-                      placeholder="Workshop note"
+                      placeholder="Add workshop note"
                       maxLength={300}
                       value={draft[o.id] ?? stages[o.id]?.note ?? ""}
                       onChange={(e) => setDraft({ ...draft, [o.id]: e.target.value })}
                       onBlur={() => saveNote(o)}
                     />
-                    <div className="prodAct">
-                      <button aria-label={"Move order " + o.id + " back to " + stageLabel(nextStage(k, -1))} disabled={k === STAGES[0][0]} onClick={() => move(o, nextStage(k, -1))}><ArrowLeft size={14} /></button>
-                      <button aria-label={"Move order " + o.id + " on to " + stageLabel(nextStage(k, 1))} disabled={k === STAGES.at(-1)[0]} onClick={() => move(o, nextStage(k, 1))}><ArrowRight size={14} /></button>
-                      <button aria-label={"Print job card " + o.id} onClick={() => print([o])}><Printer size={14} /></button>
-                      <a aria-label={"Send job card " + o.id + " on WhatsApp"} href={waLink(number, text(o))} target="_blank" rel="noreferrer"><MessageCircle size={14} /></a>
-                    </div>
+                    {next ? (
+                      <button className="primary prodNext" onClick={() => move(o, next[0])}>Move to {next[1]} <ArrowRight size={15} /></button>
+                    ) : (
+                      <p className="prodReady">Ready to ship. Add tracking in the Orders tab.</p>
+                    )}
+                    <footer>
+                      {back && <button onClick={() => move(o, back[0])}>← Back</button>}
+                      <button onClick={() => print([o])}>Print</button>
+                      <a href={waLink(number, text(o))} target="_blank" rel="noreferrer" title="Sends product, size and due date only. No buyer name or address.">WhatsApp</a>
+                    </footer>
                   </article>
                 );
               })}
