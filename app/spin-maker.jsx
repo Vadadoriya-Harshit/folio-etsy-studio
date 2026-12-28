@@ -6,7 +6,8 @@ import s from "./spin.module.css";
 
 import { formats } from "../lib/spin-framing";
 import { createPainter } from "../lib/catalog-render";
-import {outline,profiles,suggest} from "../lib/jewellery-profile";
+import {profiles,suggest} from "../lib/jewellery-profile";
+import {readPhoto,turnPhoto,tilt} from "../lib/photo-read";
 import {inspectRing,ringFit} from "../lib/ring-fit";
 import {detectHoop} from "../lib/hoop";
 import {signature,plan as planFor} from "../lib/spin-plan";
@@ -56,6 +57,7 @@ export default function SpinMaker({ visible }) {
   const [result, save] = useState(null);
   const input = useRef(null), job = useRef(null), serial = useRef(0);
   const [choice, choose] = useState("jewellery");
+  const [straighten, setStraighten] = useState(true);
   const [settings, configure] = useState(defaults);
   const [cursor, setCursor] = useState(0);
   const [ready, setReady] = useState(false);
@@ -217,39 +219,30 @@ export default function SpinMaker({ visible }) {
         status("Reading photo " + (accepted.length + rejected.length + 1) + " of " + sorted.length);
         try {
           if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 20 * 1024 ** 2) throw Error();
-          const bitmap=await createImageBitmap(file);
-          const bitmapAspect=bitmap.width/bitmap.height;
-          let measurement,shape,quality,hoop=false,sig;
+          let bitmap=await createImageBitmap(file), used=file, turned=0;
           try {
-            const probe=document.createElement("canvas");
-            probe.width=320;
-            probe.height=Math.min(640,Math.max(1,Math.round(320*bitmap.height/bitmap.width)));
-            const ctx=probe.getContext("2d");
-            ctx.drawImage(bitmap,0,0,320,probe.height);
-            const data=ctx.getImageData(0,0,320,probe.height).data;
-            measurement=inspectRing(data,320,probe.height);
-            try{
-              const scale=320/Math.max(bitmap.width,bitmap.height);
-              probe.width=Math.max(1,Math.round(bitmap.width*scale));
-              probe.height=Math.max(1,Math.round(bitmap.height*scale));
-              ctx.drawImage(bitmap,0,0,probe.width,probe.height);
-              const pixels=ctx.getImageData(0,0,probe.width,probe.height).data;
-              try{
-                const found=outline(pixels,probe.width,probe.height,settings.tolerance);
-                let on=0;
-                for(let y=found.top;y<=found.bottom;y++)for(let x=found.left;x<=found.right;x++)on+=found.mask[y*probe.width+x];
-                shape={category:measurement ? "ring" : found.category,width:found.width,height:found.height,coverage:found.coverage,fill:on/Math.max(1,found.width*found.height)};
-                quality=assess(pixels,probe.width,probe.height,found,{width:bitmap.width,height:bitmap.height});
-                hoop=!!detectHoop(found,probe.width,probe.height);
-                sig=signature({...found,stride:probe.width});
-              }catch(e){
-                quality=assess(pixels,probe.width,probe.height,null,{width:bitmap.width,height:bitmap.height});
-                throw e;
+            let read=readPhoto(bitmap,settings.tolerance);
+            if(straighten && read.shape && !read.measurement && !read.hoop && read.found){
+              const t=tilt({...read.found},read.w,read.h);
+              if(t){
+                const rotated=await turnPhoto(bitmap,t,read.scale);
+                const blob=await new Promise(r=>rotated.toBlob(r,"image/png"));
+                if(blob){
+                  const next=await createImageBitmap(blob);
+                  const again=readPhoto(next,settings.tolerance);
+                  // keep the straightened photo only when its cut-out is at least as good
+                  if(again.shape && (again.quality?.score||0)>=(read.quality?.score||0)-2){
+                    bitmap.close(); bitmap=next; read=again; turned=t.degrees;
+                    used=new File([blob],file.name.replace(/\.\w+$/,"")+".png",{type:"image/png"});
+                  }else next.close();
+                }
               }
-            }catch{ /* On-hand or lifestyle photos can still be used in other modes. */ }
+            }
+            var {measurement,shape,quality,hoop,sig}=read;
+            var bitmapAspect=bitmap.width/bitmap.height;
             fit(canvas.getContext("2d"),bitmap);
           } finally { bitmap.close(); }
-          accepted.push({aspect:bitmapAspect,hoop,sig,measurement,outline:shape,quality,file,id:++serial.current,src:canvas.toDataURL("image/png")});
+          accepted.push({aspect:bitmapAspect,hoop,sig,measurement,outline:shape,quality,file:used,turned,id:++serial.current,src:canvas.toDataURL("image/png")});
         } catch {
           rejected.push(file.name);
         }
@@ -349,9 +342,14 @@ export default function SpinMaker({ visible }) {
                 {mode==="showcase" ? <span>Showcase keeps your real photo. Nothing is invented or estimated.</span> : <span>Front: {a.front}. Sides: {a.sides}. Back: {a.back}.</span>}
                 {q.tips.slice(0,3).map((t,i)=><span key={i}>• {t}</span>)}
                 {(()=>{const d=planFor(frames,{fullTurn:mode==="hull"});return d && [...d.notes,...d.missing.slice(0,2)].map((t,i)=><span key={"p"+i}>{i<d.notes.length?"✓ ":"+ "}{t}</span>);})()}
+                {frames.some(f=>f.turned) && <span>✓ Straightened {frames.filter(f=>f.turned).map(f=>Math.abs(f.turned).toFixed(1)+"°").join(", ")}. The photo was only turned, nothing was added.</span>}
                 {mode!=="showcase" && <small>{a.note}</small>}
               </div>;
             })()}
+        {!count && <label style={{display:"flex",gap:8,alignItems:"center",fontSize:13,margin:"4px 0"}}>
+          <input type="checkbox" checked={straighten} onChange={e=>setStraighten(e.target.checked)} style={{width:"auto"}}/>
+          Straighten tilted photos before building (only turns the photo)
+        </label>}
         {!count && <>
           <p>For rings, earrings, bracelets, necklaces and pendants, start with a clear front view. Add a matching reverse view for back detail. Name files front, back and side for automatic selection.</p>
           <p>Already have a 3D model? Use a self-contained GLB up to 40 MB. For photo reconstruction, capture 8–72 evenly spaced views around a full circle. Use a fixed level camera, white background and centred product. Number files in rotation order.</p>
