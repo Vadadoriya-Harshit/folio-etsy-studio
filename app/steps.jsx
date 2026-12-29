@@ -56,7 +56,7 @@ export function StageBars({ stages }) {
             <div className="tw:mb-1 tw:flex tw:justify-between tw:text-xs tw:font-medium">
               <span>{label}</span>
               <span className="tw:tabular-nums tw:opacity-70">
-                {n} of {of}
+                {`${n} of ${of}`}
               </span>
             </div>
             <div className="tw:h-2 tw:overflow-hidden tw:rounded-full tw:bg-violet-500/15" role="progressbar" aria-valuemin={0} aria-valuemax={of} aria-valuenow={n} aria-label={label}>

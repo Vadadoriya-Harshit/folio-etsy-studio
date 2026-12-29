@@ -224,7 +224,7 @@ export default function Namer({ api, visible }) {
         </select>
         <button onClick={() => pickAll(true)} disabled={!shown.length}>Select all{shown.length !== rows.length ? " shown" : ""}</button>
         <button onClick={() => pickAll(false)} disabled={!shown.length}>Deselect all{shown.length !== rows.length ? " shown" : ""}</button>
-        <small>{shown.length} of {rows.length} shown</small>
+        <small>{`${shown.length} of ${rows.length} shown`}</small>
       </div>
       <p className="insNote">
         The photos tell Gemini the kind of piece, the shape and the style only. The stone is the one you choose above, and the weight

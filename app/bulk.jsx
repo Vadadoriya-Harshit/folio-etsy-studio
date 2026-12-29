@@ -200,7 +200,7 @@ function LocalPreview({ products, master, currency, close }) {
           Previous
         </button>
         <strong>
-          {index + 1} of {products.length}
+          {`${index + 1} of ${products.length}`}
         </strong>
         <button
           disabled={index === products.length - 1}

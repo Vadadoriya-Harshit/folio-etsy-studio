@@ -249,7 +249,7 @@ function Overview({ api, visible, go, setTab }) {
                     <div className="insRowMain">
                       <b title={r.title}>{r.title}</b>
                       <small>
-                        {r.photos} photos · {r.tags}/13 tags · {r.age} days old
+                        {`${r.photos} photos · ${r.tags}/13 tags · ${r.age} days old`}
                       </small>
                       {(r.issues[0] || r.signals[0]) && <em>{(r.signals[0] || r.issues[0]).text}</em>}
                     </div>

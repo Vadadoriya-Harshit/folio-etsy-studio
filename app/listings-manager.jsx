@@ -182,12 +182,12 @@ export default function Listings({ api, visible, currency }) {
       {data?.partial && <p className="insNote">Some listing groups could not be read. Refresh to try again.</p>}
       {data && (
         <section className={"insCard printArea" + fl.cls}>
-          <div className="insHead tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2!"><div><h3>Listings</h3><p>{rows.length} of {data.listings.length} shown</p></div>{fl.btn}</div>
+          <div className="insHead tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2!"><div><h3>Listings</h3><p>{`${rows.length} of ${data.listings.length} shown`}</p></div>{fl.btn}</div>
           <div className="insRows">
             {rows.slice(0, 200).map((l) => (
               <article key={l.id} className="insRow insListRow">
                 {l.thumb ? <img src={l.thumb} alt="" loading="lazy" /> : <span className="insNoImg" />}
-                <div className="insRowMain"><b title={l.title}>{l.title}</b><small>{l.tags.length}/13 tags · {l.photos} photos · created {day(l.created)}</small>{l.g.issues[0] && <em>{l.g.issues[0].text}</em>}</div>
+                <div className="insRowMain"><b title={l.title}>{l.title}</b><small>{`${l.tags.length}/13 tags · ${l.photos} photos · created ${day(l.created)}`}</small>{l.g.issues[0] && <em>{l.g.issues[0].text}</em>}</div>
                 <span className={"insState " + l.state}>{l.state.replace("_", " ")}</span>
                 <div className="insNums"><b>{l.views}</b><small>views</small></div>
                 <div className="insNums"><b>{l.favs}</b><small>favourites</small></div>

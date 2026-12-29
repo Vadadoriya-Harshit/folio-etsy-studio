@@ -6,9 +6,10 @@ import b from "../lib/i18n/dict-b.js";
 import c from "../lib/i18n/dict-c.js";
 import d from "../lib/i18n/dict-d.js";
 import e from "../lib/i18n/dict-e.js";
+import f from "../lib/i18n/dict-f.js";
 import { AI_FLAG, STOCK_FLAG, SITE_FLAG, COPY_FLAG } from "../lib/photocheck.js";
 
-const rows = [...a, ...b, ...c, ...d, ...e];
+const rows = [...a, ...b, ...c, ...d, ...e, ...f];
 
 test("every dictionary row has all three languages", () => {
   for (const r of rows) {
@@ -58,4 +59,15 @@ test("every photo-check flag and its message wrapper read in both languages", ()
 
 test("three languages are offered", () => {
   assert.deepEqual(LANGS.map((l) => l.id), ["en", "gu", "hi"]);
+});
+
+test("listing health hints from the checklist read in both languages", async () => {
+  const { grade } = await import("../lib/grade.js");
+  const now = 2_000_000_000;
+  const l = { images: [1, 2, 3, 4], tags: ["a", "b"], title: "short", description: "tiny", created_timestamp: now - 30 * 86400, last_modified_timestamp: now - 300 * 86400, views: 3 };
+  const g = grade(l, now);
+  const texts = [...g.issues.map((i) => i.text), ...g.signals.map((s) => s.text), "Only 1 photo. Add at least 5, ideally 8 or more", "50 views but no favourites. Check the first photo and the price"];
+  for (const t of texts) for (const lang of ["gu", "hi"]) assert.ok(translate(t, lang), `${lang}: ${t}`);
+  assert.ok(translate("13/13 tags · 4 photos · created 2026-12-26", "gu").includes("2026-12-26"));
+  assert.equal(translate("44 of 44 shown", "hi"), "44 में से 44 दिखाए");
 });
