@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, Globe } from "lucide-react";
 import { LANGS, translate } from "../lib/i18n";
 
 const KEY = "folio-lang";
@@ -109,16 +110,39 @@ export default function LangRoot() {
   return null;
 }
 
-// Three buttons that switch the whole app.
-export function LangSwitch({ compact }) {
+// Dropdown in the app bar that switches the whole app.
+export function LangSwitch() {
   const lang = useLang();
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e) => !box.current?.contains(e.target) && setOpen(false);
+    const key = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", key);
+    return () => (document.removeEventListener("mousedown", away), document.removeEventListener("keydown", key));
+  }, [open]);
+  const current = LANGS.find((l) => l.id === lang) || LANGS[0];
   return (
-    <div className="langSwitch" role="group" aria-label="Language" data-notranslate>
-      {LANGS.map((l) => (
-        <button key={l.id} type="button" className={lang === l.id ? "on" : ""} aria-pressed={lang === l.id} onClick={() => setLang(l.id)} title={l.name}>
-          {compact ? l.short : l.name}
-        </button>
-      ))}
+    <div className="langMenu" ref={box} data-notranslate>
+      <button type="button" className="langBtn" aria-haspopup="listbox" aria-expanded={open} aria-label="Language" onClick={() => setOpen(!open)}>
+        <Globe size={16} />
+        <span>{current.name}</span>
+        <ChevronDown size={14} />
+      </button>
+      {open && (
+        <ul className="langList" role="listbox" aria-label="Language">
+          {LANGS.map((l) => (
+            <li key={l.id} role="option" aria-selected={lang === l.id}>
+              <button type="button" className={lang === l.id ? "on" : ""} onClick={() => (setLang(l.id), setOpen(false))}>
+                <span>{l.name}</span>
+                {lang === l.id && <Check size={15} />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -635,7 +635,7 @@ export default function Page() {
               {checking ? "Verifying…" : account ? "Shop connected" : data.connected ? "Verify shop" : "Connect Etsy"}
             </span>
           </button>
-          <LangSwitch compact />
+          <LangSwitch />
           <ThemeMenu />
           <span
             className={data.live ? "mode live" : "mode"}

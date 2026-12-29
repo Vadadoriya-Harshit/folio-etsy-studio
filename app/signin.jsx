@@ -200,7 +200,7 @@ export default function SignIn({
         </div>
       </div>
       <div className="signin sellerLogin">
-        <LangSwitch />
+        <div style={{display:"flex",justifyContent:"flex-end"}}><LangSwitch /></div>
         {!locked ? (
           <>
             {!missing && !issue ? (
