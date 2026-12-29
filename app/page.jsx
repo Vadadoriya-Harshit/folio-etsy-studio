@@ -78,7 +78,7 @@ function enterPreview(initial) {
   preview = createPreviewSession(initial);
   return preview.list();
 }
-async function api(action, body, job) {
+async function api(action, body, job, signal) {
   if (preview) return preview.call(action, body);
   let r = await fetch(
     "/api/" + action,
@@ -92,6 +92,7 @@ async function api(action, body, job) {
             ...(job ? { "x-job": job } : {}),
           },
           body: body instanceof FormData ? body : JSON.stringify(body),
+          ...(signal ? { signal } : {}),
         }
       : { cache: "no-store" },
   );

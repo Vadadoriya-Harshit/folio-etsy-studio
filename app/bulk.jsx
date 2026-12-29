@@ -650,9 +650,17 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     dirty = useRef(new Map()),
     saving = useRef(null),
     paused = useRef(false),
+    stopper = useRef(null),
     last = useRef(null),
     saved = useRef(new Map());
   const call = (body) => api("bulk", body);
+  // Pause stops at once: running uploads are cancelled (the server keeps what it already saved, and
+  // resuming skips those folders), nothing waits for a retry or for a slow folder to finish.
+  const pause = () => {
+    paused.current = true;
+    progress((u) => (u ? { ...u, pausing: true } : u));
+    stopper.current?.abort();
+  };
   const [pledge, setPledge] = useState([false, false, false, false]);
   const [risky, setRisky] = useState(false);
   const [layout, setLayout] = useState("editor");
@@ -925,6 +933,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     const t0 = Date.now();
     progress({ done: 0, total: 0, t0 });
     paused.current = false;
+    const stop = (stopper.current = new AbortController());
     fail("");
     tell("");
     let failures = [],
@@ -935,6 +944,10 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     try {
       setLost([]);
       const products = again || (await collect(await input));
+      if (paused.current) {
+        tell("Paused · reselect the same folders to resume.");
+        return;
+      }
       if (previewOnly) {
         localPreview(products);
         return;
@@ -1011,19 +1024,24 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           const { p, body } = job;
           active++;
           const began = Date.now();
-          let clean = true;
+          let clean = true,
+            aborted = false;
           if (!body) (failures.push(p.path + " · could not read the photos"), lostNow.push({ p, why: "could not read the photos" }));
           else
             // 502/503/504 mean the server is restarting or busy: wait longer each time (about a minute in all)
             for (let n = 0; n < 6; n++) {
               try {
-                const res = await api("bulk-upload", body);
+                const res = await api("bulk-upload", body, undefined, stop.signal);
                 if (res.importMs) (serverMs += res.importMs, served++);
                 if (res.resumed) skipped++;
                 if (res.state === "failed") invalid++;
                 break;
               } catch (e) {
                 clean = false;
+                if (paused.current) {
+                  aborted = true;
+                  break;
+                }
                 if (n === 5 || (e.status && ![502, 503, 504].includes(e.status))) {
                   failures.push(p.path + " · " + e.message);
                   lostNow.push({ p, why: e.message });
@@ -1032,6 +1050,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               }
             }
           active--;
+          if (aborted) return;
           const took = Date.now() - began;
           if (!clean) (allowed = 2, calm = 0);
           else if (body) {
@@ -1170,11 +1189,11 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     <div className="bulkApp">
       {upload && (
         <Working
-          message={upload.total ? "Importing " + Math.min(upload.done + 1, upload.total) + " of " + upload.total : "Reading folders…"}
+          message={upload.pausing ? "Pausing…" : upload.total ? "Importing " + Math.min(upload.done + 1, upload.total) + " of " + upload.total : "Reading folders…"}
           batch={upload.total ? { current: Math.min(upload.done + 1, upload.total), total: upload.total, folder: (upload.path || "Preparing your images…") + (upload.avg ? " · server " + upload.avg + " s per folder" : "") } : null}
           since={upload.t0}
           stages={upload.total ? [["Photos prepared", Math.min(upload.prepared || 0, upload.total), upload.total], ["Uploaded and saved", upload.done, upload.total]] : null}
-          action={{ label: "Pause", run: () => (paused.current = true) }}
+          action={{ label: "Pause", run: pause }}
         />
       )}
       {!upload && busy && <Working message="Working…" />}
@@ -1287,7 +1306,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           </div>
           <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
             {upload ? (
-              <button onClick={() => (paused.current = true)}>Pause</button>
+              <button onClick={pause}>Pause</button>
             ) : (
               <>
                 <button
