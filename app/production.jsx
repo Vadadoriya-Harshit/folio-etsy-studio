@@ -55,7 +55,7 @@ export default function Production({ api, orders, number }) {
     <section className="prod tw:px-1!">
       <div className="prodBar">
         <p>
-          {open.length} open order{open.length === 1 ? "" : "s"}
+          {open.length} {open.length === 1 ? "open order" : "open orders"}
           {late ? <b className="prodLate"> · {late} late</b> : null}
         </p>
         <button onClick={() => print(open)}><Printer size={15} /> Print all job cards</button>

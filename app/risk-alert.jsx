@@ -1,5 +1,6 @@
 "use client";
 import { ShieldAlert } from "lucide-react";
+import { LangPanel } from "./lang";
 
 // Loud on purpose: a copied photo can get a shop suspended, so this never hides in a small line.
 export default function RiskAlert({ row }) {
@@ -16,6 +17,7 @@ export default function RiskAlert({ row }) {
     <div className="riskAlert" role="alert">
       <ShieldAlert className="riskIcon" aria-hidden="true" />
       <div className="riskBody">
+        <LangPanel>
         <b>Copy risk: do not list these photos until you have checked them</b>
         {!!brands.length && (
           <p className="riskBrands">Brand, shop or logo seen: {brands.map((b) => <mark key={b}>{b}</mark>)}</p>
@@ -24,6 +26,7 @@ export default function RiskAlert({ row }) {
           {row.photoNotice && <li>Seen on the photo: {row.photoNotice}</li>}
           {flags.map((f) => <li key={f}>{f}</li>)}
         </ul>
+        </LangPanel>
         <p className="riskLinks">
           <a href="https://lens.google.com/" target="_blank" rel="noopener noreferrer">Search on Google</a>
           <a href="https://tineye.com/" target="_blank" rel="noopener noreferrer">Search on TinEye</a>

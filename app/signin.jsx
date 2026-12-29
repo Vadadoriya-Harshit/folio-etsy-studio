@@ -1,3 +1,4 @@
+import { LangSwitch } from "./lang";
 import { useState } from "react";
 import {
   ShieldCheck,
@@ -199,6 +200,7 @@ export default function SignIn({
         </div>
       </div>
       <div className="signin sellerLogin">
+        <LangSwitch />
         {!locked ? (
           <>
             {!missing && !issue ? (

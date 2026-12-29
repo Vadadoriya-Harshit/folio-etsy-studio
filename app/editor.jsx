@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Eye, Images, Sparkles, X, Check, ArrowRight } from "lucide-react";
 import { split, renderDescription } from "../lib/batch.js";
+import { LangPanel } from "./lang";
 import { seo, fillTags, suggestTags, autofix, batchChecks } from "../lib/seo.js";
 import { scan } from "../lib/safety.js";
 import { fees } from "../lib/fees.js";
@@ -280,7 +281,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             {!!need.length && (
               <div className="epanel echeck riskPulse tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!" role="alert">
                 <b>Fix these to approve</b>
-                <ul>{need.map((c) => <li key={c}>{c}</li>)}</ul>
+                <LangPanel><ul>{need.map((c) => <li key={c}>{c}</li>)}</ul></LangPanel>
               </div>
             )}
             {!!checks.length && (

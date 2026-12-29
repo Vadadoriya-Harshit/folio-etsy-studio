@@ -292,3 +292,13 @@ input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 8px; }
 .prodCard footer button,.prodCard footer a{padding:5px 4px!important;margin:0!important;min-width:0!important;width:auto!important;font-size:12px!important;border:0!important;background:transparent!important;box-shadow:none!important;}
 .prodCard footer button:hover,.prodCard footer a:hover{background:var(--soft)!important;}
 .prodCard input,.prodNext{box-sizing:border-box!important;max-width:100%!important;}
+
+/* language switch and per-panel language toggle */
+.langSwitch{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--soft);box-sizing:border-box;width:100%;max-width:170px}
+.langSwitch button{flex:1;min-width:0;padding:6px 4px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:var(--muted)!important;font-size:13px;font-weight:700;line-height:1.2;box-shadow:none!important;box-sizing:border-box;cursor:pointer}
+.langSwitch button.on{background:var(--paper)!important;color:var(--ink)!important;box-shadow:0 1px 3px rgba(0,0,0,.12)!important}
+.langPanelBar{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:9px;background:var(--soft);margin:0 0 6px}
+.langPanelBar button{padding:2px 8px!important;min-height:0!important;height:auto!important;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--muted)!important;font-size:12px;font-weight:700;box-shadow:none!important;cursor:pointer}
+.langPanelBar button.on{background:var(--paper)!important;color:var(--ink)!important}
+html[data-lang="gu"] body{font-family:"Plus Jakarta Sans Variable","Noto Sans Gujarati Variable","Noto Sans Gujarati","Nirmala UI","Shruti",system-ui,sans-serif}
+html[data-lang="hi"] body{font-family:"Plus Jakarta Sans Variable","Noto Sans Devanagari Variable","Noto Sans Devanagari","Nirmala UI","Mangal",system-ui,sans-serif}

@@ -1,4 +1,5 @@
 "use client";
+import { LangPanel } from "./lang";
 import { RowsSkeleton } from "./skeleton";
 import { useFull } from "./full";
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -499,11 +500,15 @@ function Editor({ r, options, close, save, approve }) {
           <p>{d.tags}</p>
           {r.file && <p>File · {r.file}</p>}
           <h3>Completeness · {result.score}%</h3>
-          {[...result.reasons, ...r.warnings].map((s, i) => (
-            <p className="bwarning" key={i}>
-              {s}
-            </p>
-          ))}
+          {[...result.reasons, ...r.warnings].length > 0 && (
+            <LangPanel>
+              {[...result.reasons, ...r.warnings].map((s, i) => (
+                <p className="bwarning" key={i}>
+                  {s}
+                </p>
+              ))}
+            </LangPanel>
+          )}
           {r.suggestions && (
             <div className="bsuggest tw:rounded-xl! tw:bg-(--soft)! tw:p-2.5! tw:text-(--green)!">
               <b>AI suggestions · confirm before use</b>
