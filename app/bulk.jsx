@@ -886,7 +886,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
   }
   async function change(op, list, extra = {}) {
     const results = [];
-    for (let i = 0; i < list.length; i += 40) {
+    const size = op === "delete" ? 500 : 40;
+    let cleanupFailed = 0;
+    for (let i = 0; i < list.length; i += size) {
       const res = await call({
         op,
         confirm: true,
@@ -895,7 +897,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         member: account?.member,
         currency,
         shopName: account?.name,
-        changes: list.slice(i, i + 40).map((r) => ({
+        changes: list.slice(i, i + size).map((r) => ({
           id: r._id,
           rev:
             saved.current.get(r._id)?.before === r.rev
@@ -904,13 +906,15 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           ...(op === "edit" ? { d: r.d, order: r.keys } : {}),
         })),
       });
+      cleanupFailed += res.cleanupFailed || 0;
       results.push(...res.errors);
     }
     show("");
     select([]);
     await refresh();
-    if (results.length)
-      fail(results.length + " skipped · " + results.slice(0, 3).join(" · "));
+    if (results.length || cleanupFailed)
+      fail([results.length && results.length + " skipped · " + results.slice(0, 3).join(" · "),
+        cleanupFailed && cleanupFailed + " cloud photos could not be removed."].filter(Boolean).join(" · "));
     else
       tell(
         list.length +
@@ -1485,12 +1489,13 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           <button
             disabled={disabled || !!upload || !rows.length}
             onClick={() => {
-              if (!window.confirm("Delete all unpublished products in this batch? You can then upload the folder again.")) return;
+              if (!window.confirm("Delete unpublished products in this batch? Active jobs and published listings will stay.")) return;
               run(async () => {
                 const v = await call({ op: "drop", batch, confirm: true });
                 select([]);
                 await refresh();
-                tell(v.removed + " deleted · upload the folder again");
+                tell(v.removed + " deleted" + (v.skipped ? " · " + v.skipped + " changed and kept" : ""));
+                if (v.cleanupFailed) fail(v.cleanupFailed + " cloud photos could not be removed.");
               });
             }}
           >
@@ -1642,6 +1647,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                     select([]);
                     await refresh();
                     tell(res.removed + " record(s) removed from this app");
+                    if (res.cleanupFailed) fail(res.cleanupFailed + " cloud photos could not be removed.");
                   })
                 }
               >
