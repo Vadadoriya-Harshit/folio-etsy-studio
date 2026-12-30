@@ -44,6 +44,7 @@ function fakeDB(count) {
     photos: { async findOne() { return { bytes: { buffer: jpeg } }; } },
     activity: { async updateOne(_, update) { logs.push(update.$push.entries.$each[0]); } },
     limits: {
+      async findOneAndUpdate() { return { start: new Date() }; },
       async findOne({ _id }) { return limits.get(_id); },
       async updateOne({ _id }, { $max }) { limits.set(_id, $max); },
     },
@@ -125,4 +126,83 @@ test("a worker without a Gemini key never touches the queue", () => {
   const stop = startAIQueue(() => { started = true; }, aiJob, "worker", {});
   stop();
   assert.equal(started, false);
+});
+
+test("100 products show 85 processed, 12 waiting and 3 retries without counting fallback as AI", async () => {
+  const { queueStats } = await import("../lib/queue-summary.js");
+  const rows = [
+    ...Array.from({length:83}, () => ({state:"draft",ai:true})),
+    {state:"draft",aiOutcome:"kept"}, {state:"failed"},
+    ...Array.from({length:12}, () => ({state:"waiting"})),
+    ...Array.from({length:3}, () => ({state:"waiting",retryAt:new Date(11000)})),
+  ];
+  assert.deepEqual(queueStats(rows,0),{main:0,worker:0,waiting:12,retry:3,next:11000,kept:1,failed:1,
+    generated:83,pending:15,total:100,processed:85});
+  assert.equal(queueStats(rows,11000).waiting,15);
+});
+
+test("repeated provider 429s retain editable copy and a shared pause spends no retry", async () => {
+  const db = fakeDB(1);
+  const row = db.rows[0];
+  row.d.name = "Quota fallback";
+  row.d.description = "Seller copy";
+  globalThis.fetch = async () => new Response("busy", { status:429, headers:{"retry-after":"1"} });
+  await aiJob(db);
+  assert.equal(row.quotaHits,1);
+  row.retryAt = new Date(0);
+  await aiJob(db);
+  assert.equal(row.quotaHits,1);
+  for (let i=0;i<2;i++) {
+    const pause = await db.collection("limits").findOne({_id:"bulk-ai:cooldown"});
+    pause.expires = new Date(0);
+    row.retryAt = new Date(0);
+    await aiJob(db);
+  }
+  assert.equal(row.state,"draft");
+  assert.equal(row.aiOutcome,"kept");
+  assert.equal(row.d.description,"Seller copy");
+  assert.equal(row.retryAt,null);
+  assert.equal(db.logs.at(-1).code,"aiFailed");
+});
+
+test("keep drafts is explicit, scoped and never interrupts claimed products", async () => {
+  const { bulkAction } = await import("../lib/bulk-server.js");
+  const ids = ["a".repeat(43)];
+  const db = { collection: () => ({async updateMany(filter, update){
+    assert.deepEqual(filter,{owner:"seller",shop:"shop",batch:"b",state:"waiting",_id:{$in:ids}});
+    assert.equal(update.$set.state,"draft");
+    assert.equal(update.$set.approval,null);
+    assert.ok(!("d" in update.$set));
+    return {modifiedCount:1};
+  }})};
+  const action = confirm => bulkAction(db,"seller",{shop:{id:"shop"}},{op:"keep-drafts",ids,batch:"b",confirm});
+  await assert.rejects(action(false),/Confirm/);
+  assert.deepEqual(await action(true),{kept:1});
+});
+
+
+test("a slow scheduled job does not race a second billable model", async () => {
+  const { resetAiSpeed } = await import("../lib/services.js");
+  resetAiSpeed();
+  const db = fakeDB(1);
+  const previous = process.env.GEMINI_MODEL;
+  process.env.GEMINI_MODEL = "slow,fast";
+  process.env.GEMINI_HEDGE_MS = "0";
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    await wait(20);
+    return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({
+      title:"Oval silver tone ring",description:"A smooth oval design with gently curved lines around the centre.",tags:["oval ring","curve","ring"]
+    })}]}}]});
+  };
+  try {
+    await aiJob(db);
+    assert.equal(calls,1);
+    assert.equal(db.rows[0].state,"draft");
+  } finally {
+    process.env.GEMINI_MODEL = previous;
+    delete process.env.GEMINI_HEDGE_MS;
+    resetAiSpeed();
+  }
 });

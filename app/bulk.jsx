@@ -36,7 +36,7 @@ import {
   split,
   settings,
 } from "../lib/batch";
-import { queueSummary } from "../lib/queue-summary.js";
+import QueueProgress from "./queue-progress";
 import { collect, dropped, photoPreparer } from "../lib/folders";
 import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
@@ -689,7 +689,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     }));
   }, [data.shop.shipping, data.shop.processing, data.shop.category]);
   const active = rows.filter(working).length;
-  const aiStatus = queueSummary(rows);
+  const [queueClock, setQueueClock] = useState(null);
+  const hasQueue = rows.some(r => r.state === "waiting" || r.state === "writing" || r.ai || r.aiOutcome);
   const chosen = rows.filter((r) => selected.includes(r._id));
   const currency = data.shop.currency;
   const checked = useMemo(
@@ -764,6 +765,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     const n = ++sequence.current;
     const v = await call({ op: "list", batch: which, initial });
     if (n !== sequence.current) return;
+    setQueueClock(v.queueClock ? { ...v.queueClock, received: Date.now() } : null);
     const current = v.batch || which || batchName();
     setBatch(current);
     missing(v.unlinked || []);
@@ -792,11 +794,16 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
   }, []);
   useEffect(() => {
     if (!active || upload || busy || !batch) return;
-    const timer = setInterval(
-      () => refresh().catch((e) => fail(e.message)),
-      2400,
-    );
-    return () => clearInterval(timer);
+    // Wait for the last response. Overlapping slow reads used to invalidate
+    // one another indefinitely through sequence.current.
+    let stopped = false, timer;
+    async function poll() {
+      try { await refresh(); }
+      catch (e) { if (!stopped) fail(e.message); }
+      finally { if (!stopped) timer = setTimeout(poll, 2400); }
+    }
+    timer = setTimeout(poll, 2400);
+    return () => { stopped = true; clearTimeout(timer); };
   }, [active, batch, busy, !!upload]);
   async function flush() {
     clearTimeout(last.current);
@@ -1206,14 +1213,23 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         />
       )}
       {!upload && busy && <Working message="Working…" />}
-      {!busy && !upload && (loading || active > 0) && (
-        <div className="loadbar" role="status" aria-live="polite">
+      {!busy && !upload && !loading && hasQueue && (
+        <QueueProgress key={batch} rows={rows} clock={queueClock} keep={() => {
+          const ids = rows.filter(r => r.state === "waiting").map(r => r._id);
+          if (!ids.length || !window.confirm("Stop Gemini for " + ids.length + " waiting products and keep their current text? Active jobs will finish. You can rewrite drafts later.")) return;
+          run(async () => {
+            let kept = 0;
+            for (let i = 0; i < ids.length; i += 500)
+              kept += (await call({op: "keep-drafts", confirm: true, batch, ids: ids.slice(i, i + 500)})).kept;
+            await refresh();
+            tell(kept + " drafts kept for manual review");
+          });
+        }} />
+      )}
+      {!busy && !upload && (loading || (active > 0 && !rows.some(r => ["waiting","writing"].includes(r.state)))) && (
+        <div className="loadbar" role="status">
           <i aria-hidden="true" />
-          <span>
-            {loading
-              ? "Loading your products…"
-              : (aiStatus || "Processing Etsy listings…")}
-          </span>
+          <span>{loading ? "Loading your products…" : "Processing Etsy listings…"}</span>
         </div>
       )}
       <datalist id="categories">
