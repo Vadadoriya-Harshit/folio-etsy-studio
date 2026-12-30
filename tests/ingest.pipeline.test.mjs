@@ -49,3 +49,16 @@ test("timing text names the three steps", () => {
   assert.equal(timingText({ prep: 4100, store: 27900, total: 33600 }), "photos 4.1 s · storage 27.9 s · save 1.6 s");
   assert.equal(timingText(undefined), undefined);
 });
+
+import { bulkAction } from "../lib/bulk-server.js";
+test("ai check reports the shared daily Gemini pause", async () => {
+  process.env.GEMINI_API_KEY = "test";
+  const mk = (row) => ({ collection: () => ({ findOne: async () => row }) });
+  const soon = new Date(Date.now() + 3600e3);
+  const day = await bulkAction(mk({ expires: soon, dailyUntil: soon }), "o", { shop: { id: 1 } }, { op: "ai" });
+  assert.equal(day.daily, true);
+  const short = await bulkAction(mk({ expires: soon }), "o", { shop: { id: 1 } }, { op: "ai" });
+  assert.equal(short.daily, false);
+  const none = await bulkAction(mk(null), "o", { shop: { id: 1 } }, { op: "ai" });
+  assert.equal(none.daily, false);
+});

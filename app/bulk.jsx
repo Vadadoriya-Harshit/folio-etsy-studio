@@ -987,6 +987,16 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       );
       const queue = products.filter((p) => !existing.has(p.path));
       skipped = done = products.length - queue.length;
+      if (queue.length) {
+        // better to say so now than to import every folder with weak titles and tags
+        const ai = await call({ op: "ai" }).catch(() => null);
+        if (ai?.daily) {
+          fail(
+            "Gemini's daily limit is used up, so titles and tags cannot be written right now. Nothing was imported. Please try again later, usually after the daily reset.",
+          );
+          return;
+        }
+      }
       const videos = queue.filter(p => p.video);
       const stills = queue.filter(p => !p.video);
       const videoTotal = videos.length;
