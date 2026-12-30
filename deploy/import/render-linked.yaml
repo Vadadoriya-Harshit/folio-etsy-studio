@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: folio-import-worker
+    runtime: node
+    branch: studio-update
+    plan: free
+    region: oregon
+    buildCommand: npm ci --omit=dev
+    startCommand: node --max-old-space-size=256 scripts/import-worker.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      - key: MONGODB_URI
+        fromService:
+          type: web
+          name: folio-etsy-studio
+          envVarKey: MONGODB_URI
+      - key: IMPORT_WORKER_KEY
+        fromService:
+          type: web
+          name: folio-etsy-studio
+          envVarKey: IMPORT_WORKER_KEY
