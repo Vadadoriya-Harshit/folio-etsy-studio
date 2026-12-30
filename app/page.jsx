@@ -1,4 +1,6 @@
 "use client";
+import dynamic from "next/dynamic";
+const ApplicationLogs = dynamic(() => import("./application-logs"));
 import ThemeMenu from "./theme-menu";
 import { LangSwitch } from "./lang";
 import EtsySetup from "./etsy-setup";
@@ -32,6 +34,7 @@ import { useEffect, useState, useRef } from "react";
 import {
   Layers,
   Activity,
+  ScrollText,
   CircleCheck,
   TriangleAlert,
   LayoutDashboard, PanelLeft,
@@ -314,6 +317,7 @@ export default function Page() {
         landed.current = true;
         setView("insights");
       }
+      if (!result.applicationLogs) setView((v) => v === "logs" ? "products" : v);
       set(result);
       if (!result.connected) setAccount(null);
       return result;
@@ -586,7 +590,7 @@ export default function Page() {
         <div className="sideNav tw:grid! tw:gap-[3px]!" role="navigation" aria-label="Main">
           {!data.preview && (
             <>
-              {[["products", "Products", Boxes], ...(data.shop.id ? [["insights", "Dashboard", LayoutDashboard], ["trending", "Trends", Flame], ["orders", "Orders", ClipboardList]] : []), ["spin", "3D 360° video maker", Video], ["namer", "Folder namer", Wand2], ["help", "Help", LifeBuoy]].map(([k, t, Icon]) => (
+              {[["products", "Products", Boxes], ...(data.shop.id ? [["insights", "Dashboard", LayoutDashboard], ["trending", "Trends", Flame], ["orders", "Orders", ClipboardList]] : []), ["spin", "3D 360° video maker", Video], ["namer", "Folder namer", Wand2], ...(data.applicationLogs ? [["logs", "Application logs", ScrollText]] : []), ["help", "Help", LifeBuoy]].map(([k, t, Icon]) => (
                 <button key={k} className="sideItem" aria-label={t} title={t} aria-current={view === k || (k === "products" && single) ? "page" : undefined} onClick={() => setView(k)}>
                   <Icon size={18} />
                   <span>{t}</span>
@@ -625,7 +629,7 @@ export default function Page() {
       </header>
       <div className="appbar" inert={!!busy}>
         <button className="sideToggle" onClick={toggleSide} aria-label={mini?"Show menu":"Hide menu"} title={mini?"Show menu":"Hide menu"}><PanelLeft size={19} /></button>
-        <h2 className="appTitle">{single ? "Single listing" : ({ products: "Products", insights: "Dashboard", trending: "Trends", orders: "Orders", spin: "360° video", namer: "Folder namer", help: "Help" }[view] || "Studio")}</h2>
+        <h2 className="appTitle">{single ? "Single listing" : ({ products: "Products", insights: "Dashboard", trending: "Trends", orders: "Orders", spin: "360° video", namer: "Folder namer", logs: "Application logs", help: "Help" }[view] || "Studio")}</h2>
         <div className="grow" />
         {!data.preview&&<button className="navlink listingSwitch" aria-label={single ? "Back to Products" : "Single listing"} onClick={()=>setView(single?"products":"single")}>
           {single ? <Boxes size={17} /> : <Gem size={17} />}
@@ -664,6 +668,10 @@ export default function Page() {
         {!data.preview && <SpinMaker key={data.seller.id} visible={view==="spin"} />}
         {!data.preview && <div hidden={view!=="namer"}><Namer api={api} visible={view==="namer"} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="orders"}><Orders key={data.shop.id} api={api} visible={view==="orders"} /></div>}
+        {!data.preview && data.applicationLogs && view === "logs" && (
+          <ApplicationLogs key={data.seller.id + ":" + data.shop.id} api={api}
+            onDisabled={() => { setView("products"); set((s) => s && ({ ...s, applicationLogs: false })); }} />
+        )}
         {!data.preview && <div hidden={view!=="help"}><Help /></div>}
         {!data.preview&&<div hidden={view!=="products"}><Bulk key={data.seller.id+":"+data.shop.id} api={api} data={data} account={account} options={profiles} settingsOpen={()=>show("settings")}/></div>}
         <div className="singleIntro" hidden={!single&&!data.preview}>

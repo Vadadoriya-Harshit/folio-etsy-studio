@@ -1,3 +1,4 @@
+import { logsEnabled, readLogs, recordLog, importLog } from "../../../lib/application-logs";
 import {
   input as etsyInput,
   beginSetup,
@@ -270,6 +271,7 @@ export async function GET(r, { params }) {
         (await db.collection("templates").findOne({ owner, shop: ctx.shop.id }))
           ?.list || [],
       seller: { email, id: owner },
+      applicationLogs: logsEnabled(),
       items: await items.list(),
       live,
       shop: ctx.shop,
@@ -385,7 +387,8 @@ export async function POST(r, { params }) {
   )
     return fail("Invalid origin", 403);
   const { action } = await params;
-  let stageName = "session";
+  let stageName = "session", logScope, logDb;
+  const started = Date.now();
   const length = Number(r.headers.get("content-length"));
   if (
     !length ||
@@ -440,6 +443,13 @@ export async function POST(r, { params }) {
     const user = await signin(db, r);
     if (!user || r.headers.get("x-seller") !== user.owner) return denied();
     const { owner } = user;
+    logDb = db;
+    if (action === "application-logs") {
+      if (!logsEnabled()) return fail("Unknown route", 404);
+      if (!(await limit(db, "logs:" + owner, 30, 60))) return fail("Please wait before refreshing.", 429);
+      const ctx = await currentWorkspace();
+      return json(await readLogs(db, { owner, shop: ctx.shop.id }));
+    }
     if (action === "session") return json({ ok: true });
     if (action === "logout") {
       await db.collection("oauth").deleteMany({ owner, session: user.session });
@@ -450,13 +460,16 @@ export async function POST(r, { params }) {
       if (!(await limit(db, "bulk:" + owner, 850, 60)))
         return fail("Slow down and resume in a minute.", 429);
       const ctx = await currentWorkspace();
+      logScope = { owner, shop: ctx.shop.id };
       if (action === "bulk-upload") {
         if (!(await limit(db, "photos:" + owner, 1500, 3600)))
           return fail("Upload quota reached. Resume later.", 429);
         // only a few uploads are held in memory at once (a folder can be 30 MB); the rest wait their turn
         // near the memory limit the server would be restarted by the host: ask the browser to wait instead
-        if (process.memoryUsage().rss / 1048576 > (Number(process.env.MEMORY_GUARD_MB) || 400))
+        if (process.memoryUsage().rss / 1048576 > (Number(process.env.MEMORY_GUARD_MB) || 400)) {
+          void recordLog(db, logScope, "main", "busy", "warning");
           return fail("The server is busy. Retrying in a moment.", 503);
+        }
         const release = await ingestSlot();
         try {
           stageName = "read multipart data";
@@ -464,17 +477,23 @@ export async function POST(r, { params }) {
           stageName = "read batch";
           const scope = { owner, shop: ctx.shop.id };
           const remote = await dispatchImport(db, scope, form, ingestBusy > 1);
-          if (remote) return json(remote);
-          return json(
-            await ingest(db, scope, form, (stage) => {
-              stageName = stage;
-            }),
-          );
+          const result = remote || await ingest(db, scope, form, (stage) => {
+            stageName = stage;
+          });
+          void importLog(db, scope, result, Date.now() - started);
+          return json(result);
         } finally {
           release();
         }
       }
-      return json(await bulkAction(db, owner, ctx, await r.json()));
+      const input = await r.json();
+      const result = await bulkAction(db, owner, ctx, input);
+      if (["edit", "approve", "publish", "rewrite", "delete"].includes(input.op)) {
+        const partial = result.errors?.length;
+        void recordLog(db, logScope, "main", partial ? "partial" : input.op,
+          partial ? "warning" : "info", Date.now() - started);
+      }
+      return json(result);
     }
     if (!(await limit(db, "actions:" + owner, 200, 60)))
       return fail("Too many actions. Try again in a minute.", 429);
@@ -683,10 +702,12 @@ export async function POST(r, { params }) {
         return json({ account, options, shop: ctx.shop });
       }
       const items = records(db, owner, ctx);
+      logScope = { owner, shop: ctx.shop.id };
       if (action === "upload") {
         if (!(await limit(db, "upload:" + owner, 60, 3600)))
           return fail("Hourly upload limit reached.", 429);
         const result = await upload(r, db, owner, ctx, items);
+        void recordLog(db, logScope, "main", result.ok ? "single" : "error", result.ok ? "info" : "error", Date.now() - started);
         if (result.ok) await audit(db, owner, action);
         return result;
       }
@@ -712,6 +733,7 @@ export async function POST(r, { params }) {
       if (action !== "publish" || row.sandbox) {
         if (action === "publish") row.status = "simulated";
         await items.change(row, rev);
+        void recordLog(db, logScope, "main", action === "publish" ? "simulated" : action);
         await audit(db, owner, action === "publish" ? "simulated" : action);
         return json(row);
       }
@@ -780,10 +802,12 @@ export async function POST(r, { params }) {
           "Check Etsy Shop Manager before retrying. This record is locked to prevent duplicates.";
       }
       await items.change(row, row.rev);
+      void recordLog(db, logScope, "main", row.status, row.status === "published" ? "info" : "warning", Date.now() - started);
       await audit(db, owner, row.status);
       return json(row);
     });
   } catch (err) {
+    if (logScope) void recordLog(logDb, logScope, "main", "error", "error", Date.now() - started);
     if (action === "bulk-upload") {
       const [status, message] = uploadError(err);
       const code = String(err?.code || err?.status || "")
