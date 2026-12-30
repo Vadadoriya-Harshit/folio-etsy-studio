@@ -7,6 +7,8 @@ import { seo, fillTags, suggestTags, autofix, batchChecks } from "../lib/seo.js"
 import { scan } from "../lib/safety.js";
 import { fees } from "../lib/fees.js";
 import CategorySelect from "./category-select";
+import PhotoActions from "./photo-actions";
+import css from "./photo-actions.module.css";
 import RiskAlert from "./risk-alert";
 import RowTime, { useTimers, rowTone, isBusy } from "./rowtime";
 import { optionSummary } from "../lib/option-summary.js";
@@ -107,7 +109,7 @@ function Tags({ r, can, inline }) {
 }
 
 const why = (r, working) => (working(r) || (r.state === "failed" && r.message) ? r.message : r.result.reasons[0] || r.message);
-export default function Editor({ rows, selected, select, inline, editable, busy, show, working, summary, options, ask, ai, Fields }) {
+export default function Editor({ rows, selected, select, inline, editable, busy, show, working, summary, options, ask, ai, Fields, changePhoto, confirmPhotos }) {
   const [cur, setCur] = useState(null);
   const timers = useTimers();
   const stack = useRef([]);
@@ -215,7 +217,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 Open on Etsy (ID {r.etsyId})
               </a>
             )}
-            <button onClick={() => show(r._id)}><Eye /> Photos</button>
+            <button onClick={() => show(r._id)}><Eye /> Manage photos</button>
             <button disabled={!ai || !can} onClick={() => ask("rewrite", [r])}><Sparkles /> Rewrite with AI</button>
             <button disabled={!stack.current.length || busy} onClick={undo}>Undo</button>
             <button disabled={!fixable(r) || busy} onClick={() => put(r, autofix(r.d))}><Sparkles /> Auto-fix</button>
@@ -234,20 +236,35 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
           <div className="egrid">
             <div className="emain tw:grid! tw:gap-4!">
             <div className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
-              <h5>Photos</h5>
-              <div className="ephotos tw:flex! tw:flex-wrap! tw:gap-2!">
-                {r.keys.map((k, i) => (
-                  <button key={k} aria-label={"Open photo " + (i + 1)} onClick={() => show(r._id)}>
-                    <img loading="lazy" src={photo(k)} alt="" />
-                    {i === 0 && <small>Cover</small>}
-                  </button>
-                ))}
+              <div className="bline">
+                <h5>Photos</h5>
+                <PhotoActions row={r} addOnly change={changePhoto} disabled={busy}/>
+                {!!r.photoFlags?.length && !r.photoOk && can && !r.etsyId &&
+                  <button onClick={() => confirmPhotos(r)}>Confirm photo rights</button>}
+              </div>
+              {!!r.photoFlags?.some(f => !Object.values(r.flagsByKey || {}).flat().includes(f)) && !r.photoOk &&
+                <small>Some checks apply to the set. Review all originals before confirming.</small>}
+              <div className={css.gallery}>
+                {r.keys.map((k, i) => {
+                  const flags = r.flagsByKey?.[k] || [];
+                  return <div className={css.tile} key={k}>
+                    <button className={css.thumb} data-flag={!!flags.length && !r.photoOk}
+                      aria-label={"Open photo " + (i + 1)} onClick={() => show(r._id, i)}>
+                      <img loading="lazy" src={photo(k)} alt="" />
+                      <small>{i ? "Photo " + (i+1) : "Cover"}</small>
+                    </button>
+                    <PhotoActions row={r} index={i} change={changePhoto} disabled={busy}/>
+                    {!!flags.length && !r.photoOk && <small className={css.flag}>{flags.join(" · ")}</small>}
+                  </div>;
+                })}
               </div>
             </div>
+            {!r.videoName && r.warnings?.filter(w => /video|\.(mp4|mov|m4v)\b/i.test(w)).map(w =>
+              <p key={w} role="alert">Video not attached · {w}</p>)}
             {r.videoName && (
               <div className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
                 <h5>Video</h5>
-                <video className="evideo" controls preload="metadata" src={"/api/video?id=" + encodeURIComponent(r._id)} />
+                <video className="evideo" controls preload="none" src={"/api/video?id=" + encodeURIComponent(r._id)} />
                 <p className="evnote">
                   <b>Attached</b> · {r.videoName}
                   {" · goes to Etsy after the photos"}

@@ -8,7 +8,7 @@ import {
 } from "../../../lib/etsy-app";
 import { uploadError } from "../../../lib/upload-error";
 import { createDispatcher } from "../../../lib/import-dispatch";
-import { bulkAction, ingest } from "../../../lib/bulk-server";
+import { bulkAction, ingest, editPhoto } from "../../../lib/bulk-server";
 import {
   discover,
   choices,
@@ -395,7 +395,7 @@ export async function POST(r, { params }) {
   if (
     !length ||
     length >
-      (["upload", "bulk-upload"].includes(action)
+      (["upload", "bulk-upload", "edit-photo"].includes(action)
         ? 32 * 1024 * 1024
         : action === "bulk"
           ? 4 * 1024 * 1024
@@ -464,11 +464,21 @@ export async function POST(r, { params }) {
       await db.collection("sessions").deleteOne({ _id: user.session, owner });
       return cookie(json({}), "folio", "", 0);
     }
-    if (action === "bulk" || action === "bulk-upload") {
+    if (action === "bulk" || action === "bulk-upload" || action === "edit-photo") {
       if (!(await limit(db, "bulk:" + owner, 850, 60)))
         return fail("Slow down and resume in a minute.", 429);
       const ctx = await currentWorkspace();
       logScope = { owner, shop: ctx.shop.id };
+      if (action === "edit-photo") {
+        if (length > 9 * 1024 * 1024) return fail("Photo too large. Choose an image up to 8 MB.", 413);
+        if (!(await limit(db, "photos:" + owner, 1500, 3600))) return fail("Photo limit reached. Retry later.", 429);
+        const release = await ingestSlot();
+        try {
+          const result = await editPhoto(db, logScope, await r.formData());
+          void recordLog(db, logScope, "main", "edit", "info", Date.now() - started);
+          return json(result);
+        } finally { release(); }
+      }
       if (action === "bulk-upload") {
         if (!(await limit(db, "photos:" + owner, 1500, 3600)))
           return fail("Upload quota reached. Resume later.", 429);
@@ -484,7 +494,8 @@ export async function POST(r, { params }) {
           const form = await r.formData();
           stageName = "read batch";
           const scope = { owner, shop: ctx.shop.id };
-          const remote = await dispatchImport(db, scope, form, ingestBusy > 1);
+          // Avoid sending a large clip over a second network hop.
+          const remote = !form.has("video") && await dispatchImport(db, scope, form, ingestBusy > 1);
           const result = remote || await ingest(db, scope, form, (stage) => {
             stageName = stage;
           });

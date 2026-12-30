@@ -41,6 +41,8 @@ import compact from "./queue-progress.module.css";
 import { collect, dropped, photoPreparer } from "../lib/folders";
 import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
+import { compactVideo } from "../lib/video-import";
+import PhotoActions from "./photo-actions";
 import ListEditor from "./editor";
 import { seo } from "../lib/seo.js";
 import RowTime, { useTimers, setTimers } from "./rowtime";
@@ -418,10 +420,10 @@ function Fields({ d, patch, options, keys = masterKeys, disabled = false }) {
     </div>
   );
 }
-function Editor({ r, options, close, save, approve }) {
+function Editor({ r, options, close, save, approve, initialPhoto, changePhoto, busy, feedback }) {
   const [d, set] = useState(r.d),
     [keys, order] = useState(r.keys),
-    [i, pick] = useState(0);
+    [i, pick] = useState(Math.min(initialPhoto, Math.max(0, r.keys.length - 1)));
   const changed =
     JSON.stringify(d) !== JSON.stringify(r.d) || keys.join() !== r.keys.join();
   const result = review({ ...r, d }, options, r.live);
@@ -481,6 +483,12 @@ function Editor({ r, options, close, save, approve }) {
               )}
             </>
           )}
+          <div className="btools">
+            <PhotoActions row={r} addOnly disabled={changed || busy} change={changePhoto}/>
+            <PhotoActions row={r} index={i} disabled={changed || busy} change={changePhoto}/>
+          </div>
+          {changed && <small>Save your listing edits before changing photos.</small>}
+          {feedback && <p role="alert">{feedback}</p>}
           <h2>{d.title}</h2>
           <strong>
             {r.currency} {d.price || "—"} · {d.quantity} per option
@@ -979,6 +987,11 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       );
       const queue = products.filter((p) => !existing.has(p.path));
       skipped = done = products.length - queue.length;
+      const videos = queue.filter(p => p.video);
+      const stills = queue.filter(p => !p.video);
+      const videoTotal = videos.length;
+      let videoDone = 0, savedBytes = 0;
+      progress(u => ({...u, videoTotal, done, prepared: skipped}));
       // Pipeline: while some folders upload, the next ones are already being shrunk, so the
       // network and the processor are never both waiting. Each saved folder starts its AI job
       // on the server at once, so the writing is spread over the whole import and not at the end.
@@ -988,12 +1001,16 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         body.append("settings", JSON.stringify(analyse(master, p.path, options?.category)));
         body.append("path", p.path);
         body.append("batch", batch);
-        const { flags, imgs } = await preparePhotos(p.error ? [] : p.images);
-        if (flags.length) body.append("flags", JSON.stringify(flags));
+        const { flags, imgs, imageFlags } = await preparePhotos(p.error ? [] : p.images);
+        if (flags.length) { body.append("flags", JSON.stringify(flags)); body.append("imageFlags", JSON.stringify(imageFlags)); }
         const photoBytes = imgs.reduce((n, f) => n + f.size, p.pdf?.size || 0);
         if (!p.error && photoBytes > 31 * 1024 * 1024)
           p.error = "Folder exceeds 31 MB even after shrinking the photos";
         let clip = p.video;
+        if (clip && !p.error && optimizeVideo) {
+          clip = await compactVideo(clip, stop.signal);
+          savedBytes += p.video.size - clip.size;
+        }
         if (clip && photoBytes + clip.size > 31 * 1024 * 1024) {
           p.ignored = [...(p.ignored || []), clip.name + " (too large together with the photos)"];
           clip = null;
@@ -1007,18 +1024,33 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         }
         return { p, body };
       }
-      const ready = [];
+      const ready = [], clips = [];
       let preparing = 0,
         lastRefresh = Date.now(),
         refreshing = false;
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      // Decode only one video at a time, alongside the existing photo pool.
+      // Keep at most two clips ahead of the network.
+      async function clipFeeder() {
+        while (videos.length && !paused.current) {
+          if (clips.length >= 2) { await wait(80); continue; }
+          const p = videos.shift();
+          preparing++;
+          try { clips.push(await prepare(p)); }
+          catch { clips.push({p,body:null}); }
+          finally {
+            preparing--;
+            if (!stop.signal.aborted) progress(u => u && ({...u, prepared:(u.prepared || 0)+1, savedBytes}));
+          }
+        }
+      }
       async function feeder() {
-        while (queue.length && !paused.current) {
+        while (stills.length && !paused.current) {
           if (ready.length + preparing >= 6) {
             await wait(80);
             continue;
           }
-          const p = queue.shift();
+          const p = stills.shift();
           preparing++;
           prepare(p)
             .then((job) => ready.push(job), () => ready.push({ p, body: null }))
@@ -1031,6 +1063,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       // Adaptive upload: start with 2 at a time, go up to 3 while the server answers quickly,
       // and drop back to 2 at the first slow or failed upload.
       let allowed = 2, active = 0, calm = 0, fastest = Infinity, serverMs = 0, served = 0;
+      let videoActive = 0;
       async function worker() {
         for (;;) {
           if (paused.current) return;
@@ -1038,13 +1071,17 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             await wait(50);
             continue;
           }
-          const job = ready.shift();
+          // Reserve a lane for photos during mixed imports. A video should
+          // never reduce adaptive concurrency for the other folders.
+          const job = (!videoActive && clips.shift()) || ready.shift() ||
+            (!stills.length && videoActive < 2 && clips.shift());
           if (!job) {
-            if (!queue.length && !preparing) return;
+            if (!stills.length && !videos.length && !ready.length && !clips.length && !preparing) return;
             await wait(60);
             continue;
           }
           const { p, body } = job;
+          if (p.video) videoActive++;
           active++;
           const began = Date.now();
           let clean = true,
@@ -1075,14 +1112,15 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           active--;
           if (aborted) return;
           const took = Date.now() - began;
-          if (!clean) (allowed = 2, calm = 0);
+          if (p.video) { videoActive--; videoDone++; }
+          else if (!clean) (allowed = 2, calm = 0);
           else if (body) {
             fastest = Math.min(fastest, took);
             if (took > fastest * 2.5) (allowed = 2, calm = 0);
             else if (++calm >= 3 && allowed < 3) (allowed++, (calm = 0));
           }
           const completed = ++done;
-          progress((u) => ({ ...(u || {}), done: completed, total: products.length, path: p.path, t0, avg: served ? Math.round(serverMs / served / 100) / 10 : 0 }));
+          progress((u) => ({ ...(u || {}), done: completed, videoDone, savedBytes, total: products.length, path: p.path, t0, avg: served ? Math.round(serverMs / served / 100) / 10 : 0 }));
           // show the saved products behind the dialog while the rest still upload
           if (done < products.length && Date.now() - lastRefresh >= 4000 && !refreshing) {
             refreshing = true;
@@ -1091,7 +1129,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           }
         }
       }
-      await Promise.all([feeder(), ...Array.from({ length: 3 }, worker)]);
+      await Promise.all([feeder(), clipFeeder(), ...Array.from({ length: 3 }, worker)]);
       setLost(lostNow);
       await refresh();
       tell(
@@ -1176,6 +1214,43 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     window.addEventListener("beforeunload", leaving);
     return () => window.removeEventListener("beforeunload", leaving);
   }, [!!upload]);
+  const [optimizeVideo, setOptimizeVideo] = useState(true);
+  const [initialPhoto, setInitialPhoto] = useState(0);
+  function openPhoto(id, index = 0) {
+    setInitialPhoto(index);
+    show(id);
+  }
+  function changePhoto(r, op, key, file) {
+    run(async () => {
+      const body = new FormData();
+      const lastSave = saved.current.get(r._id);
+      const rev = lastSave?.before === r.rev ? lastSave.after : r.rev;
+      body.set("id", r._id);
+      body.set("rev", String(rev));
+      body.set("op", op);
+      if (key) body.set("key", key);
+      if (file) {
+        const { imgs, flags } = await photoPreparer(new AbortController().signal)([file]);
+        body.set("image", imgs[0]);
+        body.set("flags", JSON.stringify(flags));
+      }
+      const result = await api("edit-photo", body);
+      setInitialPhoto(op === "add" ? r.keys.length : Math.max(0, r.keys.indexOf(key)));
+      await refresh();
+      tell("Photos saved · check description and alt text");
+      if (result.cleanupFailed) fail("Photo changed. The old cloud file still needs cleanup.");
+    });
+  }
+  function confirmPhotos(r) {
+    if (!window.confirm("I have checked every photo and have the right to use it. I will disclose any AI use in the description.")) return;
+    run(async () => {
+      const lastSave = saved.current.get(r._id);
+      const rev = lastSave?.before === r.rev ? lastSave.after : r.rev;
+      await call({op:"confirm-photos", id:r._id, rev});
+      await refresh();
+      tell("Photo rights confirmed");
+    });
+  }
   const current = checked.find((r) => r._id === modal);
   const disabled = busy || loading;
   const statuses = {
@@ -1216,7 +1291,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           message={upload.pausing ? "Pausing…" : upload.total ? "Importing " + Math.min(upload.done + 1, upload.total) + " of " + upload.total : "Reading folders…"}
           batch={upload.total ? { current: Math.min(upload.done + 1, upload.total), total: upload.total, folder: (upload.path || "Preparing your images…") } : null}
           since={upload.t0}
-          stages={upload.total ? [["Photos prepared", Math.min(upload.prepared || 0, upload.total), upload.total], ["Uploaded and saved", upload.done, upload.total]] : null}
+          stages={upload.total ? [["Folders prepared", Math.min(upload.prepared || 0, upload.total), upload.total],
+            ...(upload.videoTotal ? [["Video folders processed" + (upload.savedBytes ? " · " + (upload.savedBytes / 1048576).toFixed(1) + " MB saved" : ""), upload.videoDone || 0, upload.videoTotal]] : []),
+            ["Folders processed", upload.done, upload.total]] : null}
           action={{ label: "Pause", run: pause }}
         />
       )}
@@ -1440,6 +1517,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         {toolsOpen && (
           <Dialog title="Batch tools" close={() => openTools(false)}>
             <div className={compact.tools}>
+              <Switch checked={optimizeVideo} onChange={setOptimizeVideo} title="Compress larger videos in your browser before upload">Optimize videos</Switch>
+              <small>Use smaller MP4 files when supported. Turn off to upload originals.</small>
               <Switch checked={timersOn} onChange={setTimers} title="Show how long each product took">Show timers</Switch>
               <div onClick={e => { if (e.target.closest("button")) openTools(false); }}>
               <button onClick={() => csv.current.click()} disabled={disabled}>
@@ -1659,7 +1738,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             inline={inline}
             editable={editable}
             busy={busy}
-            show={show}
+            show={openPhoto}
+            changePhoto={changePhoto} confirmPhotos={confirmPhotos}
             working={working}
             summary={summary}
             options={options}
@@ -1720,7 +1800,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                     <button
                       className="bthumb"
                       aria-label={"Preview " + r.d.name}
-                      onClick={() => show(r._id)}
+                      onClick={() => openPhoto(r._id)}
                     >
                       {r.keys.length ? (
                         <img
@@ -1739,7 +1819,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                       className={
                         "btag " + (r.result.group === "Ready" ? "ok" : "warn")
                       }
-                      onClick={() => show(r._id)}
+                      onClick={() => openPhoto(r._id)}
                     >
                       {summary(r)}
                     </button>
@@ -1945,7 +2025,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       )}
       {current && (
         <Editor
-          key={current._id + ":" + (working(current) ? "job" : "ready")}
+          key={current._id + ":" + current.keys.join() + (working(current) ? "job" : "ready")}
+          changePhoto={changePhoto} initialPhoto={initialPhoto} busy={busy} feedback={error}
           r={current}
           options={options}
           close={() => show("")}
