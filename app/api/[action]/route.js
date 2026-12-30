@@ -5,6 +5,7 @@ import {
   savedApp,
 } from "../../../lib/etsy-app";
 import { uploadError } from "../../../lib/upload-error";
+import { createDispatcher } from "../../../lib/import-dispatch";
 import { bulkAction, ingest } from "../../../lib/bulk-server";
 import {
   discover,
@@ -40,6 +41,7 @@ import {
   nameFolder,
 } from "../../../lib/services";
 // a small server has little memory: a 30 MB folder upload costs about three times that while it is decoded
+const dispatchImport = createDispatcher(process.env);
 let ingestBusy = 0;
 const ingestWaiting = [];
 const ingestMax = Math.max(1, Math.min(4, Number(process.env.INGEST_PARALLEL) || 3));
@@ -460,8 +462,11 @@ export async function POST(r, { params }) {
           stageName = "read multipart data";
           const form = await r.formData();
           stageName = "read batch";
+          const scope = { owner, shop: ctx.shop.id };
+          const remote = await dispatchImport(db, scope, form, ingestBusy > 1);
+          if (remote) return json(remote);
           return json(
-            await ingest(db, { owner, shop: ctx.shop.id }, form, (stage) => {
+            await ingest(db, scope, form, (stage) => {
               stageName = stage;
             }),
           );

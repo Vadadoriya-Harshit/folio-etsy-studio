@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: folio-import-worker
+    runtime: node
+    branch: studio-update
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node --max-old-space-size=256 scripts/import-worker.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      - key: MONGODB_URI
+        sync: false
+      - key: IMPORT_WORKER_KEY
+        generateValue: true
