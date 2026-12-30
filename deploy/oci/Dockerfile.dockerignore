@@ -1,0 +1,16 @@
+**
+!package*.json
+!next.config.*
+!postcss.config.*
+!tailwind.config.*
+!tsconfig.json
+!jsconfig.json
+!app/
+!app/**
+!lib/
+!lib/**
+!public/
+!public/**
+**/.env*
+**/*.pem
+**/*.key
