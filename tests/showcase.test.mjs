@@ -21,3 +21,14 @@ test("the card faces the camera at yaw 0 and the far side gets smaller when turn
   const turned = project(.5, -.5, rect, .3, 1), near = project(-.5, -.5, rect, .3, 1);
   assert.ok(turned.scale < 1 && near.scale > 1);
 });
+
+import { lightMask } from "../lib/showcase.js";
+test("light mask: plain backdrop gets no light, the bright piece gets it", () => {
+  const w = 40, h = 40, data = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) data.set([20, 20, 20, 255], 4 * i);
+  for (let y = 15; y < 25; y++) for (let x = 15; x < 25; x++) data.set([235, 200, 90, 255], 4 * (y * w + x));
+  const m = lightMask(data, w, h);
+  assert.equal(m.plain, true);
+  assert.ok(m.data[4 * (2 * w + 2) + 3] < 8, "backdrop stays dark");
+  assert.ok(m.data[4 * (20 * w + 20) + 3] > 200, "piece catches light");
+});
