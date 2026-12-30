@@ -488,6 +488,9 @@ export async function POST(r, { params }) {
       }
       const input = await r.json();
       const result = await bulkAction(db, owner, ctx, input);
+      // Wake a sleeping worker for rewrites too. No form or ticket is sent.
+      if (input.op === "rewrite" && result.updated?.length)
+        void dispatchImport(db, logScope, null, false);
       if (["edit", "approve", "publish", "rewrite", "delete"].includes(input.op)) {
         const partial = result.errors?.length;
         void recordLog(db, logScope, "main", partial ? "partial" : input.op,

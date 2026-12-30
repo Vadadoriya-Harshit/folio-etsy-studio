@@ -63,7 +63,7 @@ export default function ApplicationLogs({ api, onDisabled }) {
           <button key={id} aria-pressed={source === id} onClick={() => { select(id); filter("all"); search(""); }}>
             <Icon size={22} />
             <span><strong>{title}</strong><small>{id === "main" ? "Studio, AI & Etsy" :
-              data && !data.configured ? "Not configured" : "Product imports"}</small></span>
+              data && !data.configured ? "Not configured" : "Product imports & AI"}</small></span>
             <b>{data?.[id].length ?? "—"}</b>
           </button>
         ))}
@@ -92,7 +92,7 @@ export default function ApplicationLogs({ api, onDisabled }) {
         ) : <div className={styles.empty}><ScrollText size={28} />
           {loading ? "Loading events…" : rows.length ? "No events match these filters." :
             source === "worker" && !data?.configured ? "Import Worker is not configured. Imports run on the main server." :
-            source === "worker" ? "No worker imports recorded yet." : "No activity recorded yet. Import or edit a listing to see events here."}
+            source === "worker" ? "No worker events recorded yet." : "No activity recorded yet. Import or edit a listing to see events here."}
         </div>}
       </div>
     </section>

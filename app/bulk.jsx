@@ -36,6 +36,7 @@ import {
   split,
   settings,
 } from "../lib/batch";
+import { queueSummary } from "../lib/queue-summary.js";
 import { collect, dropped, photoPreparer } from "../lib/folders";
 import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
@@ -688,6 +689,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     }));
   }, [data.shop.shipping, data.shop.processing, data.shop.category]);
   const active = rows.filter(working).length;
+  const aiStatus = queueSummary(rows);
   const chosen = rows.filter((r) => selected.includes(r._id));
   const currency = data.shop.currency;
   const checked = useMemo(
@@ -1206,7 +1208,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           <span>
             {loading
               ? "Loading your products…"
-              : "Gemini is writing text for " + active + (active === 1 ? " product" : " products") + ". You can keep editing the others."}
+              : (aiStatus || "Processing Etsy listings…")}
           </span>
         </div>
       )}
@@ -1329,7 +1331,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         <div className="bsummary tw:min-w-0! tw:rounded-2xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4.5!">
           <div className="bline tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2.5!">
             <b>
-              {active ? active + " jobs active" : rows.length + " products"}
+              {active ? active + (active === 1 ? " job pending" : " jobs pending") : rows.length + " products"}
             </b>
             <small>
               {data.ai ? "Gemini enabled" : "AI off · manual copy"} · {currency}
