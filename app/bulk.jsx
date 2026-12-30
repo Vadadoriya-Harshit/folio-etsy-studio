@@ -36,7 +36,7 @@ import {
   split,
   settings,
 } from "../lib/batch";
-import { collect, dropped, shrink, flagsOf } from "../lib/folders";
+import { collect, dropped, photoPreparer } from "../lib/folders";
 import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
 import ListEditor from "./editor";
@@ -789,7 +789,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     return () => clearTimeout(last.current);
   }, []);
   useEffect(() => {
-    if ((!active && !upload) || busy || !batch) return;
+    if (!active || upload || busy || !batch) return;
     const timer = setInterval(
       () => refresh().catch((e) => fail(e.message)),
       2400,
@@ -961,13 +961,13 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       // Pipeline: while some folders upload, the next ones are already being shrunk, so the
       // network and the processor are never both waiting. Each saved folder starts its AI job
       // on the server at once, so the writing is spread over the whole import and not at the end.
+      const preparePhotos = photoPreparer(stop.signal);
       async function prepare(p) {
         const body = new FormData();
         body.append("settings", JSON.stringify(analyse(master, p.path, options?.category)));
         body.append("path", p.path);
         body.append("batch", batch);
-        const flags = p.error ? [] : [...new Set((await Promise.all(p.images.map(flagsOf))).flat())];
-        const imgs = p.error ? [] : await Promise.all(p.images.map(shrink));
+        const { flags, imgs } = await preparePhotos(p.error ? [] : p.images);
         if (flags.length) body.append("flags", JSON.stringify(flags));
         const photoBytes = imgs.reduce((n, f) => n + f.size, p.pdf?.size || 0);
         if (!p.error && photoBytes > 31 * 1024 * 1024)
@@ -988,7 +988,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       }
       const ready = [];
       let preparing = 0,
-        refreshed = 0,
+        lastRefresh = Date.now(),
         refreshing = false;
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
       async function feeder() {
@@ -1001,7 +1001,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           preparing++;
           prepare(p)
             .then((job) => ready.push(job), () => ready.push({ p, body: null }))
-            .then(() => progress((u) => (u ? { ...u, prepared: (u.prepared || 0) + 1 } : u)))
+            .then(() => {
+              if (!stop.signal.aborted) progress((u) => (u ? { ...u, prepared: (u.prepared || 0) + 1 } : u));
+            })
             .finally(() => preparing--);
         }
       }
@@ -1058,16 +1060,17 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             if (took > fastest * 2.5) (allowed = 2, calm = 0);
             else if (++calm >= 3 && allowed < 3) (allowed++, (calm = 0));
           }
-          progress((u) => ({ ...(u || {}), done: ++done, total: products.length, path: p.path, t0, avg: served ? Math.round(serverMs / served / 100) / 10 : 0 }));
+          const completed = ++done;
+          progress((u) => ({ ...(u || {}), done: completed, total: products.length, path: p.path, t0, avg: served ? Math.round(serverMs / served / 100) / 10 : 0 }));
           // show the saved products behind the dialog while the rest still upload
-          if (done - refreshed >= 5 && !refreshing) {
+          if (done < products.length && Date.now() - lastRefresh >= 4000 && !refreshing) {
             refreshing = true;
-            refreshed = done;
+            lastRefresh = Date.now();
             refresh().catch(() => {}).finally(() => (refreshing = false));
           }
         }
       }
-      await Promise.all([feeder(), feeder(), ...Array.from({ length: 3 }, worker)]);
+      await Promise.all([feeder(), ...Array.from({ length: 3 }, worker)]);
       setLost(lostNow);
       await refresh();
       tell(
