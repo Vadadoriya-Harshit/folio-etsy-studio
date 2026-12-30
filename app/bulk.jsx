@@ -22,7 +22,7 @@ import {
   Trash2,
   Store,
   RefreshCw,
-  ChevronRight,
+  Ellipsis,
 } from "lucide-react";
 import Papa from "papaparse";
 import {
@@ -37,6 +37,7 @@ import {
   settings,
 } from "../lib/batch";
 import QueueProgress from "./queue-progress";
+import compact from "./queue-progress.module.css";
 import { collect, dropped, photoPreparer } from "../lib/folders";
 import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
@@ -690,7 +691,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
   }, [data.shop.shipping, data.shop.processing, data.shop.category]);
   const active = rows.filter(working).length;
   const [queueClock, setQueueClock] = useState(null);
-  const hasQueue = rows.some(r => r.state === "waiting" || r.state === "writing" || r.ai || r.aiOutcome);
+  const [toolsOpen, openTools] = useState(false);
   const chosen = rows.filter((r) => selected.includes(r._id));
   const currency = data.shop.currency;
   const checked = useMemo(
@@ -729,11 +730,12 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       } catch {}
     })();
   }, [checked, options]);
-  const counts = Object.fromEntries(groupNames.map((n) => [n, 0]));
+  const counts = Object.fromEntries([...groupNames, "Original text"].map((n) => [n, 0]));
   const visible = checked
     .filter((r) => {
       const names = [
         "All",
+        ...(r.state === "draft" && r.aiOutcome === "kept" ? ["Original text"] : []),
         ...(!working(r) &&
         !["approved", "published", "simulated"].includes(r.state)
           ? [r.result.group]
@@ -763,7 +765,13 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     );
   async function refresh(which = batch, initial = false) {
     const n = ++sequence.current;
-    const v = await call({ op: "list", batch: which, initial });
+    let v = await call({ op: "list", batch: which, initial });
+    if (n !== sequence.current) return;
+    if (v.queueClock?.daily && v.batch && v.rows.some(r => r.state === "waiting")) {
+      const result = await call({ op: "daily-drafts", batch: v.batch });
+      if (n !== sequence.current) return;
+      if (result.kept) v = await call({ op: "list", batch: v.batch, initial });
+    }
     if (n !== sequence.current) return;
     setQueueClock(v.queueClock ? { ...v.queueClock, received: Date.now() } : null);
     const current = v.batch || which || batchName();
@@ -1202,36 +1210,17 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     by([k, sort[0] === k ? -sort[1] : 1]);
   }
   return (
-    <div className="bulkApp">
+    <div className={"bulkApp " + compact.workspace}>
       {upload && (
         <Working
           message={upload.pausing ? "Pausing…" : upload.total ? "Importing " + Math.min(upload.done + 1, upload.total) + " of " + upload.total : "Reading folders…"}
-          batch={upload.total ? { current: Math.min(upload.done + 1, upload.total), total: upload.total, folder: (upload.path || "Preparing your images…") + (upload.avg ? " · server " + upload.avg + " s per folder" : "") } : null}
+          batch={upload.total ? { current: Math.min(upload.done + 1, upload.total), total: upload.total, folder: (upload.path || "Preparing your images…") } : null}
           since={upload.t0}
           stages={upload.total ? [["Photos prepared", Math.min(upload.prepared || 0, upload.total), upload.total], ["Uploaded and saved", upload.done, upload.total]] : null}
           action={{ label: "Pause", run: pause }}
         />
       )}
       {!upload && busy && <Working message="Working…" />}
-      {!busy && !upload && !loading && hasQueue && (
-        <QueueProgress key={batch} rows={rows} clock={queueClock} keep={() => {
-          const ids = rows.filter(r => r.state === "waiting").map(r => r._id);
-          if (!ids.length || !window.confirm("Stop Gemini for " + ids.length + " waiting products and keep their current text? Active jobs will finish. You can rewrite drafts later.")) return;
-          run(async () => {
-            let kept = 0;
-            for (let i = 0; i < ids.length; i += 500)
-              kept += (await call({op: "keep-drafts", confirm: true, batch, ids: ids.slice(i, i + 500)})).kept;
-            await refresh();
-            tell(kept + " drafts kept for manual review");
-          });
-        }} />
-      )}
-      {!busy && !upload && (loading || (active > 0 && !rows.some(r => ["waiting","writing"].includes(r.state)))) && (
-        <div className="loadbar" role="status">
-          <i aria-hidden="true" />
-          <span>{loading ? "Loading your products…" : "Processing Etsy listings…"}</span>
-        </div>
-      )}
       <datalist id="categories">
         {options?.category?.map((o) => (
           <option key={o.id} value={o.id}>
@@ -1300,75 +1289,42 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           close={() => localPreview([])}
         />
       )}
-      <div className="btop tw:grid! tw:grid-cols-1! tw:gap-4! tw:mb-4.5! tw:lg:grid-cols-[2.4fr_1fr]!">
-        <div
-          className="bdrop"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            if (!upload && !disabled) receive(dropped(e.dataTransfer));
-          }}
-        >
-          <div className="bupload tw:flex! tw:size-14.5! tw:items-center! tw:justify-center! tw:rounded-2xl! tw:bg-(--soft)! tw:text-(--green)!">
-            <FolderUp />
+      <div className={compact.dock}
+        onDragOver={e => e.preventDefault()}
+        onDrop={e => {
+          e.preventDefault();
+          if (!upload && !disabled) receive(dropped(e.dataTransfer));
+        }}>
+        {rows.length || loading || upload ? (
+          <QueueProgress key={batch} rows={rows} clock={queueClock} upload={upload} loading={loading}
+            disabled={disabled} showOriginal={() => {query(""); group("Original text");}}
+            keep={() => {
+          const ids = rows.filter(r => r.state === "waiting").map(r => r._id);
+          if (!ids.length || !window.confirm("Stop Gemini for " + ids.length + " waiting products and keep their current text? Active jobs will finish. You can rewrite drafts later.")) return;
+          run(async () => {
+            let kept = 0;
+            for (let i = 0; i < ids.length; i += 500)
+              kept += (await call({op: "keep-drafts", confirm: true, batch, ids: ids.slice(i, i + 500)})).kept;
+            await refresh();
+            tell(kept + " drafts kept for manual review");
+          });
+        }} />
+        ) : (
+          <div className={compact.empty}><FolderUp />
+            <div><strong>{previewOnly ? "Preview folders or a ZIP" : "Drop product folders here"}</strong>
+              <small>1 folder per product · 1–10 photos · Add weight to the name, e.g. Ring 6-7gm</small>
+            </div>
           </div>
-          <div>
-            <h3>
-              {upload
-                ? upload.total
-                  ? "Importing " + upload.done + " of " + upload.total
-                  : "Reading folders…"
-                : previewOnly
-                  ? "Preview folders or a ZIP"
-                  : "Drop your product folders here"}
-            </h3>
-            <p>
-              {upload
-                ? upload.path || "Preparing your images…"
-                : "One folder per product · 1 to 10 photos · put the weight in the folder name, like Ring 6-7gm"}
-            </p>
-            {upload && <progress value={upload.done} max={upload.total || 1} />}
-          </div>
-          <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
-            {upload ? (
-              <button onClick={pause}>Pause</button>
-            ) : (
-              <>
-                <button
-                  disabled={disabled}
-                  className="primary"
-                  onClick={() => folder.current.click()}
-                >
-                  Choose folder
-                </button>
-                <button disabled={disabled} onClick={() => zip.current.click()}>
-                  <FileArchive /> ZIP
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="bsummary tw:min-w-0! tw:rounded-2xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4.5!">
-          <div className="bline tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2.5!">
-            <b>
-              {active ? active + (active === 1 ? " job pending" : " jobs pending") : rows.length + " products"}
-            </b>
-            <small>
-              {data.ai ? "Gemini enabled" : "AI off · manual copy"} · {currency}
-            </small>
-          </div>
-          <progress max={rows.length || 1} value={rows.length - active} />
-          <small>
-            {counts.Ready} ready · {counts.Approved} approved ·{" "}
-            {rows.filter((r) => r.state === "published" && !r.asDraft).length} published · {counts["Etsy draft"]} Etsy drafts
-          </small>
-          {!data.connected && (
-            <small>Connect a shop to load Etsy categories and shipping.</small>
-          )}
-          <button onClick={settingsOpen}>
-            <Store />
-            {data.connected ? "Shop settings" : "Connect Etsy"}
-            <ChevronRight />
+        )}
+        <div className={compact.add}>
+          {upload ? <button onClick={pause}>Pause</button> : <>
+            <button disabled={disabled} className="primary" title="Drop folders here or choose a folder" onClick={() => folder.current.click()}>
+              <FolderUp /> Choose folder
+            </button>
+            <button disabled={disabled} onClick={() => zip.current.click()}><FileArchive /> ZIP</button>
+          </>}
+          <button onClick={settingsOpen} title={data.connected ? "Shop settings" : "Connect Etsy"} aria-label={data.connected ? "Shop settings" : "Connect Etsy"}>
+            <Store />{!data.connected && "Connect Etsy"}
           </button>
         </div>
       </div>
@@ -1424,16 +1380,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         </div>
       )}
       <div className={"bsheet" + sheetF.cls}>
-        <div className="bline bpad tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2.5!">
-          <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
-            <h3>Products</h3>
-            <small role="status">
-              {busy ? "Working…" : message || "Auto-save on"}
-            </small>
-            {sheetF.btn}
-          </div>
-          <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
-            <div className="bview" role="group" aria-label="Layout">
+        <div className={compact.toolbar}>
+          <div className="bview" role="group" aria-label="Layout">
               <button aria-pressed={layout === "editor"} onClick={() => setLayout("editor")}>
                 Editor
               </button>
@@ -1441,8 +1389,32 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 Table
               </button>
             </div>
-            <Switch checked={timersOn} onChange={setTimers} title="Show how long each product took">Show timers</Switch>
-            <label className="bsearch">
+          <select
+            aria-label="Batch"
+            disabled={disabled || !!upload}
+            value={batch}
+            onChange={(e) =>
+              run(async () => {
+                select([]);
+                group("All");
+                query("");
+                await refresh(e.target.value);
+              })
+            }
+          >
+            {batches.map((b) => (
+              <option key={b}>{b}</option>
+            ))}
+          </select>
+          <button
+              title="Refresh"
+              aria-label="Refresh batch"
+              onClick={() => run(() => refresh())}
+            >
+              <RefreshCw />
+            </button>
+          <small role="status" title={message || "Auto-save on"}>{busy ? "Working…" : message || "Auto-save on"}</small>
+          <label className="bsearch">
               <Search />
               <input
                 ref={search}
@@ -1462,37 +1434,20 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           >
             <SlidersHorizontal /> Default settings
           </button>
-            <div className="bflat tw:flex! tw:flex-wrap! tw:gap-2!">
-            <button
-              title="Refresh"
-              aria-label="Refresh batch"
-              onClick={() => run(() => refresh())}
-            >
-              <RefreshCw />
-            </button>
-            <button onClick={() => csv.current.click()} disabled={disabled}>
+          <button onClick={() => openTools(true)} title="Batch tools" aria-label="Batch tools" aria-haspopup="dialog"><Ellipsis /></button>
+          {sheetF.btn}
+        </div>
+        {toolsOpen && (
+          <Dialog title="Batch tools" close={() => openTools(false)}>
+            <div className={compact.tools}>
+              <Switch checked={timersOn} onChange={setTimers} title="Show how long each product took">Show timers</Switch>
+              <div onClick={e => { if (e.target.closest("button")) openTools(false); }}>
+              <button onClick={() => csv.current.click()} disabled={disabled}>
               <Upload /> Import CSV
             </button>
             <button disabled={!rows.length || disabled} onClick={exportCSV}>
               <Download /> Export
             </button>
-          <select
-            aria-label="Batch"
-            disabled={disabled || !!upload}
-            value={batch}
-            onChange={(e) =>
-              run(async () => {
-                select([]);
-                group("All");
-                query("");
-                await refresh(e.target.value);
-              })
-            }
-          >
-            {batches.map((b) => (
-              <option key={b}>{b}</option>
-            ))}
-          </select>
           <button
             disabled={disabled || !!upload}
             onClick={() => {
@@ -1518,12 +1473,14 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             <Trash2 /> Delete upload
           </button>
 
+
               </div>
-          </div>
-        </div>
-        <div className="bline bpad tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2.5!">
+            </div>
+          </Dialog>
+        )}
+        <div className={compact.filters}>
           <div className="btools bfilters">
-            {groupNames.map((k) => (
+            {(filter === "Original text" ? [...groupNames, "Original text"] : groupNames).map((k) => (
               <button
                 key={k}
                 aria-pressed={filter === k}

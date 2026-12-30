@@ -86,7 +86,7 @@ test("worker 429 pauses main too and leaves the product retryable", async () => 
   await aiJob(db, "worker");
   assert.equal(db.rows[0].state, "waiting");
   assert.equal(db.rows[0].attempt, 0);
-  assert.equal(db.logs[0].code, "aiRetry");
+  assert.equal(db.logs[0].code, "aiLimited");
   const signal = new AbortController().signal;
   await assert.rejects(aiPermit(db, 0, signal), (e) => e.sharedPause && e.retryAfter > 0);
   await pauseAI(db, { daily: true, retryAfter: 3600 });
@@ -205,4 +205,43 @@ test("a slow scheduled job does not race a second billable model", async () => {
     delete process.env.GEMINI_HEDGE_MS;
     resetAiSpeed();
   }
+});
+
+test("daily fallback releases only this shop's waiting rows, never writing or approved rows", async () => {
+  const { bulkAction } = await import("../lib/bulk-server.js");
+  const db = fakeDB(0);
+  let writes = 0;
+  db.collection("bulk").updateMany = async (query, patch) => {
+    assert.deepEqual(query,{owner:"seller", shop:"rings", batch:"batch-1", state:"waiting"});
+    assert.equal(patch.$set.state,"draft");
+    assert.equal(patch.$set.approval,null);
+    assert.equal(patch.$set.aiOutcome,"kept");
+    assert.equal(patch.$set.d,undefined);
+    assert.equal(patch.$inc.rev,1);
+    writes++;
+    return {modifiedCount:22};
+  };
+  const keep = () => bulkAction(db,"seller",{shop:{id:"rings"}},{op:"daily-drafts",batch:"batch-1"});
+  assert.equal((await keep()).kept,0);
+  await pauseAI(db,{retryAfter:42});
+  assert.equal((await keep()).kept,0);
+  await pauseAI(db,{retryAfter:3600,daily:true});
+  assert.equal((await keep()).kept,22);
+  assert.equal(writes,1);
+  assert.equal(db.logs.at(-1).code,"aiKept");
+});
+
+test("daily 429 retains the current draft instead of queuing an hour-long retry",async () => {
+  const { resetAiSpeed } = await import("../lib/services.js");
+  resetAiSpeed();
+  const db = fakeDB(1);
+  db.rows[0].d.name = "Daily limit";
+  db.rows[0].d.description = "Original description";
+  globalThis.fetch = async () => new Response("requests per day",{status:429});
+  await aiJob(db,"worker");
+  assert.equal(db.rows[0].state,"draft");
+  assert.equal(db.rows[0].retryAt,null);
+  assert.equal(db.rows[0].d.description,"Original description");
+  assert.equal(db.logs.at(-1).code,"aiDaily");
+  resetAiSpeed();
 });
