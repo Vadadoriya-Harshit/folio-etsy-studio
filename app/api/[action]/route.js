@@ -1,3 +1,4 @@
+import { consoleAllowed, readConsole } from "../../../lib/server-console";
 import { logsEnabled, readLogs, recordLog, importLog } from "../../../lib/application-logs";
 import {
   input as etsyInput,
@@ -272,6 +273,7 @@ export async function GET(r, { params }) {
           ?.list || [],
       seller: { email, id: owner },
       applicationLogs: logsEnabled(),
+      serverConsole: consoleAllowed(owner),
       items: await items.list(),
       live,
       shop: ctx.shop,
@@ -444,6 +446,12 @@ export async function POST(r, { params }) {
     if (!user || r.headers.get("x-seller") !== user.owner) return denied();
     const { owner } = user;
     logDb = db;
+    if (action === "server-console") {
+      if (!consoleAllowed(owner)) return fail("Unknown route", 404);
+      if (!(await limit(db, "console:" + owner, 24, 60))) return fail("Wait a minute before refreshing.", 429);
+      const output = await readConsole(owner, await r.json());
+      return output.error ? fail(output.error, output.status) : json(output);
+    }
     if (action === "application-logs") {
       if (!logsEnabled()) return fail("Unknown route", 404);
       if (!(await limit(db, "logs:" + owner, 30, 60))) return fail("Please wait before refreshing.", 429);

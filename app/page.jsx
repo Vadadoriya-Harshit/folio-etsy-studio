@@ -669,7 +669,7 @@ export default function Page() {
         {!data.preview && <div hidden={view!=="namer"}><Namer api={api} visible={view==="namer"} /></div>}
         {!data.preview && data.shop.id && <div hidden={view!=="orders"}><Orders key={data.shop.id} api={api} visible={view==="orders"} /></div>}
         {!data.preview && data.applicationLogs && view === "logs" && (
-          <ApplicationLogs key={data.seller.id + ":" + data.shop.id} api={api}
+          <ApplicationLogs key={data.seller.id + ":" + data.shop.id} api={api} serverConsole={data.serverConsole}
             onDisabled={() => { setView("products"); set((s) => s && ({ ...s, applicationLogs: false })); }} />
         )}
         {!data.preview && <div hidden={view!=="help"}><Help /></div>}
@@ -1441,6 +1441,7 @@ export default function Page() {
               </div>
               <div className="log">
                 {Object.entries({
+                  ...(data.applicationLogs && !data.preview ? { "Folio user ID": data.seller.id } : {}),
                   "Studio account": data.preview
                     ? "Demo preview"
                     : data.seller?.email || "Signed in",

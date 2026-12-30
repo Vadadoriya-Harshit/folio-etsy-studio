@@ -32,3 +32,18 @@
   .bar input { flex: 1; min-width: 120px; }
   .bar small { margin: 0; width: 100%; }
 }
+
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button[aria-pressed=true] { color: var(--green); background: var(--soft); border-color: currentColor; }
+.console { background: #0b1118; color: #e1e8ef; font: 13px/1.7 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.caption { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 11px 16px; color: #99f6d3; background: #15222c; border-bottom: 1px solid #263745; }
+.caption span { margin-left: auto; color: #c0cfdd; font-size: 12px; }
+.output { height: clamp(280px,55vh,750px); overflow: auto; padding: 14px 16px; scrollbar-color: #496071 #101923; white-space: pre-wrap; overflow-wrap: anywhere; }
+.entry { padding: 2px 0; }
+.entry:hover { background: #182433; }
+.entry time { color: #98aec3; }
+.entry b { color: #88caff; font-weight: 500; }
+.entry strong { color: #75e6b5; }
+.entry strong:is([data-level=warn],[data-level=warning]) { color: #ffcf76; }
+.output [role=alert],.entry strong:is([data-level=error],[data-level=fatal],[data-level=critical]) { color: #ff939b; }
+.entry strong:is([data-level=trace],[data-level=debug]) { color: #c2aaff; }
