@@ -43,3 +43,9 @@ test("a bad photo fails the folder and leaves no photo behind", async () => {
   assert.match(r.message, /Invalid photo/);
   assert.equal(db.cols.photos?.rows.length || 0, 0);
 });
+
+import { timingText } from "../lib/application-logs.js";
+test("timing text names the three steps", () => {
+  assert.equal(timingText({ prep: 4100, store: 27900, total: 33600 }), "photos 4.1 s · storage 27.9 s · save 1.6 s");
+  assert.equal(timingText(undefined), undefined);
+});

@@ -99,7 +99,7 @@ function ShopEvents({ api, onDisabled }) {
                 <tr key={row.at + "-" + i}>
                   <td>{new Date(row.at).toLocaleString()}</td>
                   <td><span className={styles[row.level]}>{levels[row.level]}</span></td>
-                  <td>{row.message}</td><td>{duration(row.ms)}</td>
+                  <td>{row.message}{row.detail && <small data-notranslate> · {row.detail}</small>}</td><td>{duration(row.ms)}</td>
                 </tr>
               ))}</tbody>
             </table>
