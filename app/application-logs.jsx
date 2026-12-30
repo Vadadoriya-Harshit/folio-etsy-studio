@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Server, Cpu, RefreshCw, ScrollText } from "lucide-react";
+import ServerConsole from "./server-console";
 import styles from "./application-logs.module.css";
 
 const sources = [["main", "Main Server", Server], ["worker", "Import Worker", Cpu]];
@@ -9,7 +10,21 @@ function duration(ms) {
   if (ms == null) return "—";
   return ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(2) + " s";
 }
-export default function ApplicationLogs({ api, onDisabled }) {
+export default function ApplicationLogs({ api, onDisabled, serverConsole }) {
+  const [consoleView, showConsole] = useState(false);
+  return (
+    <section className={styles.logs} aria-label="Application logs">
+      {serverConsole && <div className={styles.tabs} role="group" aria-label="Log view">
+        <button aria-pressed={!consoleView} onClick={() => showConsole(false)}>Events</button>
+        <button aria-pressed={consoleView} onClick={() => showConsole(true)}>Server Console</button>
+      </div>}
+      {serverConsole && consoleView ? <ServerConsole api={api} onDisabled={onDisabled} /> :
+        <ShopEvents api={api} onDisabled={onDisabled} />}
+    </section>
+  );
+}
+
+function ShopEvents({ api, onDisabled }) {
   const [source, select] = useState("main");
   const [data, setData] = useState(null);
   const [level, filter] = useState("all");
@@ -50,7 +65,7 @@ export default function ApplicationLogs({ api, onDisabled }) {
   const visible = rows.filter((row) => (level === "all" || row.level === level) &&
     row.message.toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <section className={styles.logs} aria-label="Application logs">
+    <>
       <div className={styles.head}>
         <div><h2>Application logs</h2><p>Latest 100 events per server for this shop · Last 7 days · Local time</p></div>
         <div className={styles.actions}>
@@ -63,7 +78,7 @@ export default function ApplicationLogs({ api, onDisabled }) {
           <button key={id} aria-pressed={source === id} onClick={() => { select(id); filter("all"); search(""); }}>
             <Icon size={22} />
             <span><strong>{title}</strong><small>{id === "main" ? "Studio, AI & Etsy" :
-              data && !data.configured ? "Not configured" : "Product imports"}</small></span>
+              data && !data.configured ? "Not configured" : "Product imports & AI"}</small></span>
             <b>{data?.[id].length ?? "—"}</b>
           </button>
         ))}
@@ -92,9 +107,9 @@ export default function ApplicationLogs({ api, onDisabled }) {
         ) : <div className={styles.empty}><ScrollText size={28} />
           {loading ? "Loading events…" : rows.length ? "No events match these filters." :
             source === "worker" && !data?.configured ? "Import Worker is not configured. Imports run on the main server." :
-            source === "worker" ? "No worker imports recorded yet." : "No activity recorded yet. Import or edit a listing to see events here."}
+            source === "worker" ? "No worker events recorded yet." : "No activity recorded yet. Import or edit a listing to see events here."}
         </div>}
       </div>
-    </section>
+    </>
   );
 }

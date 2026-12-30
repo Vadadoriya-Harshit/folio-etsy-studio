@@ -36,6 +36,7 @@ import {
   split,
   settings,
 } from "../lib/batch";
+import { queueSummary } from "../lib/queue-summary.js";
 import { collect, dropped, photoPreparer } from "../lib/folders";
 import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
@@ -688,6 +689,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     }));
   }, [data.shop.shipping, data.shop.processing, data.shop.category]);
   const active = rows.filter(working).length;
+  const aiStatus = queueSummary(rows);
   const chosen = rows.filter((r) => selected.includes(r._id));
   const currency = data.shop.currency;
   const checked = useMemo(
@@ -884,7 +886,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
   }
   async function change(op, list, extra = {}) {
     const results = [];
-    for (let i = 0; i < list.length; i += 40) {
+    const size = op === "delete" ? 500 : 40;
+    let cleanupFailed = 0;
+    for (let i = 0; i < list.length; i += size) {
       const res = await call({
         op,
         confirm: true,
@@ -893,7 +897,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         member: account?.member,
         currency,
         shopName: account?.name,
-        changes: list.slice(i, i + 40).map((r) => ({
+        changes: list.slice(i, i + size).map((r) => ({
           id: r._id,
           rev:
             saved.current.get(r._id)?.before === r.rev
@@ -902,13 +906,15 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           ...(op === "edit" ? { d: r.d, order: r.keys } : {}),
         })),
       });
+      cleanupFailed += res.cleanupFailed || 0;
       results.push(...res.errors);
     }
     show("");
     select([]);
     await refresh();
-    if (results.length)
-      fail(results.length + " skipped · " + results.slice(0, 3).join(" · "));
+    if (results.length || cleanupFailed)
+      fail([results.length && results.length + " skipped · " + results.slice(0, 3).join(" · "),
+        cleanupFailed && cleanupFailed + " cloud photos could not be removed."].filter(Boolean).join(" · "));
     else
       tell(
         list.length +
@@ -1206,7 +1212,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           <span>
             {loading
               ? "Loading your products…"
-              : "Gemini is writing text for " + active + (active === 1 ? " product" : " products") + ". You can keep editing the others."}
+              : (aiStatus || "Processing Etsy listings…")}
           </span>
         </div>
       )}
@@ -1329,7 +1335,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         <div className="bsummary tw:min-w-0! tw:rounded-2xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4.5!">
           <div className="bline tw:flex! tw:flex-wrap! tw:items-center! tw:justify-between! tw:gap-2.5!">
             <b>
-              {active ? active + " jobs active" : rows.length + " products"}
+              {active ? active + (active === 1 ? " job pending" : " jobs pending") : rows.length + " products"}
             </b>
             <small>
               {data.ai ? "Gemini enabled" : "AI off · manual copy"} · {currency}
@@ -1483,12 +1489,13 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           <button
             disabled={disabled || !!upload || !rows.length}
             onClick={() => {
-              if (!window.confirm("Delete all unpublished products in this batch? You can then upload the folder again.")) return;
+              if (!window.confirm("Delete unpublished products in this batch? Active jobs and published listings will stay.")) return;
               run(async () => {
                 const v = await call({ op: "drop", batch, confirm: true });
                 select([]);
                 await refresh();
-                tell(v.removed + " deleted · upload the folder again");
+                tell(v.removed + " deleted" + (v.skipped ? " · " + v.skipped + " changed and kept" : ""));
+                if (v.cleanupFailed) fail(v.cleanupFailed + " cloud photos could not be removed.");
               });
             }}
           >
@@ -1640,6 +1647,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                     select([]);
                     await refresh();
                     tell(res.removed + " record(s) removed from this app");
+                    if (res.cleanupFailed) fail(res.cleanupFailed + " cloud photos could not be removed.");
                   })
                 }
               >
