@@ -43,6 +43,7 @@ import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
 import { compactVideo } from "../lib/video-import";
 import PhotoActions from "./photo-actions";
+import Menu from "./menu";
 import ListEditor from "./editor";
 import { seo } from "../lib/seo.js";
 import RowTime, { useTimers, setTimers } from "./rowtime";
@@ -1476,7 +1477,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 Table
               </button>
             </div>
-          <select
+          {batches.length > 1 && <select
             aria-label="Batch"
             disabled={disabled || !!upload}
             value={batch}
@@ -1492,7 +1493,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             {batches.map((b) => (
               <option key={b}>{b}</option>
             ))}
-          </select>
+          </select>}
           <button
               title="Refresh"
               aria-label="Refresh batch"
@@ -1569,7 +1570,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         )}
         <div className={compact.filters}>
           <div className="btools bfilters">
-            {(filter === "Original text" ? [...groupNames, "Original text"] : groupNames).map((k) => (
+            {(filter === "Original text" ? [...groupNames, "Original text"] : groupNames).filter((k) => k === "All" || counts[k] > 0 || k === filter).map((k) => (
               <button
                 key={k}
                 aria-pressed={filter === k}
@@ -1579,8 +1580,8 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
               </button>
             ))}
           </div>
-          <button
-            disabled={!visible.some((r) => r.result.group === "Ready" && r.state === "draft")}
+          {visible.some((r) => r.result.group === "Ready" && r.state === "draft") && <button
+            className="bselready"
             onClick={() =>
               select(
                 visible
@@ -1590,9 +1591,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             }
           >
             Select ready drafts
-          </button>
+          </button>}
           <small>
-            {selected.length} selected · {visible.length} shown
+            {(selected.length ? selected.length + " selected · " : "") + visible.length + " shown"}
             {(q || filter !== "All") && (
               <button type="button" className="clink" onClick={() => { query(""); group("All"); }}>Clear filters</button>
             )}
@@ -1600,11 +1601,12 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         </div>
         {!!selected.length && (
           <div className="btools bselection">
-            <button onClick={() => select([])}>
+            <button className="bclear" onClick={() => select([])} aria-label="Clear selection" title="Clear selection">
               <X />
-              Clear
             </button>
-            <div className="bflat tw:flex! tw:flex-wrap! tw:gap-2!">
+            <b className="bcount">{selected.length + " selected"}</b>
+            <span className="bgrow" />
+            <Menu label="More" icon={<Ellipsis />} className="fmore" align="left">
             <button
               disabled={!rowsEditable}
               onClick={() => {
@@ -1618,6 +1620,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             <button disabled={chosen.length < 2} onClick={() => ask("copy")}>
               <Copy /> Copy settings
             </button>
+            <hr />
             <button
               disabled={disabled}
               onClick={() => {
@@ -1650,8 +1653,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             <button disabled={!data.ai} onClick={() => ask("rewrite")}>
               <Sparkles /> Rewrite
             </button>
-            <button onClick={() => ask("delete")} aria-label="Remove selected">
-              <Trash2 />
+            <hr />
+            <button onClick={() => ask("delete")}>
+              <Trash2 /> Delete selected
             </button>
             {checked.some((r) => ["failed", "simulated", "check"].includes(r.state) && selected.includes(r._id)) && (
               <button
@@ -1716,21 +1720,23 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
                 Remove record
               </button>
             )}
-              </div>
+            </Menu>
             {checked.some((r) => selected.includes(r._id) && !(r.state === "published" && !r.asDraft)) && (
               <>
             <button className="primary" onClick={() => ask("approve")}>
               <Check /> Approve
             </button>
             {data.live ? (
-              <>
-                <button className="primary" onClick={() => ask("draft")}>
+              <Menu label="Send to Etsy" icon={<ArrowRight />} className="bsend" align="right">
+                <button onClick={() => ask("draft")}>
                   Save as Etsy draft
                 </button>
+                <small className="fmenuNote">Safest first step: check it in Etsy Shop Manager, then publish there.</small>
+                <hr />
                 <button onClick={() => ask("publish")}>
-                  Send live <ArrowRight />
+                  Send live
                 </button>
-              </>
+              </Menu>
             ) : (
               <button className="primary" onClick={() => ask("publish")}>
                 Test run (not sent) <ArrowRight />

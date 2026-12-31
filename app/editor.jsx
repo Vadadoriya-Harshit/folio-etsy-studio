@@ -4,6 +4,7 @@ import { Eye, Images, Sparkles, X, Check, ArrowRight } from "lucide-react";
 import { split, renderDescription } from "../lib/batch.js";
 import { LangPanel } from "./lang";
 import { seo, fillTags, suggestTags, autofix, batchChecks } from "../lib/seo.js";
+import Menu from "./menu";
 import { scan } from "../lib/safety.js";
 import { fees } from "../lib/fees.js";
 import CategorySelect from "./category-select";
@@ -151,14 +152,25 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
     window.addEventListener("keydown", go);
     return () => window.removeEventListener("keydown", go);
   }, [at, rows]);
+  // a product that is opened gets a safe tidy once: over-long title cut at a word, risky or too long tags
+  // removed, tags filled up to 13. Undo in More puts the old text back.
+  const tidied = useRef(new Set());
+  const [tidyNote, setTidyNote] = useState("");
+  const opened = rows[at];
+  useEffect(() => {
+    if (!opened || busy || tidied.current.has(opened._id) || opened.state !== "draft" || !opened.keys.length) return;
+    tidied.current.add(opened._id);
+    const patch = autofix(opened.d);
+    if (Object.keys(patch).length) { put(opened, patch); setTidyNote(opened._id); }
+    else setTidyNote("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened?._id, busy]);
   if (!rows.length) return null;
   const wantCat = r.suggestions?.category && !r.d.category
     ? options?.category?.find((x) => x.label.toLowerCase().includes(r.suggestions.category.toLowerCase().split("/").pop().trim()))
     : null;
   const need = r.state === "draft" ? r.result.reasons : [];
   const checks = batchChecks(r, rows);
-  const fixable = (x) => editable(x) && !!x.keys.length && Object.keys(autofix(x.d)).length > 0;
-  const weak = rows.filter((x) => fixable(x) && seo({ ...x.d, description: renderDescription(x.d) }, x.keys.length).score < 80);
   const text = renderDescription(r.d);
   const s = seo({ ...r.d, description: text }, r.keys.length);
   const can = editable(r) && !busy && !!r.keys.length;
@@ -172,11 +184,6 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
   return (
     <div className="editor" ref={top}>
       <div className="elist" role="group" aria-label="Products">
-        <div className="efixall">
-          <button disabled={busy || !weak.length} onClick={() => weak.forEach((x) => put(x, autofix(x.d)))}>
-            <Sparkles /> Fix tags and titles ({weak.length})
-          </button>
-        </div>
         {rows.map((x) => {
           const sc = seo({ ...x.d, description: renderDescription(x.d) }, x.keys.length);
           return (
@@ -218,14 +225,16 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
               </a>
             )}
             <button onClick={() => show(r._id)}><Eye /> Manage photos</button>
-            <button disabled={!ai || !can} onClick={() => ask("rewrite", [r])}><Sparkles /> Rewrite with AI</button>
-            <button disabled={!stack.current.length || busy} onClick={undo}>Undo</button>
-            <button disabled={!fixable(r) || busy} onClick={() => put(r, autofix(r.d))}><Sparkles /> Auto-fix</button>
+            <Menu label="More" align="right">
+              <button disabled={!ai || !can} onClick={() => ask("rewrite", [r])}><Sparkles /> Rewrite with AI</button>
+              <button disabled={!stack.current.length || busy} onClick={undo}>Undo last change</button>
+            </Menu>
             <button className="primary" disabled={!can || r.state !== "draft" || r.result.group !== "Ready"} onClick={() => { ask("approve", [r]); if (rows[at + 1]) setCur(rows[at + 1]._id); }}>
               <Check /> Approve and next
             </button>
           </div>
         </div>
+        {tidyNote === r._id && <small className="etidy">Title and tags were tidied automatically. You can undo this in More.</small>}
         <div className="etabs" role="tablist">
           {[["listing", "Listing"], ["details", "Details"], ["setup", "Price and setup"]].map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}{id === "listing" && need.length ? <i className="etabdot" /> : null}</button>

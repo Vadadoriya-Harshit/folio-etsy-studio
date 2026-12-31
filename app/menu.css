@@ -1,0 +1,23 @@
+.fmenu{position:relative;display:inline-block}
+.fmenuBtn{display:inline-flex;align-items:center;gap:6px}
+.fmenuBtn .fmenuArrow{width:14px;height:14px;opacity:.7;transition:transform .15s}
+.fmenu[data-open="true"] .fmenuArrow{transform:rotate(180deg)}
+.fmenuList{position:absolute;z-index:40;top:calc(100% + 6px);min-width:230px;max-width:min(320px,86vw);display:grid;gap:2px;padding:6px;background:var(--paper,#fff);border:1px solid var(--line,#ddd);border-radius:12px;box-shadow:0 14px 34px rgba(30,20,70,.16)}
+.fmenuList[data-align="left"]{left:0}
+.fmenuList[data-align="right"]{right:0}
+.fmenuList>button,.fmenuList>a{display:flex!important;align-items:center;gap:8px;width:100%;justify-content:flex-start!important;text-align:left;padding:9px 11px!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:var(--ink,#222)!important;font:inherit!important;font-size:14px!important;text-decoration:none;cursor:pointer;white-space:normal}
+.fmenuList>button:hover:not(:disabled),.fmenuList>a:hover{background:var(--soft,#f3f0fb)!important}
+.fmenuList>button:disabled{opacity:.45;cursor:not-allowed}
+.fmenuList>hr{border:0;border-top:1px solid var(--line,#e6e2f3);margin:4px 2px}
+.fmenuList>button svg,.fmenuList>a svg{width:16px;height:16px;flex:none}
+.fmenuList>.fmenuNote{padding:4px 11px 2px;font-size:12px;color:var(--muted,#6b6880)}
+
+/* selection bar: one calm row */
+.bselection{display:flex!important;flex-wrap:wrap;align-items:center;gap:8px!important}
+.bselection .bgrow{flex:1 1 auto}
+.bselection .bcount{font-size:14px}
+.bselection .bclear{padding:6px!important;min-width:0!important}
+.bselection .bclear svg{width:16px;height:16px}
+.bselready{white-space:nowrap}
+.etidy{display:block;margin:2px 0 8px;padding:6px 10px;border-radius:8px;background:var(--soft,#f3f0fb);color:var(--muted,#6b6880);font-size:13px}
+.eacts{align-items:center}
