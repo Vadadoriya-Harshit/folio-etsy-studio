@@ -53,7 +53,7 @@ const dispatchVideo = createDispatcher({
 });
 let ingestBusy = 0;
 const ingestWaiting = [];
-const ingestMax = Math.max(1, Math.min(4, Number(process.env.INGEST_PARALLEL) || 3));
+const ingestMax = Math.max(1, Math.min(6, Number(process.env.INGEST_PARALLEL) || 4));
 async function ingestSlot() {
   if (ingestBusy >= ingestMax) await new Promise((ok) => ingestWaiting.push(ok));
   else ingestBusy++;
@@ -495,7 +495,9 @@ export async function POST(r, { params }) {
           void recordLog(db, logScope, "main", "busy", "warning");
           return fail("The server is busy. Retrying in a moment.", 503);
         }
-        const release = await ingestSlot();
+        let release = await ingestSlot(), held = true;
+        // while a worker has the folder this server keeps no import slot, so the workers add to the speed
+        const free = () => { if (held) { held = false; release(); } };
         try {
           stageName = "read multipart data";
           const form = await r.formData();
@@ -504,15 +506,17 @@ export async function POST(r, { params }) {
           // Photo-only folders go to the import worker. Folders with a clip go to the video worker when there is one
           // (otherwise they are handled here), so a large clip never queues behind the photo work.
           const remote = form.has("video")
-            ? await dispatchVideo(db, scope, form, true)
-            : await dispatchImport(db, scope, form, ingestBusy > 1);
+            ? await dispatchVideo(db, scope, form, true, free)
+            : await dispatchImport(db, scope, form, ingestBusy > 1, free);
+          // the worker did not take it: wait for a slot here and import it locally
+          if (!remote && !held) { release = await ingestSlot(); held = true; }
           const result = remote || await ingest(db, scope, form, (stage) => {
             stageName = stage;
           });
           void importLog(db, scope, result, Date.now() - started);
           return json(result);
         } finally {
-          release();
+          if (held) release();
         }
       }
       const input = await r.json();

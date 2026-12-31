@@ -48,6 +48,7 @@ import ListEditor from "./editor";
 import { seo } from "../lib/seo.js";
 import RowTime, { useTimers, setTimers } from "./rowtime";
 import Switch from "./switch";
+import { createLanes } from "../lib/lanes.js";
 import Working from "./loader";
 import { analyse, ringSizes, metalColors, pickCategory } from "../lib/analyse.js";
 import "./bulk.css";
@@ -1057,7 +1058,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       }
       async function feeder() {
         while (stills.length && !paused.current) {
-          if (ready.length + preparing >= 6) {
+          if (ready.length + preparing >= 10) {
             await wait(80);
             continue;
           }
@@ -1071,14 +1072,16 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             .finally(() => preparing--);
         }
       }
-      // Adaptive upload: start with 2 at a time, go up to 3 while the server answers quickly,
-      // and drop back to 2 at the first slow or failed upload.
-      let allowed = 2, active = 0, calm = 0, fastest = Infinity, serverMs = 0, served = 0;
+      // Adaptive upload: start with 3 folders at a time and add lanes (up to 6) while the total speed
+      // keeps improving. A failed or refused upload takes one away (see lib/lanes.js).
+      const lanes = createLanes();
+      const sizeOf = (form) => { let n = 0; for (const [, v] of form.entries()) n += v?.size || 0; return n; };
+      let active = 0, serverMs = 0, served = 0;
       let videoActive = 0;
       async function worker() {
         for (;;) {
           if (paused.current) return;
-          if (active >= allowed) {
+          if (active >= lanes.allowed) {
             await wait(50);
             continue;
           }
@@ -1122,14 +1125,9 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             }
           active--;
           if (aborted) return;
-          const took = Date.now() - began;
           if (p.video) { videoActive--; videoDone++; }
-          else if (!clean) (allowed = 2, calm = 0);
-          else if (body) {
-            fastest = Math.min(fastest, took);
-            if (took > fastest * 2.5) (allowed = 2, calm = 0);
-            else if (++calm >= 3 && allowed < 3) (allowed++, (calm = 0));
-          }
+          // a video that was slow is no reason to slow the photo folders down
+          if (body) lanes.finish({ size: sizeOf(body), ok: clean || !!p.video, now: Date.now(), startedAt: began });
           const completed = ++done;
           progress((u) => ({ ...(u || {}), done: completed, videoDone, savedBytes, total: products.length, path: p.path, t0, avg: served ? Math.round(serverMs / served / 100) / 10 : 0 }));
           // show the saved products behind the dialog while the rest still upload
@@ -1140,7 +1138,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           }
         }
       }
-      await Promise.all([feeder(), clipFeeder(), ...Array.from({ length: 3 }, worker)]);
+      await Promise.all([feeder(), clipFeeder(), ...Array.from({ length: 6 }, worker)]);
       setLost(lostNow);
       await refresh();
       tell(

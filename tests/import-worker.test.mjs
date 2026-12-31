@@ -158,3 +158,27 @@ test("worker slots allow that many folders at once and no more", async () => {
   assert.equal((await b).processor, "worker");
   assert.equal(sent.length, 2);
 });
+
+test("the main server frees its import slot as soon as a worker has the folder, and not when it stays local", async () => {
+  const nonceOf = {};
+  const request = async (url, opts) => {
+    if (url.endsWith("/ready")) {
+      const { proof } = await import("../lib/import-dispatch.js");
+      return new Response(null, { status: 204, headers: { "x-proof": proof(env.IMPORT_WORKER_KEY, opts.headers["x-challenge"], undefined) } });
+    }
+    nonceOf.sawFreed = freed;
+    return Response.json({ state: "draft", importMs: 5 });
+  };
+  let freed = 0;
+  const db = { collection: () => ({ async insertOne() {}, async deleteOne() {} }) };
+  const send = createDispatcher(env, request);
+  assert.equal(await send(db, scope, {}, true, () => freed++), null); // cold: warms up, stays local
+  assert.equal(freed, 0);
+  await settle();
+  const done = await send(db, scope, {}, true, () => freed++);
+  assert.equal(done.state, "draft");
+  assert.equal(freed, 1);
+  assert.equal(nonceOf.sawFreed, 1, "slot was freed before the request was sent");
+  assert.equal(await send(db, scope, {}, false, () => freed++), null); // not parallel: local
+  assert.equal(freed, 1);
+});
