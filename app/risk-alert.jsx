@@ -22,10 +22,13 @@ export default function RiskAlert({ row }) {
         {!!brands.length && (
           <p className="riskBrands">Brand, shop or logo seen: {brands.map((b) => <mark key={b}>{b}</mark>)}</p>
         )}
-        <ul>
-          {row.photoNotice && <li>Seen on the photo: {row.photoNotice}</li>}
-          {flags.map((f) => <li key={f}>{f}</li>)}
-        </ul>
+        <details>
+          <summary>{"What was found (" + (flags.length + (row.photoNotice ? 1 : 0)) + ")"}</summary>
+          <ul>
+            {row.photoNotice && <li>Seen on the photo: {row.photoNotice}</li>}
+            {flags.map((f) => <li key={f}>{f}</li>)}
+          </ul>
+        </details>
         </LangPanel>
         <p className="riskLinks">
           <a href="https://lens.google.com/" target="_blank" rel="noopener noreferrer">Search on Google</a>

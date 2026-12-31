@@ -1568,6 +1568,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             </div>
           </Dialog>
         )}
+        {!selected.length && (
         <div className={compact.filters}>
           <div className="btools bfilters">
             {(filter === "Original text" ? [...groupNames, "Original text"] : groupNames).filter((k) => k === "All" || counts[k] > 0 || k === filter).map((k) => (
@@ -1599,12 +1600,16 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             )}
           </small>
         </div>
+        )}
         {!!selected.length && (
           <div className="btools bselection">
             <button className="bclear" onClick={() => select([])} aria-label="Clear selection" title="Clear selection">
               <X />
             </button>
             <b className="bcount">{selected.length + " selected"}</b>
+            {selected.length < visible.length && (
+              <button type="button" className="clink" onClick={() => select(visible.map((r) => r._id))}>{"Select all " + visible.length}</button>
+            )}
             <span className="bgrow" />
             <Menu label="More" icon={<Ellipsis />} className="fmore" align="left">
             <button

@@ -1,6 +1,9 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { Eye, Images, Sparkles, X, Check, ArrowRight } from "lucide-react";
+import "./studio.css";
+import Rail from "./rail";
+import { nextStep } from "../lib/stages.js";
 import { split, renderDescription } from "../lib/batch.js";
 import { LangPanel } from "./lang";
 import { seo, fillTags, suggestTags, autofix, batchChecks } from "../lib/seo.js";
@@ -175,6 +178,13 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
   const s = seo({ ...r.d, description: text }, r.keys.length);
   const can = editable(r) && !busy && !!r.keys.length;
   const title = r.d.title || "";
+  const step = nextStep(r);
+  // the rail and the "next step" line take you to the part that needs work
+  const jump = (id) => {
+    const open = () => top.current?.querySelector('[data-k="' + id + '"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (id === "setup") { setTab("setup"); return; }
+    if (tab !== "listing") { setTab("listing"); setTimeout(open, 60); } else open();
+  };
   const field = (k, label, props = {}) => (
     <label className="efield tw:grid! tw:min-w-0! tw:gap-1.5!">
       <span>{label}</span>
@@ -198,24 +208,24 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 {x.keys.length ? <img loading="lazy" src={photo(x.keys[0])} alt="" /> : <span className="eph"><Images /></span>}
                 <span className="etxt">
                   <b>{x.d.name}{x.videoName && <span title={"Video attached: " + x.videoName} aria-label="Video attached"> 🎬</span>}</b>
+                  <Rail row={x} mini />
                   <small>
-                    <i className={"dot " + (["waiting", "writing", "queued", "checking", "publishing"].includes(x.state) ? "spin" : x.result.group === "Ready" || x.state !== "draft" ? "ok" : "warn")} />
                     {timers && isBusy(x) ? null : <span className="esum">{summary(x)}</span>}<RowTime r={x} />
                   </small>
                 </span>
-                <span className={"escore " + sc.level.toLowerCase()}>{sc.score}</span>
+                <span className={"escore " + sc.level.toLowerCase()} title={"Search score " + sc.score + " out of 100"}>{sc.score}</span>
               </button>
             </div>
           );
         })}
+        <p className="ehint">Press J or K to move between products</p>
       </div>
       <div className="epane" role="region" aria-label={"Edit " + r.d.name}>
         <div className="ehead">
-          <div>
+          <div className="eid">
             <h4>{r.d.name}</h4>
             <small className={"estate " + (r.result.group === "Ready" || r.state !== "draft" ? "ok" : "warn")}>
               {timers && isBusy(r) ? null : summary(r)}<RowTime r={r} bar />
-              {why(r, working) ? " · " + why(r, working) : ""}
             </small>
           </div>
           <div className="eacts tw:flex! tw:flex-wrap! tw:gap-2!">
@@ -233,8 +243,23 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
               <Check /> Approve and next
             </button>
           </div>
+          <Rail row={r} pick={jump} />
         </div>
-        {tidyNote === r._id && <small className="etidy">Title and tags were tidied automatically. You can undo this in More.</small>}
+        <div className="enext" data-tone={step.tone} role="status">
+          <span className="enextText">{step.text}</span>
+          {["photos", "text", "setup"].includes(step.go) && (
+            <button className="enextGo" onClick={() => jump(step.go)}>
+              {step.go === "photos" ? "Go to photos" : step.go === "text" ? "Go to text" : "Go to price and setup"} <ArrowRight />
+            </button>
+          )}
+          {tidyNote === r._id && <small className="etidy">Title and tags were tidied automatically. You can undo this in More.</small>}
+          {!!need.length && r.state === "draft" && (
+            <details className="enextAll">
+              <summary>{"All checks (" + need.length + ")"}</summary>
+              <LangPanel><ul>{need.map((c) => <li key={c}>{c}</li>)}</ul></LangPanel>
+            </details>
+          )}
+        </div>
         <div className="etabs" role="tablist">
           {[["listing", "Listing"], ["details", "Details"], ["setup", "Price and setup"]].map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}{id === "listing" && need.length ? <i className="etabdot" /> : null}</button>
@@ -244,7 +269,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
         {tab === "listing" && (
           <div className="egrid">
             <div className="emain tw:grid! tw:gap-4!">
-            <div className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
+            <div data-k="photos" className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
               <div className="bline">
                 <h5>Photos</h5>
                 <PhotoActions row={r} addOnly change={changePhoto} disabled={busy}/>
@@ -280,7 +305,7 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
                 </p>
               </div>
             )}
-            <div className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
+            <div data-k="text" className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
               <h5>Title and tags</h5>
               <label className="efield tw:grid! tw:min-w-0! tw:gap-1.5!">
                 <span>Title <small className={title.length >= 70 && title.length <= 140 ? "good" : ""}>{title.length} / 140</small></span>
@@ -304,12 +329,6 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
             </div>
             </div>
             <div className="eside eticky tw:grid! tw:gap-4!">
-            {!!need.length && (
-              <div className="epanel echeck riskPulse tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!" role="alert">
-                <b>Fix these to approve</b>
-                <LangPanel><ul>{need.map((c) => <li key={c}>{c}</li>)}</ul></LangPanel>
-              </div>
-            )}
             {!!checks.length && (
               <div className="epanel echeck riskPulse tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!" role="alert">
                 <b>Check before sending</b>
