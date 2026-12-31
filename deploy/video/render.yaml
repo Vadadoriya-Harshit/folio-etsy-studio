@@ -1,0 +1,23 @@
+# A second small service used only for folders that contain a video clip.
+# It runs the same worker code as the import worker (scripts/import-worker.mjs).
+services:
+  - type: web
+    name: folio-video-worker
+    runtime: node
+    branch: studio-update
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node --max-old-space-size=256 scripts/import-worker.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      - key: MONGODB_URI
+        sync: false
+      - key: IMPORT_WORKER_SLOTS
+        value: "1"
+      # use the SAME key value as the import worker (copy it in the Render dashboard, do not paste it anywhere else)
+      - key: IMPORT_WORKER_KEY
+        sync: false

@@ -129,3 +129,32 @@ test("100 imports split over HTTP, one-use shop scope, lost response and offline
   assert.equal(tickets.size, 0);
   assert.equal(rows.size, 102);
 });
+
+import { createDispatcher as makeDispatcher, proof as makeProof } from "../lib/import-dispatch.js";
+test("worker slots allow that many folders at once and no more", async () => {
+  const key = "a".repeat(64);
+  const sent = [];
+  let release;
+  const gate = new Promise((ok) => (release = ok));
+  const request = async (url, opts) => {
+    if (url.endsWith("/ready")) {
+      return { status: 204, headers: { get: () => makeProof(key, opts.headers["x-challenge"], "") } };
+    }
+    sent.push(url);
+    await gate;
+    return { ok: true, json: async () => ({ state: "draft", importMs: 5 }) };
+  };
+  const tickets = [];
+  const db = { collection: () => ({ insertOne: async (t) => tickets.push(t), deleteOne: async () => {} }) };
+  const dispatch = makeDispatcher({ IMPORT_WORKER_URL: "https://video.example.com", IMPORT_WORKER_KEY: key, IMPORT_WORKER_SLOTS: "2" }, request);
+  const scope = { owner: "o", shop: 1 };
+  await dispatch(db, scope, new FormData(), true); // first call only wakes the worker
+  await new Promise((ok) => setTimeout(ok, 20));
+  const a = dispatch(db, scope, new FormData(), true), b = dispatch(db, scope, new FormData(), true);
+  await new Promise((ok) => setTimeout(ok, 20));
+  assert.equal(await dispatch(db, scope, new FormData(), true), null, "a third folder stays local");
+  release();
+  assert.equal((await a).processor, "worker");
+  assert.equal((await b).processor, "worker");
+  assert.equal(sent.length, 2);
+});

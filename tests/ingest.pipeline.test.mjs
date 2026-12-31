@@ -62,3 +62,18 @@ test("ai check reports the shared daily Gemini pause", async () => {
   const none = await bulkAction(mk(null), "o", { shop: { id: 1 } }, { op: "ai" });
   assert.equal(none.daily, false);
 });
+
+import { liveRoom } from "../lib/bulk-server.js";
+test("live listings per day are counted and capped, drafts are not", async () => {
+  const rows = [];
+  const mk = (n, extra = {}) => Array.from({ length: n }, () => ({ state: "published", asDraft: false, publishedAt: new Date(), ...extra }));
+  const c = { countDocuments: async () => rows.length };
+  process.env.LIVE_DAILY_CAP = "5";
+  rows.push(...mk(3));
+  assert.equal(await liveRoom(c, {}), 2);
+  rows.push(...mk(4));
+  assert.equal(await liveRoom(c, {}), 0);
+  process.env.LIVE_DAILY_CAP = "0";
+  assert.equal(await liveRoom(c, {}), Infinity);
+  delete process.env.LIVE_DAILY_CAP;
+});

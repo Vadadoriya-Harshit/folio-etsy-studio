@@ -44,6 +44,13 @@ import {
 } from "../../../lib/services";
 // a small server has little memory: a 30 MB folder upload costs about three times that while it is decoded
 const dispatchImport = createDispatcher(process.env);
+// Folders with a video can go to their own worker (a second small service used only for them)
+const dispatchVideo = createDispatcher({
+  ...process.env,
+  IMPORT_WORKER_URL: process.env.IMPORT_VIDEO_WORKER_URL,
+  IMPORT_WORKER_KEY: process.env.IMPORT_VIDEO_WORKER_KEY || process.env.IMPORT_WORKER_KEY,
+  IMPORT_WORKER_SLOTS: process.env.IMPORT_VIDEO_WORKER_SLOTS || process.env.IMPORT_WORKER_SLOTS,
+});
 let ingestBusy = 0;
 const ingestWaiting = [];
 const ingestMax = Math.max(1, Math.min(4, Number(process.env.INGEST_PARALLEL) || 3));
@@ -494,8 +501,11 @@ export async function POST(r, { params }) {
           const form = await r.formData();
           stageName = "read batch";
           const scope = { owner, shop: ctx.shop.id };
-          // Avoid sending a large clip over a second network hop.
-          const remote = !form.has("video") && await dispatchImport(db, scope, form, ingestBusy > 1);
+          // Photo-only folders go to the import worker. Folders with a clip go to the video worker when there is one
+          // (otherwise they are handled here), so a large clip never queues behind the photo work.
+          const remote = form.has("video")
+            ? await dispatchVideo(db, scope, form, true)
+            : await dispatchImport(db, scope, form, ingestBusy > 1);
           const result = remote || await ingest(db, scope, form, (stage) => {
             stageName = stage;
           });
