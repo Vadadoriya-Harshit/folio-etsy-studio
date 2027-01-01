@@ -1,5 +1,6 @@
 import { planPhoto } from "../../../lib/single-photo";
 import { readAIStatus } from "../../../lib/ai-status.js";
+import { systemHealth } from "../../../lib/system-health";
 import { consoleAllowed, readConsole } from "../../../lib/server-console";
 import { logsEnabled, readLogs, recordLog, importLog } from "../../../lib/application-logs";
 import {
@@ -456,6 +457,11 @@ export async function POST(r, { params }) {
     if (!user || r.headers.get("x-seller") !== user.owner) return denied();
     const { owner } = user;
     logDb = db;
+    if (action === "system-health") {
+      if (!consoleAllowed(owner)) return fail("Unknown route", 404);
+      if (!(await limit(db, "health:" + owner, 18, 60))) return fail("Wait a minute before refreshing.", 429);
+      return json(await systemHealth(db));
+    }
     if (action === "server-console") {
       if (!consoleAllowed(owner)) return fail("Unknown route", 404);
       if (!(await limit(db, "console:" + owner, 24, 60))) return fail("Wait a minute before refreshing.", 429);

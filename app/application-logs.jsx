@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Server, Cpu, RefreshCw, ScrollText } from "lucide-react";
+import SystemHealth from "./system-health";
 import AIStatus from "./ai-status";
 import ServerConsole from "./server-console";
 import styles from "./application-logs.module.css";
@@ -16,10 +17,11 @@ export default function ApplicationLogs({ api, onDisabled, serverConsole }) {
   return (
     <section className={styles.logs} aria-label="Application logs">
       <div className={styles.tabs} role="group" aria-label="Log view">
-        {["Events", "AI Status", ...(serverConsole ? ["Server Console"] : [])].map(tab =>
+        {["Events", "AI Status", ...(serverConsole ? ["Server Console", "System Health"] : [])].map(tab =>
           <button key={tab} aria-pressed={view === tab} onClick={() => selectView(tab)}>{tab}</button>)}
       </div>
       {view === "AI Status" ? <AIStatus api={api} onDisabled={onDisabled} /> :
+       serverConsole && view === "System Health" ? <SystemHealth api={api} onDisabled={onDisabled} /> :
        serverConsole && view === "Server Console" ? <ServerConsole api={api} onDisabled={onDisabled} /> :
         <ShopEvents api={api} onDisabled={onDisabled} />}
     </section>
