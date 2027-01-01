@@ -48,7 +48,7 @@ import ListEditor from "./editor";
 import { seo } from "../lib/seo.js";
 import RowTime, { useTimers, setTimers } from "./rowtime";
 import Switch from "./switch";
-import { createLanes } from "../lib/lanes.js";
+import { createLanes, partitionUploads } from "../lib/lanes.js";
 import Working from "./loader";
 import { analyse, ringSizes, metalColors, pickCategory } from "../lib/analyse.js";
 import "./bulk.css";
@@ -965,9 +965,10 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       );
       const queue = products.filter((p) => !existing.has(p.path));
       skipped = done = products.length - queue.length;
+      const {regular, heavy, videoTotal, smallVideos} = partitionUploads(queue);
       if (queue.length) {
         // better to say so now than to import every folder with weak titles and tags
-        const ai = await call({ op: "ai" }).catch(() => null);
+        const ai = await call({ op: "ai", warmVideo: !!videoTotal, warmImport: !!regular.length }).catch(() => null);
         if (ai?.daily) {
           fail(
             "Gemini's daily limit is used up, so titles and tags cannot be written right now. Nothing was imported. Please try again later, usually after the daily reset.",
@@ -975,9 +976,6 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
           return;
         }
       }
-      const videos = queue.filter(p => p.video);
-      const stills = queue.filter(p => !p.video);
-      const videoTotal = videos.length;
       let videoDone = 0, savedBytes = 0;
       progress(u => ({...u, videoTotal, done, prepared: skipped}));
       // Pipeline: while some folders upload, the next ones are already being shrunk, so the
@@ -1013,19 +1011,17 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         return { p, body };
       }
       const ready = [], clips = [];
-      let preparing = 0,
-        lastRefresh = Date.now(),
-        refreshing = false;
+      let preparing = 0;
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
       // Decode only one video at a time, alongside the existing photo pool.
       // Keep at most two clips ahead of the network.
       async function clipFeeder() {
-        while (videos.length && !paused.current) {
+        while (heavy.length && !paused.current) {
           if (clips.length >= 2) { await wait(80); continue; }
-          const p = videos.shift();
+          const p = heavy.shift();
           preparing++;
-          try { clips.push(await prepare(p)); }
-          catch { clips.push({p,body:null}); }
+          try { clips.push({...await prepare(p), large:true}); }
+          catch { clips.push({p,body:null,large:true}); }
           finally {
             preparing--;
             if (!stop.signal.aborted) progress(u => u && ({...u, prepared:(u.prepared || 0)+1, savedBytes}));
@@ -1033,12 +1029,12 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
         }
       }
       async function feeder() {
-        while (stills.length && !paused.current) {
+        while (regular.length && !paused.current) {
           if (ready.length + preparing >= 10) {
             await wait(80);
             continue;
           }
-          const p = stills.shift();
+          const p = regular.shift();
           preparing++;
           prepare(p)
             .then((job) => ready.push(job), () => ready.push({ p, body: null }))
@@ -1048,12 +1044,12 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             .finally(() => preparing--);
         }
       }
-      // Adaptive upload: start with 3 folders at a time and add lanes (up to 6) while the total speed
+      // Adaptive upload: start with 3–4 folders at a time and add lanes (up to 6) while the total speed
       // keeps improving. A failed or refused upload takes one away (see lib/lanes.js).
-      const lanes = createLanes();
+      const lanes = createLanes({ start: smallVideos >= 4 ? 4 : 3 });
       const sizeOf = (form) => { let n = 0; for (const [, v] of form.entries()) n += v?.size || 0; return n; };
       let active = 0, serverMs = 0, served = 0;
-      let videoActive = 0;
+      let heavyActive = 0;
       async function worker() {
         for (;;) {
           if (paused.current) return;
@@ -1061,17 +1057,16 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             await wait(50);
             continue;
           }
-          // Reserve a lane for photos during mixed imports. A video should
-          // never reduce adaptive concurrency for the other folders.
-          const job = (!videoActive && clips.shift()) || ready.shift() ||
-            (!stills.length && videoActive < 2 && clips.shift());
+          // Limit large clips to one while feeding regular jobs, two at most.
+          const job = (!heavyActive && clips.shift()) || ready.shift() ||
+            (!regular.length && heavyActive < 2 && clips.shift());
           if (!job) {
-            if (!stills.length && !videos.length && !ready.length && !clips.length && !preparing) return;
+            if (!regular.length && !heavy.length && !ready.length && !clips.length && !preparing) return;
             await wait(60);
             continue;
           }
           const { p, body } = job;
-          if (p.video) videoActive++;
+          if (job.large) heavyActive++;
           active++;
           const began = Date.now();
           let clean = true,
@@ -1101,17 +1096,14 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             }
           active--;
           if (aborted) return;
-          if (p.video) { videoActive--; videoDone++; }
-          // a video that was slow is no reason to slow the photo folders down
-          if (body) lanes.finish({ size: sizeOf(body), ok: clean || !!p.video, now: Date.now(), startedAt: began });
+          if (job.large) heavyActive--;
+          if (p.video) videoDone++;
+          // Large encodes have their own cap. Any refusal backs off the shared upload pool.
+          if (body && (!job.large || !clean)) lanes.finish({ size: sizeOf(body), ok: clean, now: Date.now(), startedAt: began });
           const completed = ++done;
           progress((u) => ({ ...(u || {}), done: completed, videoDone, savedBytes, total: products.length, path: p.path, t0, avg: served ? Math.round(serverMs / served / 100) / 10 : 0 }));
-          // show the saved products behind the dialog while the rest still upload
-          if (done < products.length && Date.now() - lastRefresh >= 4000 && !refreshing) {
-            refreshing = true;
-            lastRefresh = Date.now();
-            refresh().catch(() => {}).finally(() => (refreshing = false));
-          }
+          // The blocking progress dialog already has the per-folder results.
+          // Fetch the complete listing sheet once after upload or pause.
         }
       }
       await Promise.all([feeder(), clipFeeder(), ...Array.from({ length: 6 }, worker)]);

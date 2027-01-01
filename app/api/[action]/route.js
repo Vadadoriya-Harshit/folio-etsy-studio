@@ -9,7 +9,8 @@ import {
   savedApp,
 } from "../../../lib/etsy-app";
 import { uploadError } from "../../../lib/upload-error";
-import { createDispatcher } from "../../../lib/import-dispatch";
+import { lightFolderBytes } from "../../../lib/lanes";
+import { createDispatcher, routeFolder } from "../../../lib/import-dispatch";
 import { bulkAction, ingest, editPhoto } from "../../../lib/bulk-server";
 import {
   discover,
@@ -484,7 +485,10 @@ export async function POST(r, { params }) {
     if (action === "bulk" || action === "bulk-upload" || action === "edit-photo") {
       if (!(await limit(db, "bulk:" + owner, 850, 60)))
         return fail("Slow down and resume in a minute.", 429);
-      const ctx = await currentWorkspace();
+      const [ctx, uploadAllowed] = await Promise.all([
+        currentWorkspace(),
+        action === "bulk-upload" ? limit(db, "photos:" + owner, 1500, 3600) : true,
+      ]);
       logScope = { owner, shop: ctx.shop.id };
       if (action === "edit-photo") {
         if (length > 9 * 1024 * 1024) return fail("Photo too large. Choose an image up to 8 MB.", 413);
@@ -497,7 +501,7 @@ export async function POST(r, { params }) {
         } finally { release(); }
       }
       if (action === "bulk-upload") {
-        if (!(await limit(db, "photos:" + owner, 1500, 3600)))
+        if (!uploadAllowed)
           return fail("Upload quota reached. Resume later.", 429);
         // only a few uploads are held in memory at once (a folder can be 30 MB); the rest wait their turn
         // near the memory limit the server would be restarted by the host: ask the browser to wait instead
@@ -513,11 +517,8 @@ export async function POST(r, { params }) {
           const form = await r.formData();
           stageName = "read batch";
           const scope = { owner, shop: ctx.shop.id };
-          // Photo-only folders go to the import worker. Folders with a clip go to the video worker when there is one
-          // (otherwise they are handled here), so a large clip never queues behind the photo work.
-          const remote = form.has("video")
-            ? await dispatchVideo(db, scope, form, true, free)
-            : await dispatchImport(db, scope, form, ingestBusy > 1, free);
+          const remote = await routeFolder(db, scope, form, ingestBusy > 1, free,
+            dispatchVideo, dispatchImport, length > 0 && length <= lightFolderBytes);
           // the worker did not take it: wait for a slot here and import it locally
           if (!remote && !held) { release = await ingestSlot(); held = true; }
           const result = remote || await ingest(db, scope, form, (stage) => {
@@ -530,6 +531,11 @@ export async function POST(r, { params }) {
         }
       }
       const input = await r.json();
+      if (input.op === "ai") {
+        // Start authenticated readiness probes during preflight, before any files arrive.
+        if (input.warmVideo === true) void dispatchVideo(db, logScope, null, false);
+        if (input.warmImport === true) void dispatchImport(db, logScope, null, false);
+      }
       const result = await bulkAction(db, owner, ctx, input);
       // Wake a sleeping worker for rewrites too. No form or ticket is sent.
       if (input.op === "rewrite" && result.updated?.length)
