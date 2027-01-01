@@ -1,4 +1,5 @@
 "use client";
+import { PhotoGrid } from "./photo-actions";
 import { useFull } from "./full";
 import { useEffect, useMemo, useState } from "react";
 import { Download, Printer, Search, X, ShieldCheck, ExternalLink, Pencil, Trash2 } from "lucide-react";
@@ -19,25 +20,26 @@ export function Editor({ item, api, onClose, onSaved }) {
     [mine, setMine] = useState(false),
     [up, setUp] = useState(false),
     [picNote, picSay] = useState("");
-  const photoCall = (files) => {
+  const photoCall = (files, remove) => {
     const fd = new FormData();
     fd.set("id", item.id);
+    if (remove) {
+      fd.set("remove",remove);
+      fd.set("confirm","yes");
+    }
     if (files) {
       for (const f of files) fd.append("photo", f);
       if (mine) fd.set("mine", "yes");
     }
     return api("listingphotos", fd);
   };
-  async function addPics(e) {
-    const files = [...e.target.files];
-    e.target.value = "";
-    if (!files.length) return;
+  async function changePics(op,key,files) {
     setUp(true);
     picSay("");
     try {
-      const r = await photoCall(files);
+      const r = await photoCall(files,op==="remove" ? key : null);
       setPics(r.photos || []);
-      picSay(`${r.added} photo${r.added === 1 ? "" : "s"} added.` + (r.warnings.length ? " Check: " + r.warnings.join("; ") + "." : ""));
+      picSay(op==="remove" ? "Photo removed from Etsy." : `${r.added} photo${r.added === 1 ? "" : "s"} added.` + (r.warnings.length ? " Check: " + r.warnings.join("; ") + "." : ""));
       onSaved(item.id, { photos: (r.photos || []).length });
     } catch (x) {
       picSay(x.message);
@@ -97,17 +99,12 @@ export function Editor({ item, api, onClose, onSaved }) {
             </label>
             <div className="insPhotos tw:grid! tw:grid-cols-1! tw:gap-2!">
               <div className="insPhotosHead"><b>Photos <small>{pics ? pics.length : "…"}/10</small></b></div>
-              <div className="insThumbs tw:flex! tw:flex-wrap! tw:gap-1.5!">
-                {(pics || []).map((p) => <img key={p.id} src={p.thumb} alt="" loading="lazy" />)}
-                {pics && pics.length < 10 && (
-                  <label className={"insAddPhoto" + (!mine || up ? " off" : "")} title={mine ? "Add photos" : "Tick the box below first"}>
-                    {up ? "Uploading…" : "+ Add"}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={!mine || up} onChange={addPics} />
-                  </label>
-                )}
-              </div>
+              <PhotoGrid live multiple canReplace={false} disabled={up || busy} ready={!!pics}
+                addDisabled={!mine} hint={mine ? "Add photos to Etsy" : "Confirm photo rights first"}
+                name={item.title} pics={(pics||[]).map(p=>({key:p.id,src:p.thumb}))} change={changePics}/>
+              <small>Photo changes save directly to Etsy. {up ? "Saving…" : ""}</small>
               <label className="insCheck"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> These photos are mine, or I have permission to use them. They show the item I am selling.</label>
-              <small className="insNote">Photos are saved without location or camera data. Use real photos of your own product, not photos taken from other shops or sites. Etsy allows 10 per listing, and a new photo is added at the end.</small>
+              <small className="insNote">Photos are saved without location or camera data. Use real photos of your own product, not photos taken from other shops or sites. Folio supports 10 per listing, and a new photo is added at the end.</small>
               {picNote && <small className="insNote" role="status">{picNote}</small>}
             </div>
             {risks.length > 0 ? (
@@ -119,7 +116,7 @@ export function Editor({ item, api, onClose, onSaved }) {
             {note && <p className="insNote">{note}</p>}
             <div className="insDrawerActions tw:flex! tw:flex-wrap! tw:gap-2!">
               <button onClick={fixRisks} disabled={busy}><ShieldCheck size={15} /> Fix risks</button>
-              <button className="primary" onClick={save} disabled={busy || bad}>{busy ? "Saving…" : "Save to Etsy"}</button>
+              <button className="primary" onClick={save} disabled={busy || up || bad}>{busy ? "Saving…" : "Save to Etsy"}</button>
             </div>
           </>
         )}

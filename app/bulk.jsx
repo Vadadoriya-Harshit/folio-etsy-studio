@@ -42,7 +42,7 @@ import { collect, dropped, photoPreparer } from "../lib/folders";
 import { bands, metals, stones, lowest } from "../lib/pricing.js";
 import CategorySelect from "./category-select";
 import { compactVideo } from "../lib/video-import";
-import PhotoActions from "./photo-actions";
+import PhotoActions, { FilePhotos } from "./photo-actions";
 import Menu from "./menu";
 import ListEditor from "./editor";
 import { seo } from "../lib/seo.js";
@@ -145,29 +145,19 @@ function Dialog({ title, close, children }) {
     </dialog>
   );
 }
-function LocalPhotos({ images }) {
-  const [urls, setUrls] = useState([]),
-    [index, pick] = useState(0);
+function LocalCover({ files }) {
+  const [url, set] = useState("");
+  const file = files[0];
   useEffect(() => {
-    const links = images.map((f) => URL.createObjectURL(f));
-    setUrls(links);
-    return () => links.forEach((url) => URL.revokeObjectURL(url));
-  }, [images]);
-  if (!urls.length) return null;
-  return (
-    <div>
-      <img className="bhero" src={urls[index]} alt="Product preview" />
-      <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
-        {urls.map((url, i) => (
-          <button key={url} aria-pressed={index === i} onClick={() => pick(i)}>
-            <img width="60" height="60" src={url} alt={"View " + (i + 1)} />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+    if (!file) return;
+    const link = URL.createObjectURL(file);
+    set(link);
+    return () => URL.revokeObjectURL(link);
+  }, [file]);
+  return file && url ? <img className="bhero" src={url} alt="Cover preview"/> : null;
 }
 function LocalPreview({ products, master, currency, close }) {
+  const [edits, update] = useState({});
   const [index, pick] = useState(0);
   const product = products[index];
   const [info, setInfo] = useState(null);
@@ -227,7 +217,12 @@ function LocalPreview({ products, master, currency, close }) {
         </select>
       </div>
       <div className="bpreview tw:mt-4! tw:grid! tw:grid-cols-1! tw:gap-3.5! tw:md:grid-cols-2!">
-        <LocalPhotos key={product.path} images={product.images} />
+        <div>
+          <LocalCover files={edits[index] || product.images} />
+          <FilePhotos key={product.path} files={edits[index] || product.images}
+            setFiles={files=>update(prev=>({...prev,[index]:files}))}/>
+          <small>Photo changes only last while this preview is open.</small>
+        </div>
         <div>
           <h2>{name}</h2>
           <strong>
@@ -451,22 +446,6 @@ function Editor({ r, options, close, save, approve, initialPhoto, changePhoto, b
                 src={photo(keys[i])}
                 alt={d.alt.split("\n")[i] || d.name}
               />
-              <div className="btools tw:flex! tw:flex-wrap! tw:gap-2!">
-                {keys.map((k, j) => (
-                  <button
-                    key={k}
-                    aria-pressed={j === i}
-                    onClick={() => pick(j)}
-                  >
-                    <img
-                      width="46"
-                      height="46"
-                      alt={"Image " + (j + 1)}
-                      src={photo(k)}
-                    />
-                  </button>
-                ))}
-              </div>
               {canEdit && i > 0 && (
                 <button
                   onClick={() => {
@@ -485,10 +464,7 @@ function Editor({ r, options, close, save, approve, initialPhoto, changePhoto, b
               )}
             </>
           )}
-          <div className="btools">
-            <PhotoActions row={r} addOnly disabled={changed || busy} change={changePhoto}/>
-            <PhotoActions row={r} index={i} disabled={changed || busy} change={changePhoto}/>
-          </div>
+          <PhotoActions row={{...r,keys}} current={i} select={pick} disabled={changed || busy} change={changePhoto}/>
           {changed && <small>Save your listing edits before changing photos.</small>}
           {feedback && <p role="alert">{feedback}</p>}
           <h2>{d.title}</h2>

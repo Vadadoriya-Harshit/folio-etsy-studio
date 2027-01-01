@@ -12,7 +12,7 @@ import { scan } from "../lib/safety.js";
 import { fees } from "../lib/fees.js";
 import CategorySelect from "./category-select";
 import PhotoActions from "./photo-actions";
-import css from "./photo-actions.module.css";
+
 import RiskAlert from "./risk-alert";
 import RowTime, { useTimers, rowTone, isBusy } from "./rowtime";
 import { optionSummary } from "../lib/option-summary.js";
@@ -266,32 +266,20 @@ export default function Editor({ rows, selected, select, inline, editable, busy,
           ))}
         </div>
         <RiskAlert row={r} />
+        {tab !== "listing" && <PhotoActions row={r} change={changePhoto} disabled={busy} select={i=>show(r._id,i)}/>}
         {tab === "listing" && (
           <div className="egrid">
             <div className="emain tw:grid! tw:gap-4!">
             <div data-k="photos" className="epanel tw:grid! tw:gap-3.5! tw:rounded-xl! tw:border! tw:border-(--line)! tw:bg-(--paper)! tw:p-4!">
               <div className="bline">
                 <h5>Photos</h5>
-                <PhotoActions row={r} addOnly change={changePhoto} disabled={busy}/>
+
                 {!!r.photoFlags?.length && !r.photoOk && can && !r.etsyId &&
                   <button onClick={() => confirmPhotos(r)}>Confirm photo rights</button>}
               </div>
               {!!r.photoFlags?.some(f => !Object.values(r.flagsByKey || {}).flat().includes(f)) && !r.photoOk &&
                 <small>Some checks apply to the set. Review all originals before confirming.</small>}
-              <div className={css.gallery}>
-                {r.keys.map((k, i) => {
-                  const flags = r.flagsByKey?.[k] || [];
-                  return <div className={css.tile} key={k}>
-                    <button className={css.thumb} data-flag={!!flags.length && !r.photoOk}
-                      aria-label={"Open photo " + (i + 1)} onClick={() => show(r._id, i)}>
-                      <img loading="lazy" src={photo(k)} alt="" />
-                      <small>{i ? "Photo " + (i+1) : "Cover"}</small>
-                    </button>
-                    <PhotoActions row={r} index={i} change={changePhoto} disabled={busy}/>
-                    {!!flags.length && !r.photoOk && <small className={css.flag}>{flags.join(" · ")}</small>}
-                  </div>;
-                })}
-              </div>
+              <PhotoActions row={r} change={changePhoto} disabled={busy} select={i=>show(r._id,i)}/>
             </div>
             {!r.videoName && r.warnings?.filter(w => /video|\.(mp4|mov|m4v)\b/i.test(w)).map(w =>
               <p key={w} role="alert">Video not attached · {w}</p>)}

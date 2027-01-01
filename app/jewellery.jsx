@@ -1,3 +1,4 @@
+import { FilePhotos as Photos } from "./photo-actions";
 import { useState, useEffect, useRef } from "react";
 import { Gem, Save, Plus, Trash2 } from "lucide-react";
 import { styles, variants, combinations } from "../lib/jewellery.js";
@@ -46,37 +47,8 @@ export function Summary({ value, currency }) {
   );
 }
 
-function Photos({ files, setFiles }) {
-  const [urls, set] = useState([]);
-  useEffect(() => {
-    const list = files.map((f) => URL.createObjectURL(f));
-    set(list);
-    return () => list.forEach((u) => URL.revokeObjectURL(u));
-  }, [files]);
-  return (
-    <div className="covers tw:flex! tw:flex-wrap! tw:gap-1.5!">
-      {files.map((file, i) => (
-        <div key={i}>
-          <button
-            aria-label={"Make cover " + file.name}
-            onClick={() => setFiles([file, ...files.filter((_, j) => j !== i)])}
-          >
-            <img alt="" src={urls[i]} />
-            {i ? "Set cover" : "Cover"}
-          </button>
-          <button
-            aria-label={"Remove " + file.name}
-            onClick={() => setFiles(files.filter((_, j) => j !== i))}
-          >
-            ×
-          </button>
-        </div>
-      ))}
-    </div>
-  );
-}
 export function Jewellery({
-  item,
+  item, photoControls,
   shop,
   submit,
   live,
@@ -380,6 +352,8 @@ export function Jewellery({
               ? "Live mode · Approval required."
               : "Demo mode · No charges.")}
       </p>
+      {item && photoControls}
+      {!item && step===1 && <Photos files={files} setFiles={setFiles}/>}
       {(item || step === 0) && (
         <>
           <div className="jpair tw:grid! tw:grid-cols-2! tw:items-center! tw:gap-3!">
@@ -423,18 +397,7 @@ export function Jewellery({
           </div>
           {!item && (
             <>
-              <label>
-                Product photos · first image is the cover
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                  onChange={(e) => {
-                    setFiles([...files, ...e.target.files]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
+              <b>Product photos · tap a photo to set the cover</b>
               <Photos files={files} setFiles={setFiles} />{" "}
               <small>
                 {ai

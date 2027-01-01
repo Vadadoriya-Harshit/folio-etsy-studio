@@ -1,3 +1,4 @@
+import { planPhoto } from "../../../lib/single-photo";
 import { readAIStatus } from "../../../lib/ai-status.js";
 import { consoleAllowed, readConsole } from "../../../lib/server-console";
 import { logsEnabled, readLogs, recordLog, importLog } from "../../../lib/application-logs";
@@ -21,7 +22,7 @@ import { orders } from "../../../lib/orders";
 import { production } from "../../../lib/production";
 import { insights } from "../../../lib/insights";
 import { manage } from "../../../lib/manage";
-import { photos as listingPhotos, addPhotos } from "../../../lib/photos";
+import { photos as listingPhotos, addPhotos, removeListingPhoto } from "../../../lib/photos";
 import { trending } from "../../../lib/trending";
 import { finance } from "../../../lib/finance";
 import { webTrends, REGIONS } from "../../../lib/webtrends";
@@ -403,7 +404,7 @@ export async function POST(r, { params }) {
   if (
     !length ||
     length >
-      (["upload", "bulk-upload", "edit-photo"].includes(action)
+      (["upload", "bulk-upload", "edit-photo", "single-photo", "listingphotos"].includes(action)
         ? 32 * 1024 * 1024
         : action === "bulk"
           ? 4 * 1024 * 1024
@@ -642,6 +643,14 @@ export async function POST(r, { params }) {
       const { account, access, client } = await shared();
       const form = await r.formData();
       const id = z.string().regex(/^\d{1,20}$/).parse(String(form.get("id")));
+      if (form.has("remove")) {
+        return exclusive(db, owner, async () => {
+          const image = z.string().regex(/^\d{1,20}$/).parse(form.get("remove"));
+          const photos = await removeListingPhoto(access, account, client, id, image, form.get("confirm")==="yes");
+          await audit(db, owner, "listing-photo-removed").catch(()=>{});
+          return json({photos});
+        });
+      }
       const files = form.getAll("photo").filter((f) => typeof f !== "string");
       if (!files.length) return json({ photos: await listingPhotos(access, account, client, id) });
       const out = await addPhotos(access, account, client, id, files, form.get("mine") === "yes");
@@ -695,7 +704,7 @@ export async function POST(r, { params }) {
       const { account, access, client } = await shared();
       return json(await sales(access, account, client));
     }
-    const body = action === "upload" ? null : await r.json();
+    const body = ["upload","single-photo"].includes(action) ? null : await r.json();
     return await exclusive(db, owner, async () => {
       const ctx = await currentWorkspace();
       if (action === "templates") {
@@ -748,6 +757,32 @@ export async function POST(r, { params }) {
       }
       const items = records(db, owner, ctx);
       logScope = { owner, shop: ctx.shop.id };
+      if (action === "single-photo") {
+        if (!(await limit(db, "single-photo:"+owner, 180, 3600))) return fail("Hourly photo limit reached.",429);
+        const form = await r.formData();
+        const old = await items.find(form.get("id"));
+        const {next, oldKey, file, index} = planPhoto(old, form);
+        let added;
+        if (file) {
+          const source = sharp(Buffer.from(await file.arrayBuffer()), {limitInputPixels:40000000});
+          const meta = await source.metadata().catch(()=>null);
+          if (!["jpeg","png","webp"].includes(meta?.format)) return fail("Use JPG, PNG or WebP.");
+          const bytes = await source.rotate().resize(2600,2600,{fit:"inside",withoutEnlargement:true})
+            .flatten({background:"#fff"}).jpeg({quality:91}).toBuffer().catch(()=>null);
+          if (!bytes) return fail("Could not read this photo.");
+          added = await storePhoto(db,owner,bytes);
+          next.keys[index] = added;
+        }
+        try {
+          await items.change(next,old.rev);
+        } catch (err) {
+          if (added && /^Version changed/.test(err.message)) await removePhotos(db,owner,[added]);
+          throw err;
+        }
+        if (oldKey) await removePhotos(db,owner,[oldKey]).catch(()=>console.warn("Single photo cleanup pending"));
+        await audit(db,owner,"single-photo-updated").catch(()=>{});
+        return json(next);
+      }
       if (action === "upload") {
         if (!(await limit(db, "upload:" + owner, 60, 3600)))
           return fail("Hourly upload limit reached.", 429);

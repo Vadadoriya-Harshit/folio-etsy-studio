@@ -1,4 +1,5 @@
 "use client";
+import { PhotoGrid } from "./photo-actions";
 import dynamic from "next/dynamic";
 const ApplicationLogs = dynamic(() => import("./application-logs"));
 import ThemeMenu from "./theme-menu";
@@ -579,6 +580,27 @@ export default function Page() {
       !row.shop.processing ||
       JSON.stringify(row.shop) !== JSON.stringify(data.shop));
   const locked = row && !["review", "approved"].includes(row.status);
+  function changeSinglePhoto(op,key,file) {
+    run(async()=>{
+      const form = new FormData();
+      form.set("id",row.id);
+      form.set("rev",String(row.rev));
+      form.set("op",op);
+      if (key) form.set("key",key);
+      if (file) form.set("image",file);
+      const result = await api("single-photo",form);
+      await refresh();
+      select(row.id);
+      if(filter!=="All") filterBy("All");
+      slide(op==="add" ? row.keys.length : Math.min(row.keys.indexOf(key),result.keys.length-1));
+      notice("Photos saved · review before approval");
+    },"Saving photos…");
+  }
+  const photoControls = row && <PhotoGrid
+    name={row.name} disabled={!!busy} current={idx} select={slide}
+    pics={row.keys.map(key=>({key,src:photo(key)+(preview?"":"&thumb=1")}))}
+    change={!locked && !row.etsyId ? changeSinglePhoto : null}/>;
+
   const format = (x) => x.shop.currency + " " + Number(x.price).toFixed(2);
   const modalProps = { close: () => show("") };
   return (
@@ -903,7 +925,7 @@ export default function Page() {
                 </section>
               )}
               {row && (
-                <section className="panel" key={row.id + row.rev}>
+                <section className="panel" key={row.id}>
                   <div className="row bar">
                     <div className="actions">
                       <button
@@ -988,18 +1010,7 @@ export default function Page() {
                           {idx + 1} / {row.keys.length}
                         </span>
                       </div>
-                      <div className="thumbs">
-                        {row.keys.map((k, i) => (
-                          <button
-                            key={i}
-                            aria-label={"Photo " + (i + 1)}
-                            className={idx === i ? "current" : ""}
-                            onClick={() => slide(i)}
-                          >
-                            <img src={photo(k)} alt="" />
-                          </button>
-                        ))}
-                      </div>
+                      {photoControls}
                       <small>
                         {row.sandbox
                           ? "Demo only • Cannot publish to Etsy"
@@ -1215,7 +1226,7 @@ export default function Page() {
               await api("templates", { list });
               set((d) => ({ ...d, templates: list }));
             }}
-            item={row}
+            item={row} photoControls={photoControls}
             shop={row.shop}
             submit={(value) => act("variants", value)}
           />

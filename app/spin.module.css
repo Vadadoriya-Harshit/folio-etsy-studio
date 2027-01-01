@@ -52,3 +52,7 @@
   .exportRow label { font-size:0; }
   .exportRow select { font-size:13px; }
 }
+.strip .frameTile { position:relative; min-width:0; }
+.frameTile button:first-child { width:100%; }
+.strip .frameTile button.frameRemove { position:absolute; top:-2px; right:-2px; padding:0; min-height:24px; height:24px; width:24px; border-radius:50%; background:var(--paper); color:var(--ink); }
+.strip .frameTile button.frameRemove:hover { background:#b72838; color:white; }

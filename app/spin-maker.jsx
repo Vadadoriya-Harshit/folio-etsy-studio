@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RotateCcw, Scan, Rotate3D, ArrowLeft, ArrowRight, Pause, Play, Download, Plus, Trash2, ArrowLeftRight } from "lucide-react";
+import { RotateCcw, Scan, Rotate3D, ArrowLeft, ArrowRight, Pause, Play, Download, Plus, X, Trash2, ArrowLeftRight } from "lucide-react";
 import s from "./spin.module.css";
 
 import { formats } from "../lib/spin-framing";
@@ -421,8 +421,18 @@ export default function SpinMaker({ visible }) {
 
           </details>
         </>}
+        {!special && count>0 && <div className={s.strip}>
+          {frames.map((frame,i)=><div className={s.frameTile} key={frame.id}>
+            <button title={frame.file.name} disabled={!!busy} aria-label={"Select angle "+(i+1)}
+              aria-pressed={index===i} onClick={()=>mode==="hull"?seek(i/count):select(i)}>
+              <img src={frame.src} alt=""/>{i+1}
+            </button>
+            <button className={s.frameRemove} disabled={!!busy} aria-label={"Remove angle "+(i+1)}
+              onClick={()=>update(frames.filter((_,j)=>j!==i),Math.max(0,index-(i<=index?1:0)))}><X/></button>
+          </div>)}
+          <button disabled={!!busy || count>=limit} aria-label="Add more angles" onClick={()=>input.current.click()}><Plus/>Add</button>
+        </div>}
         {count > 1 && <>
-          <div className={s.strip}>{frames.map((frame,i) => <button key={frame.id} title={frame.file.name} disabled={!!busy} aria-label={"Select angle " + (i+1)} aria-pressed={index===i} onClick={() => { if(mode!=="hull"){select(i);return;} seek(i/count); }}><img src={frame.src} alt=""/>{i+1}</button>)}</div>
           <div className={s.bar}>
             <button aria-label="Move earlier" disabled={!!busy || !index} onClick={() => move(index-1)}><ArrowLeft/></button>
             <button aria-label="Move later" disabled={!!busy || index===count-1} onClick={() => move(index+1)}><ArrowRight/></button>
