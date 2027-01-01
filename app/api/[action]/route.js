@@ -1,3 +1,4 @@
+import { quotaStatus } from "../../../lib/gemini-meter";
 import { planPhoto } from "../../../lib/single-photo";
 import { readAIStatus } from "../../../lib/ai-status.js";
 import { systemHealth } from "../../../lib/system-health";
@@ -477,6 +478,10 @@ export async function POST(r, { params }) {
     const { owner } = user;
     logDb = db;
     stageName = "execute";
+    if (action === "gemini-quota") {
+      if (!(await limit(db, "gemini-quota:" + owner, 24, 60))) return fail("Refresh in a minute.", 429);
+      return json(await quotaStatus(db,consoleAllowed(owner)));
+    }
     if (action === "system-health") {
       if (!consoleAllowed(owner)) return fail("Unknown route", 404);
       if (!(await limit(db, "health:" + owner, 18, 60))) return fail("Wait a minute before refreshing.", 429);

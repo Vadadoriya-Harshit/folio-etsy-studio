@@ -1,0 +1,17 @@
+.dialog { width:min(540px,94vw); max-height:88dvh; margin:auto; padding:22px; border-radius:20px; border:1px solid var(--line); background:var(--paper); color:var(--ink); box-shadow:0 18px 80px #0003; overflow:auto; font-size:14px; }
+.dialog:not([open]) { display:none; }
+.dialog[open] { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
+.dialog::backdrop { background:#07152285; backdrop-filter:blur(4px); }
+.dialog h2,.dialog p { margin:0; }
+.dialog small { color:var(--muted); display:block; font-size:12px; line-height:1.5; }
+.line,.hero,.inputs { display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+.dialog a,.dialog button { display:inline-flex; align-items:center; gap:6px; font-size:13px; width:fit-content; }
+.dialog a,.line b { color:var(--green); }
+.hero { padding:16px; background:var(--soft); border-radius:14px; }
+.hero strong { color:var(--green); font-size:28px; font-variant-numeric:tabular-nums; }
+.dialog article { padding:14px; display:grid; gap:8px; border-radius:14px; border:1px solid var(--line); overflow-wrap:anywhere; }
+.dialog progress { width:100%; height:9px; accent-color:var(--green); }
+.inputs { align-items:end; }
+.inputs label { flex:1; min-width:110px; font-size:12px; }
+.inputs input { width:100%; padding:7px; margin-top:4px; }
+.dialog button { min-height:34px; padding:7px 10px; }

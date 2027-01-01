@@ -7,6 +7,7 @@ import { LangSwitch } from "./lang";
 import EtsySetup from "./etsy-setup";
 import Bulk from "./bulk";
 import Orders from "./orders";
+import GeminiQuota from "./gemini-quota";
 import PhotoReview from "./photo-review";
 import Namer from "./namer";
 import SpinMaker from "./spin-maker";
@@ -607,6 +608,7 @@ export default function Page() {
   const modalProps = { close: () => show("") };
   return (
     <>
+      <GeminiQuota account={data.seller?.id} key={data.seller?.id || "preview"} api={api} preview={data.preview}/>
       <header className="sidebar" inert={!!busy}>
         <div className="sideTop tw:mb-2! tw:border-b! tw:border-(--line)! tw:px-1! tw:pb-4! tw:pt-0.5!">
           <ShopBrand data={data} account={account} checking={checking} />

@@ -11,6 +11,7 @@ if (media.some(Boolean) && !media.every((v) => v?.trim())) throw Error("Incomple
 const connection = await mongoose.createConnection(env.MONGODB_URI, {
   maxPoolSize: 6, serverSelectionTimeoutMS: 6000,
 }).asPromise();
+globalThis.folioMeterDb = connection.db;
 const stopQueue = startAIQueue(() => connection.db, aiJob, "worker");
 const server = importServer(connection.db, ingest, env);
 server.listen(Number(env.PORT || 8080), "0.0.0.0", () => console.info("Folio import worker ready"));
