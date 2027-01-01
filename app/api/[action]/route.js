@@ -1,3 +1,4 @@
+import { readAIStatus } from "../../../lib/ai-status.js";
 import { consoleAllowed, readConsole } from "../../../lib/server-console";
 import { logsEnabled, readLogs, recordLog, importLog } from "../../../lib/application-logs";
 import {
@@ -458,6 +459,14 @@ export async function POST(r, { params }) {
       if (!(await limit(db, "console:" + owner, 24, 60))) return fail("Wait a minute before refreshing.", 429);
       const output = await readConsole(owner, await r.json());
       return output.error ? fail(output.error, output.status) : json(output);
+    }
+    if (action === "ai-status") {
+      if (!logsEnabled()) return fail("Unknown route", 404);
+      if (!(await limit(db, "ai-status:" + owner, 24, 60))) return fail("Wait a minute before refreshing.", 429);
+      const ctx = await currentWorkspace();
+      const batch = (await r.json())?.batch;
+      if (typeof batch !== "string" || batch.length > 90) return fail("Invalid batch", 400);
+      return json(await readAIStatus(db, { owner, shop: ctx.shop.id }, batch));
     }
     if (action === "application-logs") {
       if (!logsEnabled()) return fail("Unknown route", 404);

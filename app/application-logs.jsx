@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Server, Cpu, RefreshCw, ScrollText } from "lucide-react";
+import AIStatus from "./ai-status";
 import ServerConsole from "./server-console";
 import styles from "./application-logs.module.css";
 
@@ -11,14 +12,15 @@ function duration(ms) {
   return ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(2) + " s";
 }
 export default function ApplicationLogs({ api, onDisabled, serverConsole }) {
-  const [consoleView, showConsole] = useState(false);
+  const [view, selectView] = useState("Events");
   return (
     <section className={styles.logs} aria-label="Application logs">
-      {serverConsole && <div className={styles.tabs} role="group" aria-label="Log view">
-        <button aria-pressed={!consoleView} onClick={() => showConsole(false)}>Events</button>
-        <button aria-pressed={consoleView} onClick={() => showConsole(true)}>Server Console</button>
-      </div>}
-      {serverConsole && consoleView ? <ServerConsole api={api} onDisabled={onDisabled} /> :
+      <div className={styles.tabs} role="group" aria-label="Log view">
+        {["Events", "AI Status", ...(serverConsole ? ["Server Console"] : [])].map(tab =>
+          <button key={tab} aria-pressed={view === tab} onClick={() => selectView(tab)}>{tab}</button>)}
+      </div>
+      {view === "AI Status" ? <AIStatus api={api} onDisabled={onDisabled} /> :
+       serverConsole && view === "Server Console" ? <ServerConsole api={api} onDisabled={onDisabled} /> :
         <ShopEvents api={api} onDisabled={onDisabled} />}
     </section>
   );
