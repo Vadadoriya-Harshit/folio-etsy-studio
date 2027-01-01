@@ -42,3 +42,26 @@ test("review groups interleaved paths in numeric order and preserves folder coun
  assert.deepEqual(filtered.items,[rows[1]]);
  assert.deepEqual(reviewFolders(rows,[]),[]);
 });
+
+import {visualPlan,scanPhotos} from "../lib/photo-review.js";
+test("visual scan reports the exact folder and resumes past completed negative results",async()=>{
+ const photos=["B/one.jpg","A/2.jpg","A/1.jpg","B/skipped.jpg"].map((path,i)=>({path,flags:[],blocked:i===3}));
+ const seen=[];
+ const callbacks={begin:j=>seen.push([j.folder,j.position,j.row.path]), stopped:()=>seen.length===1,
+   check:async()=>[],commit:(r,marks)=>{r.marks=marks;}};
+ assert.equal(await scanPhotos(visualPlan(photos),callbacks),"paused");
+ const p=visualPlan(photos);
+ assert.deepEqual([p.checked,p.jobs.length,p.skipped,p.total],[1,2,1,3]);
+ assert.equal(await scanPhotos(p,{...callbacks,stopped:()=>false,check:async()=>["logo"]}),"complete");
+ assert.deepEqual(seen,[["A",1,"A/1.jpg"],["A",2,"A/2.jpg"],["B",1,"B/one.jpg"]]);
+ assert.equal(visualPlan(photos).flagged,2);
+ assert.equal(visualPlan(photos).jobs.length,0);
+});
+test("failed visual response keeps the current photo pending and stops later requests",async()=>{
+ const photos=["A/1.jpg","A/2.jpg","B/3.jpg"].map(path=>({path,flags:[]}));
+ const seen=[];
+ await assert.rejects(scanPhotos(visualPlan(photos),{stopped:()=>false,begin:j=>seen.push(j.row.path),
+  check:async()=>seen.length===1?[]:undefined,commit:(r,marks)=>{r.marks=marks;}}));
+ assert.deepEqual(seen,["A/1.jpg","A/2.jpg"]);
+ assert.equal(visualPlan(photos).jobs[0].row.path,"A/2.jpg");
+});
