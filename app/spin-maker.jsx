@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw, Scan, Rotate3D, ArrowLeft, ArrowRight, Pause, Play, Download, Plus, X, Trash2, ArrowLeftRight } from "lucide-react";
 import s from "./spin.module.css";
+import AngleGuide from "./angle-guide";
 
 import { formats } from "../lib/spin-framing";
 import { createPainter } from "../lib/catalog-render";
@@ -309,12 +310,13 @@ export default function SpinMaker({ visible }) {
             <input type="range" aria-label="Preview position" disabled={!ready || !!busy} min="0" max="999" value={Math.min(999,cursor)} onChange={e=>seek(+e.target.value/1000)}/>
             <b>{Math.floor(cursor/10)}%</b>
           </div>
-          <small>{special?frames[0].file.name:"Estimated 3D · 360°"} · {ready?"Preview":building?mode==="hull"?"Reconstructing 3D surface…":"Preparing preview":"Preview unavailable"}</small>
+          <small>{special?frames[0].file.name:mode==="showcase"?"Showcase · single photo":"Estimated 3D · 360°"} · {ready?"Preview":building?mode==="hull"?"Reconstructing 3D surface…":"Preparing preview":"Preview unavailable"}</small>
         </> : <button className={s.drop} disabled={!!busy} onClick={() => input.current.click()}>
           <Rotate3D size={58}/><strong>Drop your product media</strong>
           <span>Choose jewellery photos or a GLB model</span>
           <small>GLB · JPG · PNG · WebP</small>
         </button>}
+        {!count && <AngleGuide count={0}/>}
       </div>
       <div className={s.exportRow}>
         <label className={s.head}>Duration<select aria-label="Duration" value={seconds} disabled={!!busy} onChange={e => { duration(+e.target.value); save(null); }}>
@@ -331,6 +333,7 @@ export default function SpinMaker({ visible }) {
       <div className={s.panel}>
         <div className={s.head}><h2>{!count?"Create a 360° spin":special?"Your 3D model":"Jewellery studio"}</h2>
           {!special && <button disabled={!!busy || count===limit} onClick={()=>input.current.click()}><Plus/>{count?"Add photos":"Choose media"}</button>}</div>
+        {!!count && !special && <AngleGuide count={count}/>}
         {(()=>{
               const main=frames.find(f=>f.id===settings.face)||frames[0];
               const q=main?.quality;
@@ -351,9 +354,11 @@ export default function SpinMaker({ visible }) {
           Straighten tilted photos before building (only turns the photo)
         </label>}
         {!count && <>
-          <p>For rings, earrings, bracelets, necklaces and pendants, start with a clear front view. Add a matching reverse view for back detail. Name files front, back and side for automatic selection.</p>
-          <p>Already have a 3D model? Use a self-contained GLB up to 40 MB. For photo reconstruction, capture 8–72 evenly spaced views around a full circle. Use a fixed level camera, white background and centred product. Number files in rotation order.</p>
-          <small>For a rectangular coloured cluster ring, try a straight face photo and a side photo showing the entire band. Single-photo 3D views have estimated depth and a plain reverse.</small>
+          <h2>Camera setup</h2>
+          <p>Centre the whole piece on a plain white background. Keep the lens level, with the same zoom and lighting for every shot. Rotate only the product.</p>
+          <p>Use 8–72 evenly spaced photos for <b>3D from a full turn</b>. For more detail, try 12 shots at 30° or 24 at 15°. Check the preview before exporting. The 3D shape is estimated.</p>
+          <small>Only have a few photos? Name them front, back and side. For rings, show the full band from the side. Hidden details may be estimated or a single photo may use Showcase.</small>
+          <small>Already have a model? Choose a self-contained GLB up to 40 MB.</small>
         </>}
         {count>0 && <>
           {!special && <>
