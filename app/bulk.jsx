@@ -1066,6 +1066,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             continue;
           }
           const { p, body } = job;
+          const trace = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2,"0")).join("");
           if (job.large) heavyActive++;
           active++;
           const began = Date.now();
@@ -1076,7 +1077,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
             // 502/503/504 mean the server is restarting or busy: wait longer each time (about a minute in all)
             for (let n = 0; n < 6; n++) {
               try {
-                const res = await api("bulk-upload", body, undefined, stop.signal);
+                const res = await api("bulk-upload", body, undefined, stop.signal, trace + "." + (n + 1));
                 if (res.importMs) (serverMs += res.importMs, served++);
                 if (res.resumed) skipped++;
                 if (res.state === "failed") invalid++;

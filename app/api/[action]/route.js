@@ -9,6 +9,7 @@ import {
   finishSetup,
   savedApp,
 } from "../../../lib/etsy-app";
+import { diagnostic, uploadTrace } from "../../../lib/request-diagnostics";
 import { uploadError } from "../../../lib/upload-error";
 import { lightFolderBytes } from "../../../lib/lanes";
 import { createDispatcher, routeFolder } from "../../../lib/import-dispatch";
@@ -303,7 +304,7 @@ export async function GET(r, { params }) {
     );
   }
 }
-async function upload(r, db, owner, ctx, items) {
+async function upload(r, db, owner, ctx, items, readForm, mark) {
   const stage = stageFor(r, db, owner);
   const target = ctx.shop;
   if (live && (!ctx.connected || !target.shipping || !target.processing))
@@ -311,9 +312,10 @@ async function upload(r, db, owner, ctx, items) {
       "Connect Etsy and save shop defaults before adding live products.",
     );
   await stage("Reading product details");
-  const f = await r.formData(),
+  const f = await readForm(),
     files = f.getAll("images");
   if (!files.length || files.length > 10) return fail("Choose 1–10 images.");
+  mark("image analysis");
   let parsed = product.safeParse(JSON.parse(f.get("product")));
   if (!parsed.success)
     return fail(
@@ -370,6 +372,7 @@ async function upload(r, db, owner, ctx, items) {
   };
   if (e.GEMINI_API_KEY && f.get("sample") !== "yes") {
     try {
+      mark("AI writing");
       await stage("Gemini is writing the title, description and tags");
       Object.assign(row, await generate(row, images[0]), { ai: true });
     } catch {
@@ -380,6 +383,7 @@ async function upload(r, db, owner, ctx, items) {
 
   if (await items.duplicate(row))
     row.warning = "Duplicate description. Edit before approval.";
+  mark("photo storage");
   await stage("Saving private photos");
   row.keys = [];
   try {
@@ -400,7 +404,22 @@ export async function POST(r, { params }) {
   )
     return fail("Invalid origin", 403);
   const { action } = await params;
-  let stageName = "session", logScope, logDb;
+  let stageName = "session", logScope, logDb, operation;
+  const trace = action === "bulk-upload" ? uploadTrace(r.headers) : "";
+  async function readJSON() {
+    stageName = "read JSON";
+    const value = await r.json();
+    if (action === "bulk" || action === "manage") operation = value?.op;
+    stageName = "execute";
+    return value;
+  }
+  async function readForm() {
+    stageName = "read multipart data";
+    const form = await r.formData();
+    if (action === "edit-photo" || action === "single-photo") operation = form.get("op");
+    stageName = "execute";
+    return form;
+  }
   const started = Date.now();
   const length = Number(r.headers.get("content-length"));
   if (
@@ -418,7 +437,7 @@ export async function POST(r, { params }) {
   try {
     const db = await database();
     if (action === "login") {
-      const input = await r.json();
+      const input = await readJSON();
       const result = await begin(db, input);
       if (!result) {
         if (input.kind === "signup")
@@ -439,7 +458,7 @@ export async function POST(r, { params }) {
       const sid = await finish(
         db,
         r.cookies.get("challenge")?.value,
-        await r.json(),
+        await readJSON(),
       );
       if (!sid)
         return fail(
@@ -457,6 +476,7 @@ export async function POST(r, { params }) {
     if (!user || r.headers.get("x-seller") !== user.owner) return denied();
     const { owner } = user;
     logDb = db;
+    stageName = "execute";
     if (action === "system-health") {
       if (!consoleAllowed(owner)) return fail("Unknown route", 404);
       if (!(await limit(db, "health:" + owner, 18, 60))) return fail("Wait a minute before refreshing.", 429);
@@ -465,14 +485,14 @@ export async function POST(r, { params }) {
     if (action === "server-console") {
       if (!consoleAllowed(owner)) return fail("Unknown route", 404);
       if (!(await limit(db, "console:" + owner, 24, 60))) return fail("Wait a minute before refreshing.", 429);
-      const output = await readConsole(owner, await r.json());
+      const output = await readConsole(owner, await readJSON());
       return output.error ? fail(output.error, output.status) : json(output);
     }
     if (action === "ai-status") {
       if (!logsEnabled()) return fail("Unknown route", 404);
       if (!(await limit(db, "ai-status:" + owner, 24, 60))) return fail("Wait a minute before refreshing.", 429);
       const ctx = await currentWorkspace();
-      const batch = (await r.json())?.batch;
+      const batch = (await readJSON())?.batch;
       if (typeof batch !== "string" || batch.length > 90) return fail("Invalid batch", 400);
       return json(await readAIStatus(db, { owner, shop: ctx.shop.id }, batch));
     }
@@ -491,6 +511,7 @@ export async function POST(r, { params }) {
     if (action === "bulk" || action === "bulk-upload" || action === "edit-photo") {
       if (!(await limit(db, "bulk:" + owner, 850, 60)))
         return fail("Slow down and resume in a minute.", 429);
+      stageName = "workspace";
       const [ctx, uploadAllowed] = await Promise.all([
         currentWorkspace(),
         action === "bulk-upload" ? limit(db, "photos:" + owner, 1500, 3600) : true,
@@ -501,7 +522,7 @@ export async function POST(r, { params }) {
         if (!(await limit(db, "photos:" + owner, 1500, 3600))) return fail("Photo limit reached. Retry later.", 429);
         const release = await ingestSlot();
         try {
-          const result = await editPhoto(db, logScope, await r.formData());
+          const result = await editPhoto(db, logScope, await readForm());
           void recordLog(db, logScope, "main", "edit", "info", Date.now() - started);
           return json(result);
         } finally { release(); }
@@ -515,28 +536,33 @@ export async function POST(r, { params }) {
           void recordLog(db, logScope, "main", "busy", "warning");
           return fail("The server is busy. Retrying in a moment.", 503);
         }
+        stageName = "wait for slot";
         let release = await ingestSlot(), held = true;
         // while a worker has the folder this server keeps no import slot, so the workers add to the speed
         const free = () => { if (held) { held = false; release(); } };
         try {
-          stageName = "read multipart data";
-          const form = await r.formData();
-          stageName = "read batch";
+          const form = await readForm();
+          stageName = "worker dispatch";
           const scope = { owner, shop: ctx.shop.id };
           const remote = await routeFolder(db, scope, form, ingestBusy > 1, free,
             dispatchVideo, dispatchImport, length > 0 && length <= lightFolderBytes);
           // the worker did not take it: wait for a slot here and import it locally
           if (!remote && !held) { release = await ingestSlot(); held = true; }
+          stageName = "read batch";
           const result = remote || await ingest(db, scope, form, (stage) => {
             stageName = stage;
           });
           void importLog(db, scope, result, Date.now() - started);
+          if (trace && !trace.endsWith(".1") && (result.resumed || ["draft","waiting"].includes(result.state))) {
+            console.info("[Folio] retry saved api=bulk-upload upload=" + trace + " ms=" + (Date.now() - started));
+            void recordLog(db, scope, "main", "retrySaved", "info", Date.now() - started, trace);
+          }
           return json(result);
         } finally {
           if (held) release();
         }
       }
-      const input = await r.json();
+      const input = await readJSON();
       if (input.op === "ai") {
         // Start authenticated readiness probes during preflight, before any files arrive.
         if (input.warmVideo === true) void dispatchVideo(db, logScope, null, false);
@@ -558,7 +584,7 @@ export async function POST(r, { params }) {
     if (action === "name-folder") {
       if (!(await limit(db, "namer:" + owner, 300, 3600)))
         return fail("Too many folders named this hour. Try again later.", 429);
-      const form = await r.formData();
+      const form = await readForm();
       const files = form.getAll("images").filter((f) => typeof f !== "string" && f.size && f.size <= 3 * 1024 * 1024).slice(0, 2);
       if (!files.length) return fail("Send one or two photos.", 400);
       return json(await nameFolder(await Promise.all(files.map(async (f) => Buffer.from(await f.arrayBuffer())))));
@@ -572,7 +598,7 @@ export async function POST(r, { params }) {
       if (!origin.startsWith("https://")) return fail("Etsy requires HTTPS.");
       if (length > 2048 || !(await limit(db, "connect:" + owner, 10, 600)))
         return fail("Check the form or try again in a few minutes.", 429);
-      const body = await r.json();
+      const body = await readJSON();
       const parsed = etsyInput.safeParse(body);
       const reuse =
         body && body.constructor === Object && !Object.keys(body).length;
@@ -638,22 +664,22 @@ export async function POST(r, { params }) {
     }
     if (action === "orders") {
       const { account, access, client } = await shared();
-      return json(await orders(access, account, client, await r.json()));
+      return json(await orders(access, account, client, await readJSON()));
     }
     if (action === "production") {
       const { account } = await shared();
       if (!(await limit(db, "prod:" + owner, 600, 3600))) return fail("Too many updates. Wait a few minutes.", 429);
-      return json(await production(db, owner, account.id, await r.json()));
+      return json(await production(db, owner, account.id, await readJSON()));
     }
     if (action === "trending") {
       if (!(await limit(db, "trend:" + owner, 30, 600))) return fail("Too many searches. Wait a few minutes.", 429);
       const { client } = await shared();
-      return json(await trending(client, (await r.json()).topic));
+      return json(await trending(client, (await readJSON()).topic));
     }
     if (action === "listingphotos") {
       if (!(await limit(db, "lphoto:" + owner, 40, 3600))) return fail("Hourly photo limit reached.", 429);
       const { account, access, client } = await shared();
-      const form = await r.formData();
+      const form = await readForm();
       const id = z.string().regex(/^\d{1,20}$/).parse(String(form.get("id")));
       if (form.has("remove")) {
         return exclusive(db, owner, async () => {
@@ -671,10 +697,10 @@ export async function POST(r, { params }) {
     }
     if (action === "finance") {
       const { account, access, client } = await shared();
-      return json(await finance(access, account, client, await r.json()));
+      return json(await finance(access, account, client, await readJSON()));
     }
     if (action === "webtrends") {
-      const body = await r.json();
+      const body = await readJSON();
       const region = String(body.region || "world");
       if (!REGIONS[region]) return fail("Choose a listed region.");
       const today = new Date().toISOString().slice(0, 10),
@@ -689,7 +715,7 @@ export async function POST(r, { params }) {
     }
     if (action === "manage") {
       const { account, access, client } = await shared();
-      const body = await r.json();
+      const body = await readJSON();
       try {
         const out = await manage(access, account, client, body);
         if (body.op === "update") await audit(db, owner, "listing-edited").catch(() => {});
@@ -716,7 +742,7 @@ export async function POST(r, { params }) {
       const { account, access, client } = await shared();
       return json(await sales(access, account, client));
     }
-    const body = ["upload","single-photo"].includes(action) ? null : await r.json();
+    const body = ["upload","single-photo"].includes(action) ? null : await readJSON();
     return await exclusive(db, owner, async () => {
       const ctx = await currentWorkspace();
       if (action === "templates") {
@@ -771,7 +797,7 @@ export async function POST(r, { params }) {
       logScope = { owner, shop: ctx.shop.id };
       if (action === "single-photo") {
         if (!(await limit(db, "single-photo:"+owner, 180, 3600))) return fail("Hourly photo limit reached.",429);
-        const form = await r.formData();
+        const form = await readForm();
         const old = await items.find(form.get("id"));
         const {next, oldKey, file, index} = planPhoto(old, form);
         let added;
@@ -798,7 +824,7 @@ export async function POST(r, { params }) {
       if (action === "upload") {
         if (!(await limit(db, "upload:" + owner, 60, 3600)))
           return fail("Hourly upload limit reached.", 429);
-        const result = await upload(r, db, owner, ctx, items);
+        const result = await upload(r, db, owner, ctx, items, readForm, name => { stageName = name; });
         void recordLog(db, logScope, "main", result.ok ? "single" : "error", result.ok ? "info" : "error", Date.now() - started);
         if (result.ok) await audit(db, owner, action);
         return result;
@@ -859,6 +885,7 @@ export async function POST(r, { params }) {
         )
           return fail("Duplicate product in bulk studio.");
       const stage = stageFor(r, db, owner);
+      stageName = "verify shop";
       await stage("Verifying Etsy shop and owner");
       const { account, access, client } = await verify(db, owner, ctx);
       if (
@@ -876,6 +903,7 @@ export async function POST(r, { params }) {
       row.destination = account;
       await items.change(row, rev);
       try {
+        stageName = "publish listing";
         await push(
           row,
           photos,
@@ -899,20 +927,21 @@ export async function POST(r, { params }) {
       return json(row);
     });
   } catch (err) {
-    if (logScope) void recordLog(logDb, logScope, "main", "error", "error", Date.now() - started);
+    const elapsed = Date.now() - started;
+    const info = diagnostic({ action, op: operation, stage: stageName, elapsed, err,
+      disconnected: r.signal.aborted, trace, length });
+    if (logScope) void recordLog(logDb, logScope, "main", info.code,
+      info.interrupted ? "warning" : "error", elapsed, info.detail);
+    if (info.interrupted || info.timeout) {
+      if (info.interrupted) console.info(info.message);
+      else console.warn(info.message);
+      // Only the existing duplicate-safe bulk uploader retries a 503 automatically.
+      return fail(info.reading ? "Request interrupted while receiving data." :
+        "Request interrupted. Check the saved status before trying again.", 503);
+    }
     if (action === "bulk-upload") {
       const [status, message] = uploadError(err);
-      const code = String(err?.code || err?.status || "")
-        .replace(/[^a-zA-Z0-9_-]/g, "")
-        .slice(0, 30);
-      console.warn(
-        "[Folio upload]",
-        stageName,
-        status,
-        err?.name,
-        code,
-        message,
-      );
+      console.warn(info.message, "status=" + status, message);
       return fail(message + " (" + stageName + ")", status);
     }
     if (err instanceof LoginThrottled)
@@ -928,7 +957,7 @@ export async function POST(r, { params }) {
       )
     )
       return fail(err.message);
-    console.warn("[Folio]", String(err?.name), String(err?.message).slice(0, 160));
+    console.warn(info.message);
     return fail(
       "Unable to complete this action. Check the studio configuration and try again.",
       503,

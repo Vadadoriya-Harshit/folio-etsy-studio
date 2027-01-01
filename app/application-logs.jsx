@@ -67,7 +67,7 @@ function ShopEvents({ api, onDisabled }) {
   }, [api, auto, tick]);
   const rows = data?.[source] || [];
   const visible = rows.filter((row) => (level === "all" || row.level === level) &&
-    row.message.toLowerCase().includes(query.trim().toLowerCase()));
+    (row.message + " " + (row.detail || "")).toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <>
       <div className={styles.head}>

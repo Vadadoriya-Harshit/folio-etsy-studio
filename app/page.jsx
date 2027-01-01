@@ -82,7 +82,7 @@ function enterPreview(initial) {
   preview = createPreviewSession(initial);
   return preview.list();
 }
-async function api(action, body, job, signal) {
+async function api(action, body, job, signal, uploadTrace) {
   if (preview) return preview.call(action, body);
   let r = await fetch(
     "/api/" + action,
@@ -93,6 +93,7 @@ async function api(action, body, job, signal) {
             "x-folio": "1",
             "x-seller": sellerId,
             "x-shop": shopId,
+            ...(action === "bulk-upload" && uploadTrace ? { "x-upload-trace": uploadTrace } : {}),
             ...(job ? { "x-job": job } : {}),
           },
           body: body instanceof FormData ? body : JSON.stringify(body),
