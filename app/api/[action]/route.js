@@ -45,7 +45,7 @@ import {
   authorize,
   generate,
   push,
-  nameFolder,
+  nameFolder, checkMarks,
 } from "../../../lib/services";
 // a small server has little memory: a 30 MB folder upload costs about three times that while it is decoded
 const dispatchImport = createDispatcher(process.env);
@@ -429,7 +429,7 @@ export async function POST(r, { params }) {
         ? 32 * 1024 * 1024
         : action === "bulk"
           ? 4 * 1024 * 1024
-          : action === "name-folder"
+          : ["name-folder","check-marks"].includes(action)
             ? 8 * 1024 * 1024
             : 64000)
   )
@@ -581,6 +581,13 @@ export async function POST(r, { params }) {
     }
     if (!(await limit(db, "actions:" + owner, 200, 60)))
       return fail("Too many actions. Try again in a minute.", 429);
+    if (action === "check-marks") {
+      if (length > 1500000) return fail("Preview too large.",413);
+      if (!(await limit(db,"marks:"+owner,300,3600))) return fail("Hourly visual check limit reached.",429);
+      const image=(await readForm()).get("image");
+      if (!image?.size) return fail("Photo required.");
+      return json(await checkMarks(Buffer.from(await image.arrayBuffer())));
+    }
     if (action === "name-folder") {
       if (!(await limit(db, "namer:" + owner, 300, 3600)))
         return fail("Too many folders named this hour. Try again later.", 429);

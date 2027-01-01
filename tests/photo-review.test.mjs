@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { zipSync,unzipSync } from "fflate";
+import {readBatch,archive,tint,renderPhoto,inspect} from "../lib/photo-review.js";
+
+test("archive keeps paths, extra files, empty files and media beyond listing limits",async()=>{
+ const members={"a/sub/.note":new Uint8Array(), "b/test.mp4":new Uint8Array([8,3])};
+ for(let n=0;n<13;n++)members["a/sub/"+n+".jpg"]=new Uint8Array([n]);
+ const rows=await readBatch([new File([zipSync(members)],"input.zip")]);
+ assert.equal(rows.length,15);
+ rows.find(r=>r.path==="a/sub/0.jpg").edited=new Blob([new Uint8Array([77])]);
+ members["a/sub/0.jpg"][0]=77;
+ assert.deepEqual({...unzipSync(new Uint8Array(await (await archive(rows,()=>{})).arrayBuffer()))},members);
+});
+test("reject archive traversal or conflicting names",async()=>{
+ for(const paths of [["../x.jpg"],["a\\x"],["a.jpg","A.JPG"]])
+ await assert.rejects(readBatch(paths.map(path=>({path,file:new File(["test"],"file")}))));
+});
+test("preserve enclosed light detail and change outer background",()=>{
+ const p=new Uint8ClampedArray(5*5*4).fill(255);
+ for(const i of [7,11,13,17])p[i*4]=0;
+ tint(p,5,5,[230,240,250]);
+ assert.equal(p[0],230);assert.equal(p[12*4],255);assert.equal(p[7*4],0);
+});
+test("flagged originals cannot be re-encoded",async()=>{
+ const row=await inspect({path:"Cartier/p.jpg",file:new File(["Shutterstock https://some-shop.com/"],"p.jpg")});
+ assert.ok(row.flags.some(f=>f.includes("Brand")));
+ assert.ok(row.flags.some(f=>f.includes("some-shop.com")));
+ await assert.rejects(renderPhoto({flags:[],marks:["logo"]},null));
+});
