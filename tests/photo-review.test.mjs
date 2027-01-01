@@ -28,3 +28,17 @@ test("flagged originals cannot be re-encoded",async()=>{
  assert.ok(row.flags.some(f=>f.includes("some-shop.com")));
  await assert.rejects(renderPhoto({flags:[],marks:["logo"]},null));
 });
+
+import { reviewFolders } from "../lib/photo-review.js";
+test("review groups interleaved paths in numeric order and preserves folder counts under filters",()=>{
+ const rows=["Box 10/Ring/cover.jpg","Box 2/Ring/10.jpg","Box 2/Ring/2.jpg","Root/a.jpg","b.jpg"].map((path,i)=>({path,flags:i===1?["flag"]:[]}));
+ const groups=reviewFolders(rows);
+ assert.deepEqual(groups.map(f=>f.path),["","Box 2/Ring","Box 10/Ring","Root"]);
+ assert.deepEqual(groups[1].items,[rows[2],rows[1]]);
+ const [filtered]=reviewFolders(rows,[rows[1]]);
+ assert.equal(filtered.total,2);
+ assert.equal(filtered.flagged,1);
+ assert.equal(filtered.parent,"Box 2");
+ assert.deepEqual(filtered.items,[rows[1]]);
+ assert.deepEqual(reviewFolders(rows,[]),[]);
+});
