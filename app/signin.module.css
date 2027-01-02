@@ -1,0 +1,187 @@
+.screen.screen {
+  --paper: white;
+  --green: #1455ca;
+  --ink: #112853;
+  --muted: #546887;
+  --line: #d8e5f5;
+  --soft: #eff6ff;
+  color-scheme: light;
+  color: var(--ink);
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: auto;
+  scrollbar-gutter: auto;
+  padding: clamp(16px, 3vw, 48px);
+  background: linear-gradient(125deg, #c4f6ff, #bddfff 52%, #a1d6ff);
+}
+.glass {
+  width: min(100%, 1280px);
+  margin: auto;
+  padding: clamp(28px, 5vh, 64px) clamp(32px, 6vw, 96px);
+  display: grid;
+  grid-template-columns: minmax(360px, 43%) minmax(0, 1fr);
+  gap: 6%;
+  align-items: center;
+  border: 1px solid #ffffff94;
+  border-radius: 32px;
+  background:
+    radial-gradient(ellipse 34% 52% at 82% 86%, #6487fc, transparent),
+    radial-gradient(ellipse 30% 58% at 100% 38%, #72f4fa, transparent),
+    radial-gradient(ellipse 37% 64% at 57% 46%, #ffffffed, transparent),
+    linear-gradient(35deg, #e8feff, #caf0ff 48%, #b0d6ff);
+  box-shadow: 0 28px 70px #13579829, inset 0 0 60px #ffffff42;
+}
+.card {
+  --pad: clamp(24px, 3vw, 44px);
+  padding: 0 var(--pad) 26px;
+  min-width: 0;
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 20px 54px #17549620, 0 3px 10px #1254a309;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.card > :first-child:not(.tabs) { margin-top: 28px; }
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  margin: 0 calc(-1 * var(--pad));
+  background: #eff6ff;
+  border-radius: 24px 24px 0 0;
+  overflow: hidden;
+}
+.card .tabs button, .card .links button, .control button {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--muted);
+  justify-content: center;
+  min-height: 36px;
+}
+.card .tabs button { height: 52px; }
+.card .tabs button[aria-pressed="true"] {
+  color: var(--green);
+  background: white;
+  box-shadow: inset 0 3px #2285ff;
+}
+.card button:focus-visible { outline-offset: -3px; }
+.brand { margin: 30px auto 18px; }
+.brand strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 23px;
+  color: #123575;
+  font-weight: 750;
+}
+.brand strong svg {
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 10px;
+  color: white;
+  background: linear-gradient(135deg,#1942eb,#00c8ee);
+}
+.card h1, .hero h2 {
+  margin: 0;
+  font: 750 clamp(25px, 2.2vw, 34px)/1.22 "Plus Jakarta Sans Variable", sans-serif;
+  letter-spacing: -.04em;
+  color: #0d2a61;
+}
+.card p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.card form { display: grid; margin-top: 24px; gap: 18px; text-align: left; }
+.field label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 650; }
+.control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 0 15px;
+  background: #f6faff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: #2466c7;
+}
+.control:focus-within { border-color: #298aff; box-shadow: 0 0 0 4px #248bff19; }
+.card .control input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  height: 48px;
+  padding: 0;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  font-size: 16px;
+  background: transparent;
+  color: var(--ink);
+}
+.control button { width: 38px; border-radius: 10px; }
+.card .primary {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: white;
+  background: linear-gradient(108deg, #233ced, #006adb 65%, #00cbe1);
+  border: none;
+  border-radius: 100px;
+  box-shadow: 0 8px 20px #156ff42b;
+}
+.card .primary:hover { filter: brightness(.94); }
+.card .primary svg { width: 18px; }
+.links { display: flex; justify-content: space-between; margin-top: -8px; }
+.links button:only-child { margin: auto; }
+.card .links button:last-child, .card .links button:hover, .card .tabs button:hover { color: var(--green); }
+.card .primary:focus-visible { outline-color: white; }
+.card p.trust {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 18px;
+  font-size: 12px;
+}
+.card > img { display: block; width: 190px; margin: 12px auto; }
+.card code { display: block; user-select: all; overflow-wrap: anywhere; white-space: normal; }
+.card details { margin: 12px 0; color: var(--green); }
+.card summary { cursor: pointer; }
+.hero { text-align: center; color: #176ce9; }
+.hero h2 { margin: 12px 0 26px; line-height: 1.3; }
+.hero img { display: block; width: 100%; max-height: 48vh; object-fit: contain; }
+@media (max-width: 840px) {
+  .glass { display: block; max-width: 490px; padding: 16px; }
+  .hero { display: none; }
+}
+@media (max-width: 520px) {
+  .screen.screen { padding: 14px; }
+  .glass { padding: 0; border: 0; }
+  .card { --pad: 20px; }
+  .card .tabs button, .card .links button { font-size: 12px; }
+}
+@media (max-height: 760px) {
+  .screen.screen { padding-block: 14px; }
+  .glass { padding-block: 20px; }
+  .brand { margin: 20px auto 12px; }
+  .card form { margin-top: 18px; gap: 14px; }
+}
