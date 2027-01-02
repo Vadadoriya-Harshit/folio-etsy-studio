@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 456">
+  <title>Sapphire solitaire with pavé shoulders on a glass plinth</title>
+  <style>
+    .star { transform-box:fill-box; transform-origin:center; }
+    .shine { opacity:0; }
+    @media (prefers-reduced-motion:no-preference) {
+      .star { animation:glint 5s ease-in-out infinite; }
+      .delay { animation-delay:-2.6s; }
+      .shine { animation:light 7s ease-in-out infinite; }
+      .platform { animation:reflect 7s ease-in-out infinite; }
+      @keyframes glint {
+        0%,42%,100% {transform:scale(.28);opacity:.34}
+        52% {transform:scale(1.1);opacity:1}
+        65% {transform:scale(.55);opacity:.65}
+      }
+      @keyframes light {
+        0%,12% {transform:translateX(-140px);opacity:0}
+        17%,39% {opacity:.78}
+        45%,100% {transform:translateX(140px);opacity:0}
+      }
+      @keyframes reflect {0%,50%,100% {opacity:.45} 26% {opacity:1}}
+    }
+  </style>
+  <defs>
+    <linearGradient id="gold">
+      <stop stop-color="#9b5422"/><stop offset=".035" stop-color="#ffdf94"/><stop offset=".09" stop-color="#fffcde"/>
+      <stop offset=".15" stop-color="#ecae59"/><stop offset=".22" stop-color="#985025"/>
+      <stop offset=".32" stop-color="#ffd280"/><stop offset=".45" stop-color="#fff8ce"/>
+      <stop offset=".58" stop-color="#c17a30"/><stop offset=".65" stop-color="#8e4114"/>
+      <stop offset=".79" stop-color="#ffc069"/><stop offset=".94" stop-color="#fff9cf"/><stop offset="1" stop-color="#bd753b"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#ffdc8a"/><stop offset=".18" stop-color="#a1531d"/><stop offset=".32" stop-color="#ffea9e"/>
+      <stop offset=".5" stop-color="#fffce8"/><stop offset=".62" stop-color="#cf8436"/><stop offset=".8" stop-color="#8c4413"/>
+      <stop offset=".94" stop-color="#ffd276"/><stop offset="1" stop-color="#fff7c6"/>
+    </linearGradient>
+    <linearGradient id="glass">
+      <stop stop-color="#5a96f4"/><stop offset=".035" stop-color="#213584"/><stop offset=".15" stop-color="#4177c8"/>
+      <stop offset=".34" stop-color="#152d69"/><stop offset=".62" stop-color="#0a1745"/><stop offset=".85" stop-color="#2351a2"/>
+      <stop offset=".97" stop-color="#4c97dd"/><stop offset="1" stop-color="#15296a"/>
+    </linearGradient>
+    <radialGradient id="top" cy=".2" r=".92">
+      <stop stop-color="#a8e9ff"/><stop offset=".55" stop-color="#4276c9"/><stop offset="1" stop-color="#183775"/>
+    </radialGradient>
+    <radialGradient id="shadow"><stop stop-color="#03092b"/><stop offset="1" stop-color="#071b49" stop-opacity="0"/></radialGradient>
+    <radialGradient id="stud" cx=".32" cy=".25">
+      <stop stop-color="white"/><stop offset=".5" stop-color="#ffe694"/><stop offset="1" stop-color="#b3621f"/>
+    </radialGradient>
+    <linearGradient id="ice" x2=".85" y2="1">
+      <stop stop-color="#ccffff"/><stop offset=".25" stop-color="#26eafb"/><stop offset=".6" stop-color="#0774eb"/><stop offset="1" stop-color="#262699"/>
+    </linearGradient>
+    <linearGradient id="beam">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".62" stop-color="white"/><stop offset=".63" stop-color="white" stop-opacity=".15"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <path id="spark" fill="#fff" d="M0-26Q2-2 19 0 2 2 0 26-2 2-19 0-2-2 0-26"/>
+    <g id="pave">
+      <circle r="10" fill="#fff2b8" stroke="#a65a17"/>
+      <path fill="#88abda" d="m0-9 7 3 2 7-5 7h-8l-5-7 2-7Z"/>
+      <path fill="white" d="M0-9 4-2 7-6 4 2 9 1 4 8 0 4-4 8-3 2-9 1-5-6-3-1Z"/>
+      <path fill="#deffff" d="m0-5 5 5-5 5-5-5Z"/>
+    </g>
+    <g id="shoulder">
+      <use xlink:href="#pave" x="79" y="-86"/>
+      <use xlink:href="#pave" transform="translate(96 -68) scale(.92)"/>
+      <use xlink:href="#pave" transform="translate(108 -48) scale(.83)"/>
+      <use xlink:href="#pave" transform="translate(116 -29) scale(.72)"/>
+      <use xlink:href="#pave" transform="translate(120 -12) scale(.58)"/>
+    </g>
+    <clipPath id="cut"><path d="M-55-60H55L88-24 0 60-88-24Z"/></clipPath>
+  </defs>
+  <g fill="none" stroke="#bbefff" stroke-width=".9">
+    <circle cx="300" cy="207" r="190" opacity=".2"/>
+    <circle cx="300" cy="207" r="176" opacity=".12"/>
+    <ellipse cx="300" cy="207" rx="265" ry="90" transform="rotate(-22 300 207)" opacity=".28"/>
+  </g>
+  <g fill="#bdefff"><circle cx="113" cy="173" r="3"/><circle cx="465" cy="113" r="3"/><circle cx="490" cy="207" r="2"/><circle cx="185" cy="56" r="2"/></g>
+  <ellipse cx="300" cy="418" rx="265" ry="35" fill="url(#shadow)"/>
+  <path d="M89 366v32a211 36 0 0 0 422 0v-32Z" fill="url(#glass)" stroke="#528ccc"/>
+  <path d="M89 389a211 36 0 0 0 422 0" fill="none" stroke="url(#gold)" stroke-width="2"/>
+  <ellipse cx="300" cy="366" rx="211" ry="36" fill="url(#top)" stroke="#b9f4ff" stroke-width="2"/>
+  <ellipse class="platform" cx="300" cy="366" rx="197" ry="30" fill="none" stroke="#a5ddff"/>
+  <ellipse cx="337" cy="369" rx="134" ry="17" fill="url(#shadow)"/>
+  <g transform="translate(313 238) rotate(-19)">
+    <ellipse rx="121" ry="122" fill="none" stroke="#a35720" stroke-width="27"/>
+    <ellipse rx="121" ry="122" fill="none" stroke="url(#gold)" stroke-width="25"/>
+    <ellipse rx="111" ry="113" fill="none" stroke="url(#edge)" stroke-width="7"/>
+    <ellipse cy="-2" rx="131" ry="130" fill="none" stroke="url(#edge)" stroke-width="3"/>
+    <ellipse cy="2" rx="117" ry="118" fill="none" stroke="#fffaca" stroke-width="1.5"/>
+    <use xlink:href="#shoulder"/><use xlink:href="#shoulder" transform="scale(-1 1)"/>
+    <path d="M-83-143Q-57-89-24-93H24Q57-89 83-143Z" fill="url(#gold)" stroke="url(#edge)" stroke-width="4"/>
+    <g transform="translate(0 -127)">
+      <path d="M-55-60H55L88-24 0 60-88-24Z" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/>
+      <g clip-path="url(#cut)">
+        <rect x="-90" y="-62" width="180" height="125" fill="url(#ice)"/>
+        <path fill="#7affff" d="M-88-24-55-60-40-24 0-60 40-24 55-60 88-24Z"/>
+        <path fill="#0089dd" d="M-55-60-40-24 0-60ZM0-60 40-24 55-60Z"/>
+        <path fill="#1157da" d="M-88-24H-40L0 60ZM40-24H88L0 60Z"/>
+        <path fill="#0a2eab" d="M-88-24-39 3 0 60ZM0 60 59-24 88-24Z"/>
+        <path fill="#52faff" d="M-40-24 0 60-10-24ZM40-24 0 60 16-24Z"/>
+        <path fill="#f4ffff" d="M-88-24-55-60-63-28 0-24-40-21ZM0-60 40-24 33-24ZM88-24 55-60 69-25 40-24Z"/>
+        <path fill="none" stroke="#beffff" stroke-width="1.2" d="M-88-24H88M-55-60-40-24 0 60 40-24 55-60M-40-24 0-60 40-24"/>
+        <path class="shine" fill="url(#beam)" d="M-60 64 0-64H56L-4 64Z"/>
+      </g>
+      <g fill="url(#stud)" stroke="#ffe4a2"><circle cx="-84" cy="-22" r="7"/><circle cx="84" cy="-22" r="7"/></g>
+    </g>
+    <path d="M-60-115Q0-82 60-115" stroke="url(#edge)" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <g transform="translate(-55 -187)"><use class="star" xlink:href="#spark"/></g>
+    <g transform="translate(108 -48)"><use class="star delay" xlink:href="#spark"/></g>
+  </g>
+  <g transform="translate(467 70) scale(.7)"><use class="star" xlink:href="#spark"/></g>
+  <g transform="translate(104 302) scale(.45)"><use class="star delay" xlink:href="#spark"/></g>
+</svg>

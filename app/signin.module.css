@@ -18,7 +18,7 @@
   overflow: auto;
   scrollbar-gutter: auto;
   padding: clamp(16px, 3vw, 48px);
-  background: linear-gradient(125deg, #c4f6ff, #bddfff 52%, #a1d6ff);
+  background: radial-gradient(ellipse at 0 0, #f3faff, transparent 65%), linear-gradient(125deg, #d9eeff, #c2d3f8 66%, #a3dcee);
 }
 .glass {
   width: min(100%, 1280px);
@@ -31,11 +31,11 @@
   border: 1px solid #ffffff94;
   border-radius: 32px;
   background:
-    radial-gradient(ellipse 34% 52% at 82% 86%, #6487fc, transparent),
-    radial-gradient(ellipse 30% 58% at 100% 38%, #72f4fa, transparent),
-    radial-gradient(ellipse 37% 64% at 57% 46%, #ffffffed, transparent),
-    linear-gradient(35deg, #e8feff, #caf0ff 48%, #b0d6ff);
-  box-shadow: 0 28px 70px #13579829, inset 0 0 60px #ffffff42;
+    radial-gradient(ellipse 32% 47% at 73% 69%, #2357b9, transparent),
+    radial-gradient(ellipse 37% 56% at 105% 100%, #107d9e, transparent),
+    radial-gradient(ellipse 50% 80% at 4% 0%, #3c60cf, transparent),
+    linear-gradient(125deg, #192f78, #0c1d51 60%, #0c204a);
+  box-shadow: 0 25px 65px #13296638, inset 0 0 1px 1px #ffffff26;
 }
 .card {
   --pad: clamp(24px, 3vw, 44px);
@@ -81,13 +81,13 @@
   display: inline-flex;
   align-items: center;
   color: #102960;
-  font-size: 29px;
+  font-size: 30px;
   font-weight: 800;
   gap: 6px;
   letter-spacing: -.055em;
 }
-.brand strong span { font-weight: 450; color: #335a99; }
-.brand img { margin-right: 3px; }
+.brand strong span { font-weight: 500; color: #375281; }
+.brand img { margin-right: 4px; }
 .card h1, .hero h2 {
   margin: 0;
   font: 750 clamp(25px, 2.2vw, 34px)/1.22 "Plus Jakarta Sans Variable", sans-serif;
@@ -141,7 +141,7 @@
   font-size: 15px;
   font-weight: 700;
   color: white;
-  background: linear-gradient(108deg, #233ced, #006adb 65%, #00cbe1);
+  background: linear-gradient(108deg, #2539c5, #1554d1 56%, #007ea8);
   border: none;
   border-radius: 100px;
   box-shadow: 0 8px 20px #156ff42b;
@@ -172,7 +172,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: #21528a;
+  color: #97e9fd;
   font-size: 11px;
   font-weight: 750;
   letter-spacing: .18em;
@@ -180,38 +180,33 @@
 }
 .eyebrow::before, .eyebrow::after {
   content: "";
-  background: #387ed980;
+  background: #94e5ff82;
   height: 1px;
   width: 32px;
 }
 .hero h2 {
-  margin: 16px 0 24px;
+  margin: 16px 0;
+  color: #f6fbff;
   font-size: clamp(36px, 3.65vw, 54px);
   letter-spacing: -.055em;
   line-height: 1.07;
 }
-.hero h2 em {
-  color: #1855cf;
+.hero h2 span {
+  color: #97ecff;
   font: italic 1.13em/1.04 Georgia, serif;
   letter-spacing: -.045em;
 }
-.art { position: relative; isolation: isolate; }
-.art::before {
-  content: "";
-  position: absolute;
-  inset: 3% 10% 0;
-  z-index: -1;
-  border-radius: 50%;
-  border: 1px solid #ffffff96;
-  background: radial-gradient(ellipse, #fff9, #ffffff26);
-  box-shadow: 0 0 0 24px #ffffff20, 0 0 0 48px #ffffff13;
+.art img {
+  display: block;
+  width: 100%;
+  max-height: 49vh;
+  object-fit: contain;
 }
-.art img { display: block; width: 100%; max-height: 44vh; object-fit: contain; }
 @media (prefers-reduced-motion: no-preference) {
-  .art img { animation: arrive .55s ease-out backwards; }
-  @keyframes arrive {
-    from { opacity: 0; transform: translateY(12px); }
-  }
+  .art img { animation: arrive .6s ease-out backwards; }
+  .brand img { animation: reveal .5s ease-out backwards; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes reveal { from { opacity: 0; transform: scale(.88); } }
 }
 @media (max-width: 840px) {
   .glass { display: block; max-width: 490px; padding: 16px; }
@@ -219,7 +214,7 @@
 }
 @media (max-width: 520px) {
   .screen.screen { padding: 14px; }
-  .glass { padding: 0; border: 0; }
+  .glass { padding: 0; border: 0; background: none; }
   .card { --pad: 20px; }
   .card .tabs button, .card .links button { font-size: 12px; }
 }

@@ -307,9 +307,9 @@ export default function SignIn({
         </section>
         <div className={s.hero}>
           <div className={s.eyebrow}>Jewellery listing studio</div>
-          <h2>Your jewellery,<br /><em>ready for Etsy.</em></h2>
+          <h2>Your jewellery,<br /><span>ready for Etsy.</span></h2>
           <div className={s.art}>
-            <img src="/folio-studio.webp" alt="" fetchPriority="high" />
+            <img src="/veyra-ring.svg" alt="" fetchPriority="high" />
           </div>
         </div>
       </section>
