@@ -1,3 +1,4 @@
+import { ownerCall } from "./owner-client";
 import s from "./signin.module.css";
 import { useState } from "react";
 import {
@@ -59,9 +60,11 @@ export default function SignIn({
     [step, setStep] = useState(null),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
+  const [sent, setSent] = useState(false);
   const kind = invite ? "invite" : mode;
   const request = kind === "signup" || kind === "reset";
   function go(next) {
+    setSent(false);
     change(next);
 
     setStep(null);
@@ -74,7 +77,10 @@ export default function SignIn({
     wait(true);
     fail("");
     try {
-      if (step) {
+      if (kind === "help") {
+        await ownerCall("request", { email: fields.email });
+        setSent(true);
+      } else if (step) {
         await api("otp", fields);
         location.replace("/");
       } else {
@@ -101,7 +107,8 @@ export default function SignIn({
         login: "Welcome back",
         signup: "Create your account",
         reset: "Reset your password",
-        invite: "Accept your invitation",
+        invite: "Set up studio access",
+        help: "Request account recovery",
       }[kind];
   return (
     <main className={s.screen}>
@@ -186,7 +193,7 @@ export default function SignIn({
                     <button
                       key={x}
                       disabled={busy}
-                      aria-pressed={mode === x}
+                      aria-pressed={mode === x || (mode === "help" && x === "reset")}
                       onClick={() => go(x)}
                     >
                       {x === "login" ? "Sign in" : x === "signup" ? "Create account" : "Recovery"}
@@ -204,8 +211,11 @@ export default function SignIn({
                     ? "Sign in to your listing studio."
                     : kind === "signup"
                       ? "Choose a password, then scan a QR code in your authenticator app. Your email is only your sign-in ID."
-                      : kind === "invite"
-                        ? "Enter your invited email and choose a password."
+                      : kind === "help"
+                      ? sent ? "If the account is eligible, the studio owner can now review your request. Contact them privately to verify your identity."
+                        : "Enter your studio email. The owner must verify your identity before issuing a private setup link."
+                    : kind === "invite"
+                        ? "Enter your studio email and choose a password."
                         : "Use your saved recovery key and your authenticator app to set a new password."}
               </p>
               {step?.qr && (
@@ -252,6 +262,7 @@ export default function SignIn({
                     {kind === "reset" && (
                       <Field icon={KeyRound} label="Recovery key" type="password" name="recoveryKey" required maxLength={64} autoComplete="off" />
                     )}
+                    {kind !== "help" && (
                     <Field
                       icon={Lock}
                       label={kind === "login" ? "Password" : "New password, 12+ characters"}
@@ -262,6 +273,7 @@ export default function SignIn({
                       maxLength={128}
                       autoComplete={kind === "login" ? "off" : "new-password"}
                     />
+                    )}
                   </>
                 )}
                 {error && (
@@ -269,9 +281,10 @@ export default function SignIn({
                     {error}
                   </div>
                 )}
-                <button className={s.primary} disabled={busy}>
+                <button className={s.primary} disabled={busy || sent}>
                   {busy
                     ? "Verifying…"
+                    : kind === "help" ? sent ? "Request submitted" : "Send recovery request"
                     : step
                       ? kind === "reset"
                         ? "Reset and sign in"
@@ -295,11 +308,12 @@ export default function SignIn({
                   )}
                 </div>
               </form>
-              {(step || kind === "reset") && (
-                <p>
-                  Lost your authenticator or recovery key? Contact the studio
-                  owner for identity verification.
-                </p>
+              {!invite && (step || kind === "reset") && (
+                <div className={s.links}>
+                  <button type="button" disabled={busy} onClick={() => go("help")}>
+                    Lost your recovery key or authenticator?
+                  </button>
+                </div>
               )}
               <p className={s.trust}><ShieldCheck size={14} /> Protected by two-step verification</p>
             </>

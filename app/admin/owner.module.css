@@ -1,0 +1,29 @@
+.screen.screen {
+  position: fixed; inset: 0; overflow: auto; display: grid;
+  grid-template-columns: minmax(0, 1fr); color-scheme: light;
+  margin: 0; max-width: none; width: 100%; height: 100dvh; padding: 20px;
+  color: #152954; background: radial-gradient(ellipse at 10% 0%,#3458b6,transparent 60%),linear-gradient(125deg,#12235c,#0b1944 65%,#105a79);
+}
+.screen .card, .screen .panel {
+  background: white; border-radius: 24px; margin: auto; width: min(100%,460px);
+  padding: clamp(20px,4vw,36px); display: grid; gap: 16px;
+  box-shadow: 0 18px 56px #03103845; overflow-wrap: anywhere;
+}
+.screen .panel { width: min(100%,1040px); }
+.screen strong,.screen .line,.account,.screen .check { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.screen strong { font-size: 19px; letter-spacing:-.04em; }
+.screen .line,.account { justify-content:space-between; }
+.screen h1 { font-size:28px; letter-spacing:-.04em; margin:10px 0 0; color:#10265b; }
+.screen p { font-size:14px; line-height:1.5; color:#536481; margin:0; }
+.screen form { display:grid; gap:14px; }
+.screen label { text-transform:none; }
+.screen input:not([type=checkbox]) { background:#f6f9ff; color:#182c57; padding:12px; margin:6px 0 0; font-size:16px; border:1px solid #ccdaee; border-radius:12px; min-width:0; }
+.screen .line input { flex:1; min-width:155px; margin:0; }
+.screen button,.screen a { color:#1847ae; font-weight:650; font-size:13px; }
+.screen button { padding:10px 14px; border:1px solid #d8e4fa; background:white; border-radius:12px; }
+.screen button:hover { background:#ecf4ff; }
+.screen button.primary,.screen button[aria-pressed=true] { background:#1946bf; color:white; }
+.screen button.primary { min-height:46px; }
+.screen .message,.screen code { background:#edf4ff; padding:12px; border-radius:12px; color:#20386d; white-space:normal; }
+.screen code { user-select:all; }
+.account { border-top:1px solid #dee7f7; padding-top:16px; }
