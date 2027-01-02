@@ -8,7 +8,8 @@ import "./themes.css";
 import "./tw.css";
 import LangRoot from "./lang";
 export const metadata = {
-  title: "Folio — Listing studio",
+  title: "Veyra Studio — Jewellery listings",
+  icons: { icon: "/veyra.svg" },
   description: "Private product listing workspace",
 };
 export default function Layout({ children }) {

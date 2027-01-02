@@ -444,11 +444,11 @@ export async function POST(r, { params }) {
         if (input.kind === "signup")
           return fail("Couldn’t create an account. If you already registered, choose Sign in.", 401);
         if (input.kind === "reset")
-          return fail("Check your Folio email and most recent recovery key.", 401);
+          return fail("Check your studio email and most recent recovery key.", 401);
         if (input.invite)
           return fail("This invitation is invalid or expired. Request a new one.", 401);
         return fail(
-          "Couldn’t sign in. Check your Folio email and studio password, or use Forgot password.",
+          "Couldn’t sign in. Check your studio email and studio password, or use Forgot password.",
           401,
         );
       }

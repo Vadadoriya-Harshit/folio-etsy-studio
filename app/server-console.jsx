@@ -71,7 +71,7 @@ function Stream({ source, type, api, onDisabled }) {
   return <>
     <div className={styles.console}>
       <div className={styles.caption}>
-        <Terminal size={17} /> folio/{source}/{type} · UTC
+        <Terminal size={17} /> veyra/{source}/{type} · UTC
         <span>{error ? "Unavailable" : loading ? "Fetching…" : auto ? "Auto · 10s" : "Paused"}</span>
       </div>
       <div className={styles.output} ref={viewport} role="region" aria-label="Render log output" tabIndex={0}

@@ -1151,7 +1151,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
     a.href = URL.createObjectURL(
       new Blob(["\ufeff", contents], { type: "text/csv" }),
     );
-    a.download = "folio-listings.csv";
+    a.download = "veyra-listings.csv";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 500);
   }
@@ -1162,7 +1162,7 @@ export default function Bulk({ api, data, account, options, settingsOpen }) {
       skipEmptyLines: true,
     });
     if (parsed.errors.length || !parsed.data.length || parsed.data.length > 500)
-      throw Error("Choose a valid Folio CSV with up to 500 products.");
+      throw Error("Choose a valid Veyra CSV with up to 500 products.");
     const seen = new Set();
     const edits = parsed.data.map((x) => {
       const row = rows.find(

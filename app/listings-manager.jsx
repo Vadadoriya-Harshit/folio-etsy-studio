@@ -104,7 +104,7 @@ export function Editor({ item, api, onClose, onSaved }) {
                 name={item.title} pics={(pics||[]).map(p=>({key:p.id,src:p.thumb}))} change={changePics}/>
               <small>Photo changes save directly to Etsy. {up ? "Saving…" : ""}</small>
               <label className="insCheck"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> These photos are mine, or I have permission to use them. They show the item I am selling.</label>
-              <small className="insNote">Photos are saved without location or camera data. Use real photos of your own product, not photos taken from other shops or sites. Folio supports 10 per listing, and a new photo is added at the end.</small>
+              <small className="insNote">Photos are saved without location or camera data. Use real photos of your own product, not photos taken from other shops or sites. Veyra supports 10 per listing, and a new photo is added at the end.</small>
               {picNote && <small className="insNote" role="status">{picNote}</small>}
             </div>
             {risks.length > 0 ? (

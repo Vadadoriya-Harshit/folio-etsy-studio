@@ -25,7 +25,7 @@ function Model({row,day,account}){
   return <article>
     <div className={s.line}><strong>{row.model}</strong><b>{remaining==null?"Limit needed":row.exhausted?"Daily limit reached":remaining.toLocaleString()+" left · estimate"}</b></div>
     {!!cap&&<progress value={row.exhausted?cap:Math.min(cap,total)} max={cap} aria-label="Estimated daily usage"/>}
-    <small>{row.success} successful Folio calls · {row.limited} rate limits · {row.attempts} responses</small>
+    <small>{row.success} successful Veyra calls · {row.limited} rate limits · {row.attempts} responses</small>
     <div className={s.inputs}>
       <label>Daily limit<input type="number" min="1" placeholder="RPD" disabled={!!row.limit} value={row.limit||limit} onChange={e=>{
         const v=e.target.value;
@@ -35,7 +35,7 @@ function Model({row,day,account}){
       <label>Used today in AI Studio<input type="number" min="0" placeholder={synced?String(total):"Optional"} value={used} onChange={e=>change(e.target.value)}/></label>
       <button disabled={!cap||!/^\d+$/.test(used)||Number(used)>cap} onClick={sync}>Sync count</button>
     </div>
-    <small>{synced?"Based on your saved count plus new Folio calls.":"Only successful Folio calls recorded since tracking began are counted."}</small>
+    <small>{synced?"Based on your saved count plus new Veyra calls.":"Only successful Veyra calls recorded since tracking began are counted."}</small>
   </article>;
 }
 
@@ -87,7 +87,7 @@ export default function GeminiQuota({api,preview,account}) {
         <div><small>Daily requests reset in</small><strong>{countdown(data.reset-now)}</strong></div>
         <div>{clock(data.reset)}<small>Midnight Pacific time</small></div>
       </section>
-      <p>{paused?(data.daily?"Daily limit reported":"Temporary rate limit")+" · Folio queue rechecks in "+countdown(data.until-now):"No active pause on the Folio writing queue."}</p>
+      <p>{paused?(data.daily?"Daily limit reported":"Temporary rate limit")+" · Veyra queue rechecks in "+countdown(data.until-now):"No active pause on the Veyra writing queue."}</p>
       {data.admin?<>{data.models.map(row=><Model row={row} day={data.day} account={account} key={row.model+data.day}/>)}
         <small>Enter the project’s daily request limit and current usage from AI Studio for each model. Estimates can miss other apps and earlier calls. Minute and token limits apply separately. Counts you enter stay in this browser.</small>
         <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener noreferrer">Check Google AI Studio <ExternalLink size={14}/></a>

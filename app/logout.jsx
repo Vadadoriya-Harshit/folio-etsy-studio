@@ -54,7 +54,7 @@ export default function LogoutDialog({ api, onClose }) {
               <LogOut size={22} />
             </div>
             <h2 id="signOutTitle" className="tw:m-0 tw:text-lg tw:font-bold">
-              Sign out of Folio?
+              Sign out of Veyra?
             </h2>
             <p className="tw:mb-0 tw:mt-2 tw:text-sm tw:leading-relaxed tw:opacity-75">
               Your products and settings stay saved. Work that is still running on the server, such as AI writing, carries on.

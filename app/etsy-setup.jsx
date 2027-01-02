@@ -52,7 +52,7 @@ export default function EtsySetup({ data, api }) {
       <strong>1. Register your callback</strong>
       {!secure ? (
         <p className="error">
-          Open Folio on HTTPS first. Set APP_ORIGIN to the secure studio address
+          Open Veyra on HTTPS first. Set APP_ORIGIN to the secure studio address
           and restart the server.
         </p>
       ) : (
@@ -113,7 +113,7 @@ export default function EtsySetup({ data, api }) {
           </label>
           <p>
             Only the keystring appears in the Etsy authorization URL. Keep the
-            secret in the second field. Folio encrypts it and keeps it only
+            secret in the second field. Veyra encrypts it and keeps it only
             after shop verification.
           </p>
           <strong>3. Confirm your shop on Etsy</strong>

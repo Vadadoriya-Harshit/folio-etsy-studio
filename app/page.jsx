@@ -35,7 +35,6 @@ import { Jewellery, Summary } from "./jewellery";
 import { Gem } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import {
-  Layers,
   Activity,
   ScrollText,
   CircleCheck,
@@ -143,11 +142,10 @@ function Verification({ shop = false }) {
   return (
     <div role="status" className={shop ? "folioCheck shopCheck" : "folioCheck"}>
       <span className="checkJewel" aria-hidden="true">
-        <Gem size={28} strokeWidth={1.65} />
-        <Sparkles size={14} />
+        <img src="/veyra.svg" alt="" width="65%" />
       </span>
       <div>
-        <small><ShieldCheck size={14} /> Folio Studio</small>
+        <small><ShieldCheck size={14} /> Veyra Studio</small>
         <strong>{shop ? "Verifying your Etsy shop" : "Checking your session"}</strong>
         <span className="checkTrack" aria-hidden="true" />
       </div>
@@ -158,7 +156,8 @@ function Verification({ shop = false }) {
 function Logo() {
   return (
     <strong className="logo">
-      <Layers /> Folio
+      <img src="/veyra.svg" alt="" width="42" height="42" />
+      Veyra <span>Studio</span>
     </strong>
   );
 }
@@ -174,7 +173,7 @@ function ShopBrand({ data, account, checking }) {
       )}
       <span className={"brandText" + (checking ? " checking" : "")}>
         <b>{checking ? "Checking shop…" : name}</b>
-        <small>Listing studio</small>
+        <small>Veyra Studio</small>
       </span>
     </div>
   );
@@ -1457,7 +1456,7 @@ export default function Page() {
               </div>
               <div className="log">
                 {Object.entries({
-                  ...(data.applicationLogs && !data.preview ? { "Folio user ID": data.seller.id } : {}),
+                  ...(data.applicationLogs && !data.preview ? { "Veyra user ID": data.seller.id } : {}),
                   "Studio account": data.preview
                     ? "Demo preview"
                     : data.seller?.email || "Signed in",

@@ -24,7 +24,7 @@ function Field({ icon: Icon, label, type = "text", ...rest }) {
       <label htmlFor={rest.name}>{label}</label>
       <div className={s.control}>
         <Icon size={18} aria-hidden="true" />
-        <input {...rest} id={rest.name} type={secret && show ? "text" : type} />
+        <input className="noKit" placeholder={rest.name === "email" ? "you@example.com" : rest.name === "code" ? "000000" : undefined} {...rest} id={rest.name} type={secret && show ? "text" : type} />
         {secret && (
           <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"}>
             {show ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -105,8 +105,9 @@ export default function SignIn({
       }[kind];
   return (
     <main className={s.screen}>
-      <section className={s.glass} aria-label="Folio studio">
+      <section className={s.glass} aria-label="Veyra Studio">
         <section className={s.card}>
+          <div className={s.brand}>{children}</div>
           {!locked ? (
             <>
               {!missing && !issue ? (
@@ -193,7 +194,6 @@ export default function SignIn({
                   ))}
                 </div>
               )}
-              <div className={s.brand}>{children}</div>
               <h1>{heading}</h1>
               <p role="status">
                 {step
@@ -201,7 +201,7 @@ export default function SignIn({
                     ? "Scan this QR code with Google Authenticator or another authenticator app. Keep the entry for future sign-ins."
                     : "Enter a fresh six-digit code from your authenticator app."
                   : kind === "login"
-                    ? "Sign in to manage your shop."
+                    ? "Sign in to your listing studio."
                     : kind === "signup"
                       ? "Choose a password, then scan a QR code in your authenticator app. Your email is only your sign-in ID."
                       : kind === "invite"
@@ -244,7 +244,7 @@ export default function SignIn({
                     maxLength={6}
                     autoComplete="one-time-code"
                     autoFocus
-                    className="otp"
+                    className="otp noKit"
                   />
                 ) : (
                   <>
@@ -306,9 +306,11 @@ export default function SignIn({
           )}
         </section>
         <div className={s.hero}>
-          <Gem size={52} strokeWidth={1.6} aria-hidden="true" />
-          <h2>From jewellery photos<br />to Etsy listings</h2>
-          <img src="/folio-studio.webp" alt="" fetchPriority="high" />
+          <div className={s.eyebrow}>Jewellery listing studio</div>
+          <h2>Your jewellery,<br /><em>ready for Etsy.</em></h2>
+          <div className={s.art}>
+            <img src="/folio-studio.webp" alt="" fetchPriority="high" />
+          </div>
         </div>
       </section>
     </main>
